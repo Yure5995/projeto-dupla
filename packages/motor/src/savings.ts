@@ -1,6 +1,6 @@
 import { basisPointsSchema, moneyCentsSchema } from "@rumo/tipos";
 import type { BasisPoints, MoneyCents } from "@rumo/tipos";
-import { roundRatio } from "./index.js";
+import { roundRatio } from "./rounding.js";
 
 // Juntar dinheiro com rendimento (M1-08, RF-CMP-01, RF-CMP-06). Tudo em inteiros: centavos e pontos-base.
 //
