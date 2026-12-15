@@ -54,6 +54,7 @@ export default async function setup(): Promise<() => Promise<void>> {
   process.env.DATA_ENCRYPTION_KEYS = `1:${randomBytes(32).toString("base64")}`;
   process.env.DATA_ENCRYPTION_CURRENT_KEY = "1";
   process.env.BLIND_INDEX_KEY = randomBytes(32).toString("base64");
+  process.env.SESSION_TOKEN_KEY = randomBytes(32).toString("base64");
 
   return async () => {
     await server.stop();
