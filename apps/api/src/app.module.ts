@@ -1,0 +1,28 @@
+import { Module } from "@nestjs/common";
+import { APP_FILTER, APP_GUARD, APP_PIPE } from "@nestjs/core";
+import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
+import { LoggerModule } from "nestjs-pino";
+import { ZodValidationPipe } from "nestjs-zod";
+
+import { AllErrorsFilter } from "./common/error.filter";
+import { buildLoggerParams } from "./common/logging";
+import { readEnv } from "./config/env";
+import { HealthController } from "./health/health.controller";
+
+const env = readEnv();
+
+@Module({
+  imports: [
+    LoggerModule.forRoot(buildLoggerParams(env)),
+    // Limite geral por IP (RNF-API-09). Rotas sensíveis terão limites próprios (RNF-SEG-42).
+    ThrottlerModule.forRoot([{ name: "default", ttl: 60_000, limit: 120 }]),
+    // Cada área nova entra aqui, uma linha por módulo, sempre no fim da lista.
+  ],
+  controllers: [HealthController],
+  providers: [
+    { provide: APP_PIPE, useClass: ZodValidationPipe },
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_FILTER, useClass: AllErrorsFilter },
+  ],
+})
+export class AppModule {}
