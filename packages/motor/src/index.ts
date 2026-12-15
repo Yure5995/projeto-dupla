@@ -40,3 +40,5 @@ export function formatBRL(amount: MoneyCents): string {
   const parts = brazilianCurrency.formatToParts(cents < 0n && whole === 0n ? -0 : whole);
   return parts.map((part) => (part.type === "fraction" ? fraction : part.value)).join("");
 }
+
+export * from "./recurrence.js";
