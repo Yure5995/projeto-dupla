@@ -362,6 +362,21 @@ const cases: Record<string, Case> = {
     const list = await ana.get("/v1/recurrences");
     expect(list.body.items.map((r: { id: string }) => r.id)).toContain(recurrence.id);
   },
+
+  "POST /v1/diagnosis": async (ana, bia) => {
+    const { accountId } = await anaEntry(ana);
+    const before = await ana.get("/v1/recurrences");
+    const attempt = await bia.post("/v1/diagnosis").send({
+      goal: "car",
+      durationSeconds: 30,
+      accountId,
+      incomes: [{ amount: 100_000, dayOfMonth: 5 }],
+      fixedExpenses: [],
+      debts: [],
+    });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get("/v1/recurrences")).body.items).toHaveLength(before.body.items.length);
+  },
 };
 
 interface Route {
