@@ -58,15 +58,15 @@ export class SessionsService {
     rememberDevice: boolean;
     device: string;
   }): Promise<IssuedTokens> {
-    if (!input.isNewUser) {
-      const [any, sameDevice] = await Promise.all([
-        this.prisma.session.count({ where: { userId: input.userId } }),
-        this.prisma.session.count({ where: { userId: input.userId, device: input.device } }),
-      ]);
-      if (any > 0 && sameDevice === 0)
-        await this.mailer.sendNewDeviceNotice(input.email, input.device);
-    }
+    // Conta antes de criar a sessão nova, para saber se o aparelho é novo.
+    const isNewDevice =
+      !input.isNewUser &&
+      (await this.prisma.session.count({ where: { userId: input.userId } })) > 0 &&
+      (await this.prisma.session.count({
+        where: { userId: input.userId, device: input.device },
+      })) === 0;
 
+    // O código já foi gasto: a sessão é criada antes de qualquer coisa que possa falhar.
     const now = Date.now();
     const expiresAt = new Date(now + (input.rememberDevice ? REMEMBER_TTL_MS : SHORT_TTL_MS));
     const refresh = this.newRefreshToken();
@@ -80,9 +80,22 @@ export class SessionsService {
       },
     });
 
-    await this.events.track(input.isNewUser ? "signup_completed" : "login_completed", {
-      remember_device: input.rememberDevice,
-    });
+    // Aviso e evento são melhor esforço: se falharem, a pessoa entra do mesmo jeito.
+    if (isNewDevice) {
+      await this.mailer
+        .sendNewDeviceNotice(input.email, input.device)
+        .catch((error: unknown) =>
+          this.logger.error(
+            { err: error, sessionId: session.id },
+            "Aviso de aparelho novo falhou.",
+          ),
+        );
+    }
+    await this.events
+      .track(input.isNewUser ? "signup_completed" : "login_completed", {
+        remember_device: input.rememberDevice,
+      })
+      .catch((error: unknown) => this.logger.error({ err: error }, "Evento de entrada falhou."));
     return this.issue(session.id, input.userId, refresh.token, expiresAt, input.rememberDevice);
   }
 

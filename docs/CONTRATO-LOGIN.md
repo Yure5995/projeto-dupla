@@ -99,6 +99,8 @@ A web mostra o `message` direto. Para decidir o que fazer, olha só o `code`.
 - **Depois disso:**
   - as chamadas vão com `Authorization: Bearer <accessToken>`;
   - o refresh vai com corpo `{ refreshToken }`.
+- **Refresh repetido em até 10 s** (duas chamadas com o mesmo `refreshToken`): a segunda recebe `204` sem corpo.
+  O app guarda um refresh por vez; se receber `204`, espera a primeira chamada terminar e usa os tokens que ela trouxe.
 
 A web **não** usa isso.
 
