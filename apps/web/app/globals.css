@@ -201,6 +201,35 @@ small,
   outline: 3px solid var(--blue);
   outline-offset: 3px;
 }
+.cards-grid {
+  margin-top: 16px;
+}
+.card-entry-link {
+  margin-bottom: 16px;
+}
+.cards-grid select {
+  min-height: 48px;
+  max-width: 100%;
+  border: 0;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font: inherit;
+}
+.card-form {
+  max-width: 540px;
+}
+.card-days {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.card-form .auth-link {
+  justify-self: start;
+}
+.card-error {
+  color: #b3361f;
+  font-weight: 750;
+}
 .auth-preview {
   max-width: 540px;
 }
