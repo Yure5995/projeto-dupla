@@ -263,6 +263,20 @@ describe("sessões (M0-08)", () => {
     ]);
   });
 
+  it("se o aviso de aparelho novo falhar, a pessoa entra do mesmo jeito", async () => {
+    const email = freshEmail();
+    await login(email, { ua: CHROME_WINDOWS });
+    const original = mailer.sendNewDeviceNotice.bind(mailer);
+    mailer.sendNewDeviceNotice = () => Promise.reject(new Error("e-mail fora do ar"));
+    try {
+      const r = await login(email, { ua: SAFARI_IPHONE, consent: false });
+      const jar = cookiesOf(r);
+      expect((await get("/v1/me", jar)).status).toBe(200);
+    } finally {
+      mailer.sendNewDeviceNotice = original;
+    }
+  });
+
   it("registra o evento de uso de cadastro e de entrada, sem dados pessoais", async () => {
     const before = await prisma.usageEvent.count({ where: { name: "signup_completed" } });
     const email = freshEmail();
