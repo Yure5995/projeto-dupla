@@ -36,3 +36,5 @@ minimumReleaseAgeExclude:
 allowBuilds:
   "@scarf/scarf": false # telemetria do swagger-ui, não precisamos
   "@swc/core": false # o binário vem pronto no pacote da plataforma
+  prisma: false # só confere versões do Node
+  "@prisma/engines": false # baixa o motor de migração; o CLI baixa sozinho quando precisa

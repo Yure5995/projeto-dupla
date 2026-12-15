@@ -1,0 +1,11 @@
+// Só o gerador e o banco. Cada área tem o seu arquivo nesta pasta.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
