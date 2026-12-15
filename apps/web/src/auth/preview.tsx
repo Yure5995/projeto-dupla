@@ -7,19 +7,18 @@ import { Card } from "../components";
 import { legalVersions } from "../legal/content";
 import { authCopy as text } from "./copy";
 
-type Method = "otp" | "password" | "signup";
 type Challenge = {
   code: string;
   expiresAt: number;
   attempts: number;
   locked: boolean;
 };
+// Um fluxo só para entrar e criar conta, como na D-05 e no docs/CONTRATO-LOGIN.md:
+// e-mail → código → (conta nova: aceite dos termos e 18 anos) → dentro. Sem senha.
 type View =
-  | { phase: "choose" }
-  | { phase: "details"; method: Method }
+  | { phase: "details" }
   | {
       phase: "verify";
-      method: "otp" | "signup";
       challenge: Challenge;
       remember: boolean;
       isNewUser: boolean;
@@ -43,7 +42,7 @@ function newChallenge(): Challenge {
 }
 
 export function AuthPreview() {
-  const [view, setView] = useState<View>({ phase: "choose" });
+  const [view, setView] = useState<View>({ phase: "details" });
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
 
@@ -53,33 +52,16 @@ export function AuthPreview() {
     setView(next);
   }
 
-  function submitDetails(event: FormEvent<HTMLFormElement>, method: Method) {
+  function submitDetails(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const remember = form.querySelector<HTMLInputElement>("#remember-device")?.checked ?? false;
     const email =
       form.querySelector<HTMLInputElement>("#demo-email")?.value.trim().toLowerCase() ?? "";
-    if (method === "signup") {
-      const password = form.querySelector<HTMLInputElement>("#demo-password");
-      const confirm = form.querySelector<HTMLInputElement>("#demo-password-confirm");
-      if (!password || !confirm) return;
-      if (password.value !== confirm.value) {
-        setError(text.mismatch);
-        confirm.focus();
-        return;
-      }
-    }
     event.currentTarget.reset();
-    if (method === "password") {
-      show({ phase: "complete", remember }, text.signedIn);
-      return;
-    }
-    // Cadastro sempre cria conta nova; no código por e-mail, segue a regra do mock.
-    const isNewUser = method === "signup" || email.startsWith(newAccountPrefix);
-    show(
-      { phase: "verify", method, challenge: newChallenge(), remember, isNewUser },
-      text.codeSent,
-    );
+    // Entrar e criar conta são o mesmo fluxo; quem decide se a conta é nova é a API (regra do mock).
+    const isNewUser = email.startsWith(newAccountPrefix);
+    show({ phase: "verify", challenge: newChallenge(), remember, isNewUser }, text.codeSent);
   }
 
   function verify(event: FormEvent<HTMLFormElement>, pending: Extract<View, { phase: "verify" }>) {
@@ -133,32 +115,8 @@ export function AuthPreview() {
         <p className="auth-status" role="status">
           {status}
         </p>
-        {view.phase === "choose" && (
-          <div className="auth-actions">
-            <button type="button" onClick={() => show({ phase: "details", method: "otp" })}>
-              {text.otp}
-            </button>
-            <button type="button" onClick={() => show({ phase: "details", method: "password" })}>
-              {text.passwordLogin}
-            </button>
-            <button type="button" onClick={() => show({ phase: "details", method: "signup" })}>
-              {text.signup}
-            </button>
-            <button
-              type="button"
-              onClick={() => show({ phase: "complete", remember: false }, text.signedIn)}
-            >
-              {text.google}
-            </button>
-          </div>
-        )}
         {view.phase === "details" && (
-          <form
-            className="auth-form"
-            method="post"
-            autoComplete="off"
-            onSubmit={(event) => submitDetails(event, view.method)}
-          >
+          <form className="auth-form" method="post" autoComplete="off" onSubmit={submitDetails}>
             <label>
               {text.email}
               <input
@@ -169,25 +127,7 @@ export function AuthPreview() {
                 maxLength={254}
               />
             </label>
-            {view.method === "otp" && <p className="muted">{text.newAccountHint}</p>}
-            {view.method !== "otp" && (
-              <label>
-                {text.password}
-                <input id="demo-password" type="password" autoComplete="new-password" required />
-              </label>
-            )}
-            {view.method === "signup" && (
-              <label>
-                {text.confirmPassword}
-                <input
-                  id="demo-password-confirm"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  aria-describedby={error ? "auth-error" : undefined}
-                />
-              </label>
-            )}
+            <p className="muted">{text.newAccountHint}</p>
             <label className="auth-check">
               <input type="checkbox" id="remember-device" />
               {text.keep}
@@ -197,7 +137,7 @@ export function AuthPreview() {
         )}
         {view.phase === "verify" && (
           <form className="auth-form" method="post" onSubmit={(event) => verify(event, view)}>
-            <p>{view.method === "signup" ? text.signUpVerification : text.loginVerification}</p>
+            <p>{text.loginVerification}</p>
             <p>
               {text.codeHint} <strong>{view.challenge.code}</strong>
             </p>
@@ -276,7 +216,7 @@ export function AuthPreview() {
             {view.consent && (
               <p>{text.consentSaved(view.consent.termsVersion, view.consent.privacyVersion)}</p>
             )}
-            <button type="button" onClick={() => show({ phase: "choose" })}>
+            <button type="button" onClick={() => show({ phase: "details" })}>
               {text.logout}
             </button>
           </div>
@@ -286,8 +226,8 @@ export function AuthPreview() {
             {error}
           </p>
         )}
-        {(view.phase === "details" || view.phase === "verify" || view.phase === "consent") && (
-          <button className="auth-back" type="button" onClick={() => show({ phase: "choose" })}>
+        {(view.phase === "verify" || view.phase === "consent") && (
+          <button className="auth-back" type="button" onClick={() => show({ phase: "details" })}>
             {text.back}
           </button>
         )}
