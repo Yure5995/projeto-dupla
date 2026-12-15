@@ -276,9 +276,15 @@ importers:
       '@types/node':
         specifier: 24.19.5
         version: 24.19.5
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
       '@types/supertest':
         specifier: 7.2.1
         version: 7.2.1
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
       pino-pretty:
         specifier: 13.2.0
         version: 13.2.0
