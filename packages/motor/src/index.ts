@@ -42,3 +42,4 @@ export function formatBRL(amount: MoneyCents): string {
 }
 
 export * from "./recurrence.js";
+export * from "./balances.js";
