@@ -9,7 +9,7 @@ jobs:
   verificar:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Sem marcadores de conflito esquecidos
         run: |
@@ -41,3 +41,41 @@ jobs:
       #   - run: npm run build
       - name: Testes do projeto (configurar)
         run: echo "Ainda sem testes configurados. Edite .github/workflows/verificacao.yml."
+
+  # M0-02: o mesmo `pnpm verificar` que cada um roda antes de subir, no Linux e no Windows.
+  codigo:
+    name: codigo (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Instalar dependências (lockfile congelado)
+        run: pnpm install --frozen-lockfile
+
+      - name: pnpm verificar (formatação, lint, tipos, testes, build)
+        run: pnpm verificar
+
+  # M0-02: procura chaves, tokens e senhas commitados por engano.
+  segredos:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,15 @@
+# Hooks de git iguais para os dois (D-12, RNF-QUA-02). Instalados sozinhos no `pnpm install`.
+# Corrigem formatação e lint só dos arquivos do commit, e já colocam a correção no commit.
+# Pular numa emergência: `LEFTHOOK=0 git commit ...` (o CI confere do mesmo jeito).
+pre-commit:
+  parallel: true
+  jobs:
+    - name: formatar
+      glob: "*.{ts,tsx,js,mjs,cjs,mts,json,yml,yaml,css}"
+      run: pnpm exec prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+
+    - name: lint
+      glob: "*.{ts,tsx,js,mjs,cjs,mts}"
+      run: pnpm exec eslint --fix --max-warnings=0 --no-warn-ignored {staged_files}
+      stage_fixed: true

@@ -1,0 +1,39 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+minimumReleaseAgeExclude:
+  - "@typescript-eslint/eslint-plugin@8.76.0"
+  - "@typescript-eslint/parser@8.76.0"
+  - "@typescript-eslint/project-service@8.76.0"
+  - "@typescript-eslint/scope-manager@8.76.0"
+  - "@typescript-eslint/tsconfig-utils@8.76.0"
+  - "@typescript-eslint/type-utils@8.76.0"
+  - "@typescript-eslint/types@8.76.0"
+  - "@typescript-eslint/typescript-estree@8.76.0"
+  - "@typescript-eslint/utils@8.76.0"
+  - "@typescript-eslint/visitor-keys@8.76.0"
+  - typescript-eslint@8.76.0
+  - "@nestjs/common@11.2.13"
+  - "@nestjs/core@11.2.13"
+  - "@nestjs/platform-express@11.2.13"
+  - "@nestjs/testing@11.2.13"
+  - "@swc/core-darwin-arm64@1.16.31"
+  - "@swc/core-darwin-x64@1.16.31"
+  - "@swc/core-linux-arm-gnueabihf@1.16.31"
+  - "@swc/core-linux-arm64-gnu@1.16.31"
+  - "@swc/core-linux-arm64-musl@1.16.31"
+  - "@swc/core-linux-ppc64-gnu@1.16.31"
+  - "@swc/core-linux-s390x-gnu@1.16.31"
+  - "@swc/core-linux-x64-gnu@1.16.31"
+  - "@swc/core-linux-x64-musl@1.16.31"
+  - "@swc/core-win32-arm64-msvc@1.16.31"
+  - "@swc/core-win32-ia32-msvc@1.16.31"
+  - "@swc/core-win32-x64-msvc@1.16.31"
+  - "@swc/core@1.16.31"
+
+# Scripts de instalação de dependências ficam desligados por padrão (segurança).
+# Liberar um pacote aqui só com motivo escrito no PR.
+allowBuilds:
+  "@scarf/scarf": false # telemetria do swagger-ui, não precisamos
+  "@swc/core": false # o binário vem pronto no pacote da plataforma
+  lefthook: false # os hooks são instalados pelo `prepare` da raiz
