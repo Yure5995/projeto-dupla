@@ -36,3 +36,4 @@ minimumReleaseAgeExclude:
 allowBuilds:
   "@scarf/scarf": false # telemetria do swagger-ui, não precisamos
   "@swc/core": false # o binário vem pronto no pacote da plataforma
+  lefthook: false # os hooks são instalados pelo `prepare` da raiz
