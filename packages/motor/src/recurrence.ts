@@ -53,6 +53,25 @@ export function nthOccurrence(rule: RecurrenceRule, n: number): CivilDate {
   }
 }
 
+// Índice da primeira ocorrência que pode cair em `from` ou depois, sem percorrer as anteriores.
+// Começa um passo antes da conta exata, porque o dia 31 em mês curto pode recuar alguns dias.
+function firstIndexFrom(rule: RecurrenceRule, from: CivilDate): number {
+  const start = parse(rule.startDate);
+  const target = parse(from);
+  let steps: number;
+  if (rule.frequency === "weekly") {
+    const days =
+      (Date.UTC(target.year, target.month - 1, target.day) -
+        Date.UTC(start.year, start.month - 1, start.day)) /
+      86_400_000;
+    steps = Math.floor(days / (7 * rule.interval));
+  } else {
+    const months = (target.year - start.year) * 12 + (target.month - start.month);
+    steps = Math.floor(months / (rule.interval * (rule.frequency === "yearly" ? 12 : 1)));
+  }
+  return Math.max(0, steps - 1);
+}
+
 // Datas das ocorrências entre `from` e `to`, inclusive, em ordem.
 export function occurrencesBetween(
   input: RecurrenceRule,
@@ -63,7 +82,7 @@ export function occurrencesBetween(
   if (to < from) return [];
   const last = rule.endDate && rule.endDate < to ? rule.endDate : to;
   const result: CivilDate[] = [];
-  for (let n = 0; rule.count === undefined || n < rule.count; n += 1) {
+  for (let n = firstIndexFrom(rule, from); rule.count === undefined || n < rule.count; n += 1) {
     const date = nthOccurrence(rule, n);
     if (date > last) break;
     if (date >= from) {
@@ -85,7 +104,7 @@ export function splitRecurrence(
   from: CivilDate,
 ): { before: RecurrenceRule | null; after: RecurrenceRule } {
   const rule = recurrenceRuleSchema.parse(input);
-  let index = 0;
+  let index = firstIndexFrom(rule, from);
   while (nthOccurrence(rule, index) < from) index += 1;
   if (nthOccurrence(rule, index) !== from) {
     throw new RangeError("A data informada não é uma ocorrência desta recorrência.");

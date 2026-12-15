@@ -1,7 +1,5 @@
 import { z } from "zod";
-
-// Mesma marca do `civilDateSchema` do index.ts. Não importa de lá para evitar import circular.
-const civilDateSchema = z.iso.date().brand<"CivilDate">();
+import { civilDateSchema } from "./primitives.js";
 
 // Regra de uma conta recorrente (RF-LAN-06, RNF-DAD-08). O banco guarda a regra; o motor gera as datas.
 export const recurrenceFrequencySchema = z.enum(["weekly", "monthly", "yearly"]);

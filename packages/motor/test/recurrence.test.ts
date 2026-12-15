@@ -117,6 +117,24 @@ describe("recorrência", () => {
     expect(() => splitRecurrence(rent, date("2027-07-31"))).toThrow(RangeError);
   });
 
+  it("chega a um período distante sem percorrer as ocorrências antigas", () => {
+    const weekly = rule({ frequency: "weekly", interval: 1, startDate: "1977-01-03" });
+    expect(occurrencesBetween(weekly, date("2027-01-01"), date("2027-01-15"))).toEqual([
+      "2027-01-04",
+      "2027-01-11",
+    ]);
+    const rent = rule({ frequency: "monthly", interval: 3, startDate: "1977-01-31" });
+    expect(occurrencesBetween(rent, date("2027-01-01"), date("2027-12-31"))).toEqual([
+      "2027-01-31",
+      "2027-04-30",
+      "2027-07-31",
+      "2027-10-31",
+    ]);
+    const limited = rule({ frequency: "monthly", interval: 1, startDate: "2027-01-31", count: 2 });
+    expect(occurrencesBetween(limited, date("2027-03-01"), date("2027-12-31"))).toEqual([]);
+    expect(splitRecurrence(rent, date("2027-04-30")).before?.count).toBe(201);
+  });
+
   it("conta os dias do mês", () => {
     expect(daysInMonth(2028, 2)).toBe(29);
     expect(daysInMonth(2100, 2)).toBe(28);
