@@ -80,6 +80,29 @@ ganha uma linha no `docs/DECISOES.md`. Antes de decidir algo assim, leia esse ar
 
 ---
 
+## Mac + Windows (um de nós usa cada sistema)
+
+O código tem que funcionar nos dois computadores **e** no servidor (GitHub Actions e hospedagem rodam Linux).
+Antes de escrever código, descubra em qual sistema você está (`uname` ou a variável `OS`) e siga:
+
+1. **Maiúsculas e minúsculas em nomes de arquivo.** Mac e Windows acham que `Login.js` e `login.js` são o mesmo arquivo; o Linux não.
+   - Todo import/require tem que bater **exatamente** com o nome do arquivo, letra por letra.
+   - Para renomear só a caixa, use `git mv Antigo.js antigo.js` (renomear pelo explorador de arquivos não é detectado).
+   - Nunca crie dois arquivos cujo nome só muda nas maiúsculas.
+2. **Caminhos.** Nada de caminho fixo (`/Users/...`, `C:\...`) nem barra escrita na mão para montar caminho.
+   Use as funções da linguagem (`path.join` no Node, `pathlib` no Python). Caminhos de configuração e imports sempre com `/`.
+3. **Scripts e comandos.** Scripts do projeto (ex.: `package.json`) precisam rodar no Windows também:
+   - nada de `rm -rf`, `cp`, `export`, `&&` com variáveis tipo `FOO=bar comando` direto no script;
+   - use ferramentas que rodam nos dois (`rimraf`, `cross-env`, `shx`) ou escreva o script na própria linguagem do projeto.
+   - Se você criar um script `.sh`, crie também o jeito de rodar no Windows, ou chame com `bash` (o Git for Windows traz o bash).
+4. **Mesma versão das ferramentas.** A versão de Node/Python/etc. fica fixada num arquivo do projeto
+   (`.nvmrc`, `.node-version`, `.python-version` ou `engines` no `package.json`). Não troque a versão sem registrar em `docs/DECISOES.md`.
+5. **Fim de linha.** O `.gitattributes` já força `LF`. Não mude essa configuração e não "corrija" fins de linha em massa.
+   Se um diff mostrar o arquivo inteiro alterado sem motivo, é fim de linha: pare e avise.
+6. **Windows: caminho longo.** Se aparecer `Filename too long`, a pessoa roda uma vez `git config --global core.longpaths true`.
+
+---
+
 ## Commits e PRs
 
 - Mensagens de commit em português, curtas, no formato: `tipo: o que mudou`

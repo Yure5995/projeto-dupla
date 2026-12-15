@@ -25,6 +25,14 @@ jobs:
             exit 1
           fi
 
+      - name: Sem arquivos que só diferem em maiúsculas (quebram no Mac/Windows)
+        run: |
+          repetidos="$(git ls-files | sort -f | uniq -di)"
+          if [ -n "$repetidos" ]; then
+            echo "::error::Arquivos com o mesmo nome e caixa diferente: $repetidos"
+            exit 1
+          fi
+
       # Quando escolherem a stack, troquem este passo pelos comandos reais, ex.:
       #   - uses: actions/setup-node@v4
       #     with: { node-version: 22 }
