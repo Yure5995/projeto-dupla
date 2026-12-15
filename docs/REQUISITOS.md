@@ -155,9 +155,9 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [ ] **RF-LAN-12** Exportar os lançamentos em CSV ou planilha.
 
 **Categorias**
-- [ ] **RF-CAT-01** Categorias prontas de gasto (moradia, alimentação, transporte, saúde, educação, lazer, compras, contas, outros) com subcategorias.
-- [ ] **RF-CAT-02** Criar, renomear e ocultar categorias e subcategorias (⏬ escolher ícone e cor).
-- [ ] **RF-CAT-03** Categorias de entrada separadas (salário, extra, reembolso, rendimento).
+- [x] **RF-CAT-01** Categorias prontas de gasto (moradia, alimentação, transporte, saúde, educação, lazer, compras, contas, outros) com subcategorias.
+- [x] **RF-CAT-02** Criar, renomear e ocultar categorias e subcategorias (⏬ escolher ícone e cor).
+- [x] **RF-CAT-03** Categorias de entrada separadas (salário, extra, reembolso, rendimento).
 
 **Contas a pagar e a receber**
 - [ ] **RF-CAL-01** Calendário do mês com o que vence e o que vai entrar.
