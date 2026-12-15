@@ -161,6 +161,14 @@ export const storedData = {
       retention: "O código vale 10 minutos.",
     },
     {
+      name: "Pedido de troca de e-mail",
+      purpose:
+        "Trocar o e-mail da conta com segurança, com 24 horas de espera e aviso nos dois endereços.",
+      detail:
+        "O e-mail novo fica cifrado. Dos dois códigos de confirmação, guardamos só um resumo.",
+      retention: "Enquanto a conta existir.",
+    },
+    {
       name: "Métricas de uso",
       purpose: "Saber quais partes do app ajudam mais.",
       detail: "Eventos sem nome, sem e-mail e sem ligação com a sua conta.",
