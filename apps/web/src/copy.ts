@@ -47,6 +47,7 @@ export const copy = {
       title: "Mais",
       heading: "Conta e preferências",
       description: "Você pode navegar pela prévia sem entrar em uma conta.",
+      privacy: "Privacidade e termos",
     },
   },
 };

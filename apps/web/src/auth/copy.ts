@@ -30,4 +30,17 @@ export const authCopy = {
   mismatch: "Digite a mesma senha nos dois campos.",
   signUpVerification: "Confirme seu e-mail de teste para concluir o cadastro.",
   loginVerification: "Digite o código de teste para simular a entrada.",
+  newAccountHint: 'Para simular uma conta nova, use um e-mail que comece com "novo".',
+  consentRequired: "Falta só aceitar os termos para criar a conta.",
+  consentIntro:
+    "Antes de criar a conta, leia os documentos abaixo. Eles abrem em outra aba e a simulação continua aqui.",
+  termsLink: "Termos de uso",
+  privacyLink: "Política de privacidade",
+  dataLink: "Que dados guardamos",
+  acceptTerms: "Li e aceito os Termos de uso e a Política de privacidade.",
+  declareAdult: "Declaro que tenho 18 anos ou mais.",
+  consentMissing: "Para criar a conta, marque as duas confirmações.",
+  createAccount: "Criar minha conta",
+  consentSaved: (terms: string, privacy: string) =>
+    `Aceite simulado: Termos de uso versão ${terms} e Política de privacidade versão ${privacy}.`,
 };
