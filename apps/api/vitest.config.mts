@@ -6,6 +6,11 @@ export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
     environment: "node",
+    globalSetup: ["test/global-setup.ts"],
+    // Um arquivo por vez: todos usam o mesmo banco de teste.
+    fileParallelism: false,
+    testTimeout: 20_000,
+    hookTimeout: 60_000,
     env: { NODE_ENV: "test", LOG_LEVEL: "silent" },
   },
   plugins: [swc.vite({ module: { type: "es6" } })],

@@ -15,6 +15,13 @@ const schema = z.object({
         .filter(Boolean),
     ),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+  // Usuário do banco com o mínimo de permissão (RNF-SEG-15). Migrações usam MIGRATION_DATABASE_URL.
+  DATABASE_URL: z.string().startsWith("postgres"),
+  // Chaves da criptografia de campos (RNF-SEG-02), no formato "versão:base64", separadas por vírgula.
+  DATA_ENCRYPTION_KEYS: z.string().min(1),
+  DATA_ENCRYPTION_CURRENT_KEY: z.coerce.number().int().min(1).max(255),
+  // Chave do índice cego, para achar e-mail cifrado sem decifrar (base64, 32 bytes).
+  BLIND_INDEX_KEY: z.string().min(1),
 });
 
 export type Env = z.infer<typeof schema>;
