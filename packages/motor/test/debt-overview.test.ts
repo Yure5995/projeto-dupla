@@ -15,13 +15,21 @@ describe("retrato de dívidas", () => {
   };
   const second = { ...first, id: "b", remainingPrincipal: cents(20_000), monthlyRate: points(500) };
 
-  it("calcula o peso na renda e compara o valor em juros, mantendo a taxa de cada dívida", () => {
+  it("destaca a maior taxa e mantém os juros em reais e o peso na renda", () => {
     const summary = debtOverview([first, second], cents(400_000));
     expect(summary.totalMonthlyPayment).toBe(40_000);
     expect(summary.totalIncomeShare).toBe(1000);
     expect(summary.debts.map((debt) => debt.estimatedMonthlyInterest)).toEqual([2000, 1000]);
     expect(summary.debts[0]?.incomeShare).toBe(500);
-    expect(summary.mostExpensiveKnownDebtId).toBe("a");
+    expect(summary.mostExpensiveKnownDebtId).toBe("b");
+  });
+
+  it("compara taxas mesmo quando falta o saldo e mantém a primeira dívida no empate", () => {
+    const unknownBalance = { ...second, remainingPrincipal: null };
+    const tied = { ...second, id: "c" };
+    const result = debtOverview([first, unknownBalance, tied], cents(400_000));
+    expect(result.mostExpensiveKnownDebtId).toBe("b");
+    expect(result.debts[1]?.estimatedMonthlyInterest).toBeNull();
   });
 
   it("preserva juros desconhecidos e evita percentuais quando a renda é zero", () => {
@@ -36,5 +44,18 @@ describe("retrato de dívidas", () => {
     expect(() => debtOverview([{ ...first, remainingInstallments: 0 }], cents(100))).toThrow(
       RangeError,
     );
+  });
+
+  it("rejeita taxa, saldo, pagamento e renda negativos", () => {
+    expect(() => debtOverview([{ ...first, monthlyRate: points(-1) }], cents(100))).toThrow(
+      RangeError,
+    );
+    expect(() => debtOverview([{ ...first, remainingPrincipal: cents(-1) }], cents(100))).toThrow(
+      RangeError,
+    );
+    expect(() => debtOverview([{ ...first, monthlyPayment: cents(-1) }], cents(100))).toThrow(
+      RangeError,
+    );
+    expect(() => debtOverview([first], cents(-1))).toThrow(RangeError);
   });
 });

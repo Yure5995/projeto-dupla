@@ -1,6 +1,6 @@
 import { basisPointsSchema, moneyCentsSchema } from "@rumo/tipos";
 import type { BasisPoints, MoneyCents } from "@rumo/tipos";
-import { roundRatio } from "./index.js";
+import { roundRatio } from "./rounding.js";
 
 export interface DebtInput {
   id: string;
@@ -19,8 +19,10 @@ export interface DebtLine extends DebtInput {
 export interface DebtOverview {
   debts: DebtLine[];
   totalMonthlyPayment: MoneyCents;
+  // Calcula sobre o total antes de arredondar. Pode diferir da soma dos percentuais por dívida.
   totalIncomeShare: BasisPoints | null;
-  // Compara apenas dívidas com saldo e taxa conhecidos. Empates mantêm a ordem de entrada.
+  // Maior taxa mensal conhecida. A estimativa em reais continua em cada linha.
+  // Em caso de empate, mantém a primeira dívida.
   mostExpensiveKnownDebtId: string | null;
 }
 
@@ -64,7 +66,7 @@ export function debtOverview(debts: readonly DebtInput[], monthlyIncome: MoneyCe
       incomeShare: share(payment),
     };
     total += payment;
-    if (interest !== null && interest > (mostExpensive?.estimatedMonthlyInterest ?? -1)) {
+    if (rate !== null && rate > (mostExpensive?.monthlyRate ?? -1)) {
       mostExpensive = line;
     }
     return line;
