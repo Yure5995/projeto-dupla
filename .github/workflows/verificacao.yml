@@ -1,0 +1,35 @@
+name: Verificação
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sem marcadores de conflito esquecidos
+        run: |
+          if git grep -nE '^(<<<<<<<|=======|>>>>>>>)( |$)' -- . ':!*.md'; then
+            echo "::error::Sobrou marcador de conflito (<<<<<<< / ======= / >>>>>>>) nos arquivos acima."
+            exit 1
+          fi
+
+      - name: Nenhum .env no repositório
+        run: |
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+            echo "::error::Arquivo .env commitado. Remova e troque as chaves que estavam nele."
+            exit 1
+          fi
+
+      # Quando escolherem a stack, troquem este passo pelos comandos reais, ex.:
+      #   - uses: actions/setup-node@v4
+      #     with: { node-version: 22 }
+      #   - run: npm ci
+      #   - run: npm test
+      #   - run: npm run build
+      - name: Testes do projeto (configurar)
+        run: echo "Ainda sem testes configurados. Edite .github/workflows/verificacao.yml."

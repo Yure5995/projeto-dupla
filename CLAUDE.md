@@ -1,0 +1,95 @@
+# Mente central do projeto (lida por todo Claude que abrir este repositório)
+
+Este projeto é feito **em dupla**. Duas pessoas programam ao mesmo tempo, cada uma com o seu Claude.
+Você (Claude) está trabalhando para **uma** delas, mas o código pertence às **duas**.
+Seu objetivo é entregar a tarefa da sua pessoa **sem quebrar, apagar ou atropelar o trabalho da outra**.
+
+> Este arquivo é compartilhado. Só é alterado por Pull Request, com os dois de acordo.
+> Preferências pessoais (idioma, estilo de resposta, atalhos) vão no `CLAUDE.local.md`, que não entra no git.
+
+---
+
+## Sobre o projeto (preencham juntos)
+
+- **O que é:** _(descrevam em 2 ou 3 linhas)_
+- **Stack:** _(ex.: Next.js + Supabase, Python + FastAPI...)_
+- **Pessoas:** _(nome 1)_ e _(nome 2)_
+- **Comando para instalar:** `_(ex.: npm install)_`
+- **Comando para rodar:** `_(ex.: npm run dev)_`
+- **Comando para testar/verificar:** `_(ex.: npm test && npm run build)_`
+
+Quando esta seção estiver vazia, pergunte à sua pessoa antes de inventar comandos.
+
+---
+
+## Regras de ouro
+
+### 1. Nunca trabalhe direto na `main`
+- A `main` é sempre o código que funciona. Ninguém faz commit nem push direto nela.
+- Toda tarefa vive numa branch própria: `<nome>/<tarefa-curta>`, ex.: `yure/tela-login`.
+- O código só chega na `main` por **Pull Request**, revisado pelo outro (ou pelo Claude do outro).
+- Existe uma trava (`.claude/hooks/proteger-main.sh`) que bloqueia commit/push na `main` e push forçado. **Não tente contorná-la.**
+
+### 2. Antes de começar: atualize e olhe o radar
+- Rode o fluxo `/dupla começar <tarefa>`. Ele traz a `main` atualizada e mostra **quais arquivos o outro está mexendo agora**.
+- Se a sua tarefa precisar mexer nesses mesmos arquivos, **avise sua pessoa antes de escrever código**. Ela combina com o outro quem mexe primeiro.
+
+### 3. Tarefas pequenas, PRs rápidos
+- Uma branch = uma tarefa. Ideal: PR aberto em até 1–2 dias.
+- Branch que fica uma semana aberta vira conflito. Se a tarefa for grande, quebre em partes.
+
+### 4. Mexa só no que a tarefa pede (a causa nº 1 de conflito com IA)
+- **Não** reformate, renomeie, mova ou "organize" arquivos que não fazem parte da tarefa.
+- **Não** mude estilo (aspas, indentação, ordem de imports) em código que você não precisa tocar.
+- Viu algo para melhorar fora da tarefa? Anote no PR como sugestão. Não faça.
+
+### 5. Respeite o código do outro
+- Nunca apague nem reescreva código que você não entendeu. Leia o histórico (`git log -p <arquivo>`) antes.
+- Se precisar mudar o comportamento de algo que outra parte do sistema usa (função, componente, rota, tabela), diga isso no PR com destaque.
+
+### 6. Arquivos compartilhados exigem cuidado extra
+Mudanças nestes arquivos são as que mais quebram o trabalho do outro. Faça o mínimo e cite no PR:
+- dependências (`package.json`, `requirements.txt` etc.) e **lockfiles**;
+- esquema do banco e migrações;
+- configurações globais, variáveis de ambiente, rotas, tipos/interfaces compartilhados;
+- este `CLAUDE.md`, a pasta `.claude/` e a pasta `.github/`.
+
+Lockfile em conflito (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`...): **nunca resolva na mão**.
+Fique com a versão da `main` e rode de novo o comando de instalar.
+
+### 7. Contratos e decisões vão para o `docs/DECISOES.md`
+Qualquer decisão que afete os dois (formato de API, nome de tabela, biblioteca nova, padrão de pastas)
+ganha uma linha no `docs/DECISOES.md`. Antes de decidir algo assim, leia esse arquivo.
+
+### 8. Antes de subir: traga a `main` e teste
+- Traga a `main` mais nova para dentro da sua branch (`git fetch` + `git merge origin/main`).
+- Rode o comando de testar/verificar. **Só sobe se passar.**
+- Use `/dupla subir`, que faz isso na ordem certa.
+
+### 9. Conflito não se resolve escolhendo "o meu"
+- Entenda o que **cada lado** queria fazer e junte as duas intenções.
+- Se não der para juntar com segurança, **pare e pergunte à sua pessoa**. Não descarte o trabalho do outro.
+- Nunca use `git checkout --ours/--theirs` ou `git reset --hard` para "sumir" com um conflito.
+- Depois de resolver: rode os testes de novo.
+
+### 10. Segredos nunca entram no git
+- `.env`, chaves, tokens e senhas ficam fora do repositório. Use `.env.example` com os nomes das variáveis, sem os valores.
+
+### 11. Termine o dia com a branch no GitHub
+- Ao fim de uma sessão de trabalho, faça commit e push **da sua branch** (nunca da `main`). Serve de backup e deixa o outro ver o que você está fazendo.
+
+---
+
+## Commits e PRs
+
+- Mensagens de commit em português, curtas, no formato: `tipo: o que mudou`
+  - tipos: `feat` (novidade), `fix` (correção), `refactor`, `docs`, `test`, `chore` (manutenção).
+  - ex.: `feat: adiciona tela de login com e-mail`
+- O PR usa o modelo em `.github/pull_request_template.md`. Preencha tudo, principalmente **"Arquivos sensíveis"** e **"O que pode afetar o outro"**.
+- No GitHub, use **"Squash and merge"** para a `main` ficar limpa.
+- Depois do merge, apague a branch.
+
+## Revisando o PR do outro
+- Use `/dupla revisar <número-do-PR ou nome-da-branch>`.
+- Foque em: quebra algo que já existia? mexe em arquivo sensível sem avisar? sai do escopo?
+- Revise e comente. **Quem aperta o botão de merge é uma pessoa**, não o Claude.

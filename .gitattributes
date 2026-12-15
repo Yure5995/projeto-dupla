@@ -1,0 +1,6 @@
+# Finais de linha consistentes entre Mac, Windows e Linux (evita "mudou o arquivo inteiro" sem ninguém mexer)
+* text=auto eol=lf
+*.sh text eol=lf
+
+# O registro de decisões só recebe linhas novas: quando os dois adicionam ao mesmo tempo, o git junta as duas
+docs/DECISOES.md merge=union

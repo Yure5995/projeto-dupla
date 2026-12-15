@@ -1,0 +1,14 @@
+# Segredos — nunca no git (use .env.example com os nomes das variáveis, sem valores)
+.env
+.env.*
+!.env.example
+
+# Preferências pessoais de cada um com o Claude
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Adicionem abaixo o que a stack de vocês gera (node_modules/, dist/, __pycache__/, .venv/ ...)
