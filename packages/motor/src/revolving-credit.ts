@@ -1,7 +1,7 @@
 import { basisPointsSchema, moneyCentsSchema } from "@rumo/tipos";
 import type { BasisPoints, CardBilling, CivilDate, MoneyCents } from "@rumo/tipos";
 import { invoiceForMonth } from "./card-invoice.js";
-import { roundRatio } from "./index.js";
+import { roundRatio } from "./rounding.js";
 
 // Custo do rotativo no pagamento parcial da fatura (M1-03, RF-CAR-05). É uma estimativa para o aviso
 // antes de pagar: o valor exato vem na próxima fatura do banco.
