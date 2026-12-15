@@ -1,6 +1,6 @@
 ---
 name: dupla
-description: Fluxo de trabalho em dupla neste repositório (duas pessoas, cada uma com seu Claude). Use ao começar uma tarefa, ver o que o outro está mexendo, sincronizar com a main, subir/abrir PR, resolver conflito ou revisar o PR do outro. Comandos - começar <tarefa>, radar, sincronizar, subir, conflito, revisar <PR>, terminei.
+description: Fluxo de trabalho em dupla neste repositório (duas pessoas, cada uma com seu Claude). Use ao começar uma tarefa, ver o que o outro está mexendo, sincronizar com a main, subir/abrir PR, resolver conflito ou revisar o PR do outro, ou saber o que o outro fez desde a última vez. Comandos - novidades, começar <tarefa>, radar, sincronizar, subir, conflito, revisar <PR>, terminei.
 ---
 
 # /dupla — trabalhar em dupla sem atropelar o outro
@@ -18,9 +18,50 @@ Fale com a sua pessoa em português simples, explicando o que vai fazer antes de
 3. Rode `git fetch --prune origin` para enxergar o estado real do GitHub.
 4. Se não houver remoto `origin`, avise que o repositório ainda não está no GitHub e indique o `COMO-COMECAR.md`.
 
-Escolha o comando pelo pedido. Sem pedido claro, rode **radar** e pergunte o que a pessoa quer fazer.
+Escolha o comando pelo pedido. Sem pedido claro, rode **novidades** e pergunte o que a pessoa quer fazer.
 
 ---
+
+## novidades
+
+O que o outro fez desde a última vez que **você** olhou. Rode ao começar o dia (ou a sessão).
+Só lê o GitHub: não muda branch, arquivo nem nada no repositório.
+
+1. **Desde quando.** A data da última olhada fica num arquivo pessoal dentro da pasta `.git` (nunca vai para o GitHub):
+   `arq="$(git rev-parse --git-dir)/dupla-ultima-olhada"`.
+   Se existir, `desde="$(cat "$arq")"`. Se não existir (primeira vez), use os últimos 3 dias:
+   `desde="$(date -u -d '3 days ago' +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -v-3d +%Y-%m-%dT%H:%M:%SZ)"`
+   (a primeira forma é do Windows/Linux, a segunda do Mac).
+   Para as buscas do `gh`, use só a data: `dia="${desde%%T*}"`.
+   Diga à pessoa de quando até agora você está olhando.
+2. **Quem é "você".** Seu nome no git: `git config user.name`. Login no GitHub (se o `gh` estiver logado): `gh api user --jq .login`.
+   Tudo que for de outro autor é "do outro".
+3. **Entrou na `main`** (já é código de todo mundo):
+   `git log origin/main --since="$desde" --format='%h|%an|%ar|%s' --name-only`
+   Mostre só os commits de outro autor, com os arquivos. Se algum arquivo também está na sua branch atual
+   (`git diff --name-only origin/main...HEAD`), marque ⚠️ e sugira **sincronizar** antes de continuar.
+4. **Em andamento nas branches do outro:**
+   `git for-each-ref --sort=-committerdate --format='%(refname:short)|%(committerdate:iso-strict)|%(authorname)' refs/remotes/origin`
+   Para cada branch (menos `origin/main`, `origin/HEAD` e a sua) com data depois de `$desde`:
+   `git log origin/main..<branch> --since="$desde" --format='%h|%an|%ar|%s'` e `git diff --name-only origin/main...<branch>`.
+   Resuma em uma linha o que ele parece estar fazendo, a partir das mensagens de commit e dos arquivos.
+5. **Pull Requests** (só com `gh` logado; sem `gh`, pule e avise que dá para ver em `https://github.com/<dono>/<repo>/pulls`):
+   - PRs mexidos no período: `gh pr list --state all --search "updated:>=$dia" --json number,title,author,state,isDraft,reviewDecision,url`
+   - **Para você:** comentários e revisões nos seus PRs feitos por outra pessoa no período:
+     `gh pr list --author @me --state all --search "updated:>=$dia" --json number,title,url`, e para cada um
+     `gh pr view <n> --json reviews,comments --jq '...'` filtrando `submittedAt`/`createdAt` depois de `$desde` e autor diferente de você.
+   - PRs do outro esperando a **sua** revisão (abertos, não rascunho, sem revisão sua).
+6. **Decisões novas:** `git log origin/main --since="$desde" -p --format= -- docs/DECISOES.md | grep '^+- '`.
+   Mostre cada linha nova inteira. Decisão nova é coisa que você **precisa** saber antes de programar.
+7. **Monte o resumo** em português simples, nesta ordem, pulando seções vazias:
+   - 📣 **Para você** (comentários, revisões pedidas, PR seu aprovado ou com mudança pedida);
+   - 📌 **Decisões novas**;
+   - ✅ **Entrou na main**;
+   - 🛠️ **O outro está mexendo em** (branch, resumo, arquivos; ⚠️ nos que cruzam com os seus);
+   - 👉 **Sugestão do próximo passo** (ex.: "sincronize antes de continuar", "revise o PR #3", "combine com o outro sobre `X`").
+   Se não houver nada: "Nada novo do outro desde <data>."
+8. **Só no fim, se tudo deu certo**, grave a data de agora para a próxima vez:
+   `date -u +%Y-%m-%dT%H:%M:%SZ > "$arq"`.
 
 ## começar `<tarefa>`
 

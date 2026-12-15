@@ -64,10 +64,22 @@ Para testar, digite: `/dupla radar`
 Façam juntos um PR preenchendo a seção **"Sobre o projeto"** do `CLAUDE.md` (stack e comandos de instalar/rodar/testar).
 Sem isso, o Claude não sabe quais testes rodar antes de subir.
 
+### Preparar o computador para o código (uma vez só, cada um)
+
+1. Instalar o **fnm**, que cuida da versão do Node:
+   - Mac: `brew install fnm`
+   - Windows: `winget install Schniz.fnm`
+   - Depois siga o aviso do instalador para ligar o fnm no terminal (`fnm env --use-on-cd`).
+2. Na pasta do projeto: `fnm install` e `fnm use`. Ele lê o `.node-version` e instala o Node 24.
+3. Ligar o pnpm (vem junto com o Node): `corepack enable`. A versão certa sai do `package.json`.
+4. `pnpm install` e depois `pnpm verificar`. Se terminar sem erro, está tudo certo.
+5. O `pnpm install` também liga os hooks de git (lefthook): a cada commit, a formatação e o lint dos arquivos do commit são corrigidos sozinhos, e erro de lint barra o commit. Se aparecer `pnpm: command not found` no commit, falta o passo 3.
+
 ## 5. O dia a dia
 
 | Momento | O que digitar no Claude |
 |---|---|
+| Abri o projeto: o que o outro fez? | `/dupla novidades` (primeira coisa do dia) |
 | Vou começar algo | `/dupla começar tela de login` |
 | O que o outro está mexendo? | `/dupla radar` |
 | Trazer as novidades da main | `/dupla sincronizar` (uma vez por dia, pelo menos) |
