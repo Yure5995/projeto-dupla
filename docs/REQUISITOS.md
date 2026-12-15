@@ -126,11 +126,11 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [ ] **RF-NAV-03** Início mostra: saldo total, quanto ainda pode gastar no mês, próximas contas, fatura do cartão e um alerta, se houver.
 
 **Contas e carteiras**
-- [ ] **RF-CTA-01** Cadastrar contas: corrente, poupança, dinheiro vivo e carteira digital, com saldo inicial.
-- [ ] **RF-CTA-02** Ver o saldo de cada conta e o saldo total.
+- [x] **RF-CTA-01** Cadastrar contas: corrente, poupança, dinheiro vivo e carteira digital, com saldo inicial.
+- [x] **RF-CTA-02** Ver o saldo de cada conta e o saldo total.
 - [ ] **RF-CTA-03** Transferir entre contas próprias (não conta como gasto nem como entrada).
 - [ ] **RF-CTA-04** Ajustar o saldo quando o app estiver diferente do banco, registrando o ajuste.
-- [ ] **RF-CTA-05** Arquivar uma conta sem perder o histórico.
+- [x] **RF-CTA-05** Arquivar uma conta sem perder o histórico.
 
 **Cartão de crédito**
 - [ ] **RF-CAR-01** Cadastrar cartão com limite, dia de fechamento e dia de vencimento.
