@@ -12,3 +12,11 @@ CLAUDE.local.md
 Thumbs.db
 
 # Adicionem abaixo o que a stack de vocês gera (node_modules/, dist/, __pycache__/, .venv/ ...)
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*

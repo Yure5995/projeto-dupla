@@ -11,12 +11,12 @@ Seu objetivo é entregar a tarefa da sua pessoa **sem quebrar, apagar ou atropel
 
 ## Sobre o projeto (preencham juntos)
 
-- **O que é:** _(descrevam em 2 ou 3 linhas)_
-- **Stack:** _(ex.: Next.js + Supabase, Python + FastAPI...)_
-- **Pessoas:** _(nome 1)_ e _(nome 2)_
-- **Comando para instalar:** `_(ex.: npm install)_`
-- **Comando para rodar:** `_(ex.: npm run dev)_`
-- **Comando para testar/verificar:** `_(ex.: npm test && npm run build)_`
+- **O que é:** Rumo, app de controle financeiro completo com planejamento de compras grandes (MVP: Rumo Adulto). Requisitos em `docs/REQUISITOS.md`, tarefas em `docs/TAREFAS.md`, visual em `docs/DESIGN.md`.
+- **Stack:** monorepo pnpm + Turborepo · `apps/web` Next.js · `apps/api` NestJS · `packages/motor` e `packages/tipos` em TypeScript · Postgres no Neon.
+- **Pessoas:** Yure (A: API e banco) e Oman (B: web e pacotes)
+- **Comando para instalar:** `pnpm install`
+- **Comando para rodar:** `pnpm dev`
+- **Comando para testar/verificar:** `pnpm verificar`
 
 Quando esta seção estiver vazia, pergunte à sua pessoa antes de inventar comandos.
 
