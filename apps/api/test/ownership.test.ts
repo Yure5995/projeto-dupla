@@ -184,7 +184,9 @@ describe("outro usuário não acessa (RNF-SEG-13, RNF-SEG-14)", () => {
       for (const line of readFileSync(path.join(schemaDir, file), "utf8").split("\n")) {
         const header = /^model\s+(\w+)/.exec(line);
         if (header) model = header[1] ?? "";
-        if (/\s@id\b/.test(line) && !/uuid\(/.test(line) && !allowedSequential.has(model)) {
+        // Vale `uuid(...)` gerado ou coluna `@db.Uuid` (ex.: id que é o mesmo da tabela dona, como no cartão).
+        const isUuid = /uuid\(/.test(line) || /@db\.Uuid\b/.test(line);
+        if (/\s@id\b/.test(line) && !isUuid && !allowedSequential.has(model)) {
           offenders.push(`${model}: ${line.trim()}`);
         }
       }
