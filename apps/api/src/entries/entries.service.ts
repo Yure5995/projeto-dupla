@@ -1,7 +1,8 @@
 import { Injectable } from "@nestjs/common";
 
 import { UsageEventsService } from "../analytics/usage-events.service";
-import { civilDateToDb } from "../common/civil-date";
+import type { ApiError } from "../common/api-error";
+import { civilDateToDb, todayInSaoPaulo } from "../common/civil-date";
 import { FieldCipher } from "../common/crypto/field-cipher";
 import { PrismaService } from "../database/prisma.service";
 import { SpacesService } from "../spaces/spaces.service";
@@ -35,6 +36,35 @@ export interface EntryChanges {
   dueOn?: string | null;
 }
 
+export interface NewTransfer {
+  fromAccountId: string;
+  toAccountId: string;
+  amount: number;
+  date: string;
+  description?: string;
+  notes?: string;
+}
+
+export interface TransferChanges {
+  version: number;
+  fromAccountId?: string;
+  toAccountId?: string;
+  amount?: number;
+  date?: string;
+  description?: string | null;
+  notes?: string | null;
+}
+
+export interface NewAdjustment {
+  /** Saldo que o banco mostra, em centavos. */
+  balance: number;
+  date?: string;
+  notes?: string;
+}
+
+/** Tipos que vão para a lixeira e voltam por `/v1/entries`. A abertura de conta não sai. */
+const TRASHABLE: EntryKind[] = ["income", "expense", "transfer", "adjustment"];
+
 export interface ListFilter {
   from?: string;
   to?: string;
@@ -61,6 +91,15 @@ type EntryRow = {
   version: number;
   movements: { accountId: string; amount: bigint }[];
   categories: { categoryId: string }[];
+};
+
+/** Campos da transferência que entram no histórico de mudanças. */
+type TransferSnapshot = {
+  amount: number;
+  date: string;
+  fromAccountId: string;
+  toAccountId: string | null;
+  description: string | null;
 };
 
 /** Campos que entram no histórico de mudanças (RNF-DAD-10). A observação entra só como "mudou". */
@@ -105,7 +144,12 @@ export class EntriesService {
     input: NewEntry,
     options: { invoiceId?: string } = {},
   ): Promise<EntryView> {
-    await this.checkAccount(tx, spaceId, input.accountId, options.invoiceId !== undefined);
+    await this.checkAccount(
+      tx,
+      spaceId,
+      input.accountId,
+      options.invoiceId !== undefined ? "allowed" : EntryErrors.cardNeedsInvoice,
+    );
     if (input.categoryId) await this.checkCategory(tx, spaceId, input.categoryId, input.kind);
 
     const paid = input.paid ?? true;
@@ -217,12 +261,12 @@ export class EntriesService {
   async update(userId: string, id: string, changes: EntryChanges): Promise<EntryView> {
     const spaceId = await this.spaceOf(userId);
     return this.prisma.$transaction(async (tx) => {
-      const current = await this.findEditable(tx, spaceId, id);
+      const current = await this.findLive(tx, spaceId, id, ["income", "expense"]);
       const before = this.toView(spaceId, current);
       const kind = current.kind as "income" | "expense";
 
       if (changes.accountId !== undefined && changes.accountId !== before.accountId) {
-        await this.checkAccount(tx, spaceId, changes.accountId, false);
+        await this.checkAccount(tx, spaceId, changes.accountId, EntryErrors.cardNeedsInvoice);
       }
       if (changes.categoryId && changes.categoryId !== before.categoryId) {
         await this.checkCategory(tx, spaceId, changes.categoryId, kind);
@@ -286,7 +330,7 @@ export class EntriesService {
   async trash(userId: string, id: string): Promise<void> {
     const spaceId = await this.spaceOf(userId);
     await this.prisma.$transaction(async (tx) => {
-      await this.findEditable(tx, spaceId, id);
+      await this.findLive(tx, spaceId, id, TRASHABLE);
       await tx.entry.update({
         where: { id },
         data: { deletedAt: new Date(), version: { increment: 1 } },
@@ -298,7 +342,7 @@ export class EntriesService {
   /** Tira da lixeira, dentro de uma transação já aberta (a rota passa pela chave de idempotência). */
   async restoreInTx(tx: Tx, spaceId: string, userId: string, id: string): Promise<EntryView> {
     const current = await tx.entry.findFirst({
-      where: { id, spaceId, deletedAt: { not: null }, kind: { in: ["income", "expense"] } },
+      where: { id, spaceId, deletedAt: { not: null }, kind: { in: TRASHABLE } },
       select: { id: true },
     });
     if (!current) throw EntryErrors.notFound();
@@ -308,15 +352,161 @@ export class EntriesService {
     return this.toView(spaceId, row);
   }
 
-  /** Só gasto e entrada fora da lixeira mudam por aqui; os outros tipos têm áreas próprias. */
-  private async findEditable(tx: Tx, spaceId: string, id: string): Promise<EntryRow> {
+  /**
+   * Transferência entre contas próprias (RF-CTA-03): um lançamento com dois movimentos que somam zero
+   * (RNF-DAD-01), sai de uma conta e entra na outra no mesmo dia. Não tem categoria, então não conta como
+   * gasto nem como entrada. Pagar a fatura do cartão é outra coisa, da área do cartão (M2-11).
+   */
+  async createTransferInTx(
+    tx: Tx,
+    spaceId: string,
+    userId: string,
+    input: NewTransfer,
+  ): Promise<EntryView> {
+    await this.checkTransferAccounts(tx, spaceId, input.fromAccountId, input.toAccountId);
+    const day = civilDateToDb(input.date);
+    const row = await tx.entry.create({
+      data: {
+        spaceId,
+        kind: "transfer",
+        date: day,
+        description: input.description ?? null,
+        notesCiphertext: input.notes ? this.encryptNotes(spaceId, input.notes) : null,
+        paid: true,
+        createdByUserId: userId,
+        movements: {
+          create: transferMovements(input.fromAccountId, input.toAccountId, input.amount, day),
+        },
+      },
+      include,
+    });
+    const view = this.toView(spaceId, row);
+    await this.audit(tx, spaceId, userId, row.id, "create", diff(null, transferSnapshot(view)));
+    return view;
+  }
+
+  async updateTransfer(userId: string, id: string, changes: TransferChanges): Promise<EntryView> {
+    const spaceId = await this.spaceOf(userId);
+    return this.prisma.$transaction(async (tx) => {
+      const before = this.toView(spaceId, await this.findLive(tx, spaceId, id, ["transfer"]));
+      const from = changes.fromAccountId ?? before.accountId;
+      const to = changes.toAccountId ?? before.toAccountId!;
+      if (from !== before.accountId || to !== before.toAccountId) {
+        await this.checkTransferAccounts(tx, spaceId, from, to);
+      }
+
+      const notes =
+        changes.notes === undefined
+          ? undefined
+          : changes.notes === null
+            ? null
+            : this.encryptNotes(spaceId, changes.notes);
+      const { count } = await tx.entry.updateMany({
+        where: { id, spaceId, version: changes.version, deletedAt: null },
+        data: {
+          date: changes.date === undefined ? undefined : civilDateToDb(changes.date),
+          description: changes.description,
+          notesCiphertext: notes,
+          version: { increment: 1 },
+        },
+      });
+      if (count === 0) throw EntryErrors.versionConflict();
+
+      const day = civilDateToDb(changes.date ?? before.date);
+      await tx.movement.deleteMany({ where: { entryId: id } });
+      await tx.movement.createMany({
+        data: transferMovements(from, to, changes.amount ?? before.amount, day).map((m) => ({
+          ...m,
+          entryId: id,
+        })),
+      });
+
+      const after = this.toView(
+        spaceId,
+        await tx.entry.findFirstOrThrow({ where: { id, spaceId }, include }),
+      );
+      const changed = diff(transferSnapshot(before), transferSnapshot(after));
+      if (changes.notes !== undefined && changes.notes !== before.notes) changed.notes = "changed";
+      await this.audit(tx, spaceId, userId, id, "update", changed);
+      return after;
+    });
+  }
+
+  /**
+   * Ajuste de saldo (RF-CTA-04): a pessoa informa o saldo do banco e o app grava a diferença como um
+   * lançamento de ajuste, que aparece no extrato e no histórico com o saldo de antes e o de depois.
+   * Trava a conta durante o cálculo, para dois ajustes ao mesmo tempo não somarem a diferença duas vezes.
+   */
+  async createAdjustmentInTx(
+    tx: Tx,
+    spaceId: string,
+    userId: string,
+    accountId: string,
+    input: NewAdjustment,
+  ): Promise<EntryView> {
+    const today = todayInSaoPaulo();
+    const date = input.date ?? today;
+    if (date > today) throw EntryErrors.dateInFuture();
+
+    await tx.$queryRaw`SELECT id FROM accounts WHERE id = ${accountId}::uuid AND space_id = ${spaceId}::uuid FOR UPDATE`;
+    await this.checkAccount(tx, spaceId, accountId, EntryErrors.adjustmentOnCard);
+    const sum = await tx.movement.aggregate({
+      where: { accountId, entry: { spaceId, paid: true, deletedAt: null } },
+      _sum: { amount: true },
+    });
+    const current = sum._sum.amount ?? 0n;
+    const target = BigInt(input.balance);
+    const difference = target - current;
+    if (difference === 0n) throw EntryErrors.nothingToAdjust();
+
+    const row = await tx.entry.create({
+      data: {
+        spaceId,
+        kind: "adjustment",
+        date: civilDateToDb(date),
+        notesCiphertext: input.notes ? this.encryptNotes(spaceId, input.notes) : null,
+        paid: true,
+        createdByUserId: userId,
+        movements: { create: { accountId, amount: difference, cashDate: civilDateToDb(date) } },
+      },
+      include,
+    });
+    const view = this.toView(spaceId, row);
+    await this.audit(tx, spaceId, userId, row.id, "create", {
+      accountId: [null, accountId],
+      date: [null, date],
+      amount: [null, toCents(difference)],
+      balance: [toCents(current), toCents(target)],
+    });
+    return view;
+  }
+
+  /** Lançamento fora da lixeira, de um dos tipos que a rota aceita. */
+  private async findLive(
+    tx: Tx,
+    spaceId: string,
+    id: string,
+    kinds: EntryKind[],
+  ): Promise<EntryRow> {
     const row = await tx.entry.findFirst({ where: { id, spaceId, deletedAt: null }, include });
     if (!row) throw EntryErrors.notFound();
-    if (row.kind !== "income" && row.kind !== "expense") throw EntryErrors.notEditable();
+    if (!kinds.includes(row.kind)) throw EntryErrors.notEditable();
     return row;
   }
 
-  private async checkAccount(db: Db, spaceId: string, accountId: string, cardAllowed: boolean) {
+  private async checkTransferAccounts(tx: Tx, spaceId: string, from: string, to: string) {
+    if (from === to) throw EntryErrors.sameAccount();
+    await this.checkAccount(tx, spaceId, from, EntryErrors.transferNeedsCardArea);
+    await this.checkAccount(tx, spaceId, to, EntryErrors.transferNeedsCardArea);
+  }
+
+  /** `card`: "allowed" deixa passar o cartão; senão, o erro para quando a conta é cartão. */
+  private async checkAccount(
+    db: Db,
+    spaceId: string,
+    accountId: string,
+    card: "allowed" | (() => ApiError),
+  ) {
     const account = await db.account.findFirst({
       where: { id: accountId, spaceId },
       select: { kind: true, archivedAt: true },
@@ -324,7 +514,7 @@ export class EntriesService {
     // Conta de outra pessoa conta como "não existe": nunca dizemos que o id é de alguém.
     if (!account) throw EntryErrors.accountNotFound();
     if (account.archivedAt) throw EntryErrors.accountArchived();
-    if (account.kind === "credit_card" && !cardAllowed) throw EntryErrors.cardNeedsInvoice();
+    if (account.kind === "credit_card" && card !== "allowed") throw card();
   }
 
   private async checkCategory(
@@ -367,13 +557,17 @@ export class EntriesService {
   }
 
   private toView(spaceId: string, row: EntryRow): EntryView {
-    const first = row.movements[0]!;
+    // Na transferência, a origem é o movimento que sai (negativo) e o destino, o que entra.
+    const isTransfer = row.kind === "transfer";
+    const first = isTransfer ? row.movements.find((m) => m.amount < 0n)! : row.movements[0]!;
+    const destination = isTransfer ? row.movements.find((m) => m.amount > 0n)! : null;
     return {
       id: row.id,
       kind: row.kind,
       date: dateOf(row.date),
       amount: Math.abs(toCents(first.amount)),
       accountId: first.accountId,
+      toAccountId: destination?.accountId ?? null,
       movements: row.movements.map((m) => ({ accountId: m.accountId, amount: toCents(m.amount) })),
       categoryId: row.categories[0]?.categoryId ?? null,
       description: row.description,
@@ -402,6 +596,23 @@ function cashDate(date: string, paid: boolean, dueOn: string | null): string {
   return paid ? date : (dueOn ?? date);
 }
 
+function transferMovements(from: string, to: string, amount: number, day: Date) {
+  return [
+    { accountId: from, amount: -BigInt(amount), cashDate: day },
+    { accountId: to, amount: BigInt(amount), cashDate: day },
+  ];
+}
+
+function transferSnapshot(view: EntryView): TransferSnapshot {
+  return {
+    amount: view.amount,
+    date: view.date,
+    fromAccountId: view.accountId,
+    toAccountId: view.toAccountId,
+    description: view.description,
+  };
+}
+
 function snapshot(view: EntryView): Snapshot {
   return {
     amount: view.amount,
@@ -415,9 +626,12 @@ function snapshot(view: EntryView): Snapshot {
 }
 
 /** `{ campo: [antes, depois] }` só com o que mudou. */
-function diff(before: Snapshot | null, after: Snapshot): Record<string, unknown> {
+function diff<T extends Record<string, unknown>>(
+  before: T | null,
+  after: T,
+): Record<string, unknown> {
   const changes: Record<string, unknown> = {};
-  for (const key of Object.keys(after) as (keyof Snapshot)[]) {
+  for (const key of Object.keys(after) as (keyof T & string)[]) {
     const old = before ? before[key] : null;
     if (old !== after[key]) changes[key] = [old, after[key]];
   }

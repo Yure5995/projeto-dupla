@@ -16,4 +16,9 @@ export const EntryErrors = {
   notEditable: () => bad("not_editable", T.notEditable),
   versionConflict: () => new ApiError(HttpStatus.CONFLICT, "version_conflict", T.versionConflict),
   invalidCursor: () => bad("invalid_cursor", T.invalidCursor),
+  sameAccount: () => bad("same_account", T.sameAccount),
+  transferNeedsCardArea: () => bad("card_needs_invoice", T.transferNeedsCardArea),
+  adjustmentOnCard: () => bad("card_not_adjustable", T.adjustmentOnCard),
+  nothingToAdjust: () => bad("nothing_to_adjust", T.nothingToAdjust),
+  dateInFuture: () => bad("date_in_future", T.dateInFuture),
 };
