@@ -262,6 +262,16 @@ small,
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+/* Sobrescreve o estilo das abas (nav a) para os links do rodapé dos documentos. */
+.legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-size: inherit;
+}
 .rows a {
   display: inline-flex;
   align-items: center;
