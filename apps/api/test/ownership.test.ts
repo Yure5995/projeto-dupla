@@ -1,0 +1,194 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+import { RequestMethod } from "@nestjs/common";
+import { METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
+import { ModulesContainer } from "@nestjs/core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { IS_PUBLIC } from "../src/common/public.decorator";
+import { freshEmail, startTestApp } from "./support/test-app";
+import type { TestApp, TestUser } from "./support/test-app";
+
+// "Outro usuário não acessa" (M0-13, RNF-SEG-13 e RNF-SEG-14).
+// Cada rota fechada tem aqui um teste em que a Bia tenta ver ou mexer no que é da Ana.
+// O teste "toda rota fechada tem um caso" descobre as rotas no próprio Nest: rota nova sem caso aqui
+// faz o CI falhar. Para cobrir uma rota nova, acrescente uma entrada em `cases`.
+
+type Case = (ana: TestUser, bia: TestUser, t: TestApp) => Promise<void>;
+
+let t: TestApp;
+
+beforeAll(async () => {
+  t = await startTestApp();
+});
+afterAll(async () => {
+  await t.close();
+});
+
+/** Ana pede a troca de e-mail e fica com os dois códigos esperando confirmação. */
+async function pendingChange(ana: TestUser) {
+  const newEmail = freshEmail("novo");
+  expect((await ana.post("/v1/me/email-change").send({ newEmail })).status).toBe(202);
+  return {
+    newEmail,
+    oldCode: t.mailer.lastChangeCodeFor(ana.email),
+    newCode: t.mailer.lastChangeCodeFor(newEmail),
+  };
+}
+
+const sessionIds = async (user: TestUser) =>
+  ((await user.get("/v1/auth/sessions")).body.items as { id: string }[]).map((s) => s.id);
+
+const cases: Record<string, Case> = {
+  "GET /v1/me": async (ana, bia) => {
+    const me = await bia.get("/v1/me");
+    expect(me.status).toBe(200);
+    expect(me.body).toMatchObject({ id: bia.id, email: bia.email });
+    expect(me.body.id).not.toBe(ana.id);
+  },
+
+  "GET /v1/auth/sessions": async (ana, bia) => {
+    const anaSessions = await sessionIds(ana);
+    expect(anaSessions.length).toBeGreaterThan(0);
+    const biaSessions = await sessionIds(bia);
+    for (const id of anaSessions) expect(biaSessions).not.toContain(id);
+  },
+
+  "DELETE /v1/auth/sessions/:id": async (ana, bia) => {
+    const [anaSession] = await sessionIds(ana);
+    const attempt = await bia.del(`/v1/auth/sessions/${anaSession}`);
+    expect(attempt.status).toBe(404);
+    expect(attempt.body.code).toBe("not_found");
+    expect((await ana.get("/v1/me")).status).toBe(200);
+  },
+
+  "DELETE /v1/auth/sessions": async (ana, bia) => {
+    expect((await bia.del("/v1/auth/sessions")).status).toBe(204);
+    expect((await ana.get("/v1/me")).status).toBe(200);
+  },
+
+  "POST /v1/me/email-change": async (ana, bia) => {
+    expect((await bia.post("/v1/me/email-change").send({ newEmail: freshEmail() })).status).toBe(
+      202,
+    );
+    expect((await ana.get("/v1/me/email-change")).body.item).toBeNull();
+    expect(await t.prisma.emailChange.count({ where: { userId: ana.id } })).toBe(0);
+  },
+
+  "GET /v1/me/email-change": async (ana, bia) => {
+    const { newEmail } = await pendingChange(ana);
+    expect((await ana.get("/v1/me/email-change")).body.item).toMatchObject({ newEmail });
+    expect((await bia.get("/v1/me/email-change")).body.item).toBeNull();
+  },
+
+  "POST /v1/me/email-change/confirm": async (ana, bia) => {
+    const codes = await pendingChange(ana);
+    const body = { oldCode: codes.oldCode, newCode: codes.newCode };
+    // Mesmo com os dois códigos certos da Ana, a Bia não confirma a troca dela.
+    expect((await bia.post("/v1/me/email-change/confirm").send(body)).status).not.toBe(200);
+    const change = await t.prisma.emailChange.findFirstOrThrow({ where: { userId: ana.id } });
+    expect(change).toMatchObject({ confirmedAt: null, attempts: 0 });
+    // E a tentativa da Bia não gastou nada da Ana: ela confirma normalmente.
+    expect((await ana.post("/v1/me/email-change/confirm").send(body)).status).toBe(200);
+  },
+
+  "DELETE /v1/me/email-change": async (ana, bia) => {
+    const { newEmail } = await pendingChange(ana);
+    const attempt = await bia.del("/v1/me/email-change");
+    expect(attempt.status).toBe(404);
+    expect((await ana.get("/v1/me/email-change")).body.item).toMatchObject({ newEmail });
+  },
+};
+
+interface Route {
+  key: string;
+  method: string;
+  path: string;
+  isPublic: boolean;
+}
+
+/** Todas as rotas registradas no Nest, com o prefixo `/v1` e a marca de pública ou fechada. */
+function discoverRoutes(app: TestApp["app"]): Route[] {
+  const routes: Route[] = [];
+  for (const moduleRef of app.get(ModulesContainer).values()) {
+    for (const wrapper of moduleRef.controllers.values()) {
+      const controller = wrapper.metatype as (new (...args: never[]) => unknown) | null;
+      if (!controller) continue;
+      const base = String(Reflect.getMetadata(PATH_METADATA, controller) ?? "");
+      const classPublic = Reflect.getMetadata(IS_PUBLIC, controller) === true;
+      const proto = controller.prototype as Record<string, unknown>;
+      for (const name of Object.getOwnPropertyNames(proto)) {
+        const handler = proto[name];
+        if (name === "constructor" || typeof handler !== "function") continue;
+        const method = Reflect.getMetadata(METHOD_METADATA, handler) as RequestMethod | undefined;
+        if (method === undefined) continue;
+        const sub = String(Reflect.getMetadata(PATH_METADATA, handler) ?? "");
+        const joined = ["v1", base, sub]
+          .flatMap((part) => part.split("/"))
+          .filter(Boolean)
+          .join("/");
+        const verb = RequestMethod[method];
+        const route = `/${joined}`;
+        routes.push({
+          key: `${verb} ${route}`,
+          method: verb,
+          path: route,
+          isPublic: classPublic || Reflect.getMetadata(IS_PUBLIC, handler) === true,
+        });
+      }
+    }
+  }
+  return routes;
+}
+
+describe("outro usuário não acessa (RNF-SEG-13, RNF-SEG-14)", () => {
+  for (const [key, run] of Object.entries(cases)) {
+    it(`${key}: a Bia não vê nem mexe no que é da Ana`, async () => {
+      const ana = await t.signIn("ana");
+      const bia = await t.signIn("bia");
+      await run(ana, bia, t);
+    });
+  }
+
+  it("toda rota fechada tem um caso aqui, e todo caso aponta para uma rota que existe", () => {
+    const routes = discoverRoutes(t.app);
+    expect(routes.length).toBeGreaterThan(0);
+    const closed = routes.filter((r) => !r.isPublic).map((r) => r.key);
+    const missing = closed.filter((key) => !(key in cases));
+    const stale = Object.keys(cases).filter((key) => !closed.includes(key));
+    expect({ missing, stale }).toEqual({ missing: [], stale: [] });
+  });
+
+  it("sem login, toda rota fechada responde 401", async () => {
+    const closed = discoverRoutes(t.app).filter((r) => !r.isPublic);
+    for (const route of closed) {
+      const url = route.path.replace(/:\w+/g, "0190f0f0-0000-7000-8000-000000000000");
+      const verb = route.method.toLowerCase() as "get" | "post" | "delete" | "put" | "patch";
+      const res = await t.http()[verb](url).set("X-Requested-With", "rumo");
+      expect({ route: route.key, status: res.status, code: res.body.code }).toEqual({
+        route: route.key,
+        status: 401,
+        code: "unauthenticated",
+      });
+    }
+  });
+
+  it("IDs das tabelas são UUID, nunca sequenciais", () => {
+    // Eventos de uso nunca saem pela API (só métricas internas), então podem ser sequenciais.
+    const allowedSequential = new Set(["UsageEvent"]);
+    const schemaDir = path.resolve(__dirname, "../prisma/schema");
+    const offenders: string[] = [];
+    for (const file of readdirSync(schemaDir).filter((f) => f.endsWith(".prisma"))) {
+      let model = "";
+      for (const line of readFileSync(path.join(schemaDir, file), "utf8").split("\n")) {
+        const header = /^model\s+(\w+)/.exec(line);
+        if (header) model = header[1] ?? "";
+        if (/\s@id\b/.test(line) && !/uuid\(/.test(line) && !allowedSequential.has(model)) {
+          offenders.push(`${model}: ${line.trim()}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});
