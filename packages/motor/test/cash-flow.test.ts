@@ -114,7 +114,12 @@ describe("cashFlow", () => {
     expect(day(flow, "2027-02-10")).toMatchObject({ outflow: 30_000, balance: 65_000 });
     expect(flow.days.at(-1)!.balance).toBe(65_000);
     expect(() =>
-      cashFlow({ today, entries: ledger, invoices: [{ dueDate: today, amount: cents(-1) }] }),
+      cashFlow({
+        today,
+        accountIds: cash,
+        entries: ledger,
+        invoices: [{ dueDate: today, amount: cents(-1) }],
+      }),
     ).toThrow(RangeError);
   });
 
@@ -161,6 +166,7 @@ describe("cashFlow", () => {
 
     const already = cashFlow({
       today,
+      accountIds: cash,
       entries: [one("opening", "2026-12-01", "corrente", -500)],
     });
     expect(already.firstNegative).toBe(today);
@@ -175,18 +181,40 @@ describe("cashFlow", () => {
     expect(zero.firstNegative).toBeNull();
   });
 
-  it("sem a lista de contas, entram todas; o horizonte vai de 1 a 366 dias", () => {
-    const flow = cashFlow({ today, days: 1, entries: ledger });
-    expect(flow.opening).toBe(75_000);
-    expect(flow.days).toHaveLength(2);
-    expect(cashFlow({ today, days: 366, entries: ledger }).days).toHaveLength(367);
+  it("exige as contas de dinheiro, para o cartão não contar duas vezes", () => {
+    // Caso do Oman: R$ 1.000 na conta, compra de R$ 300 no cartão e a fatura de R$ 300.
+    const flow = cashFlow({
+      today,
+      accountIds: ["corrente"],
+      entries: [
+        one("opening", "2026-12-01", "corrente", 100_000),
+        one("expense", "2027-01-10", "cartao", -30_000, false),
+      ],
+      invoices: [{ dueDate: date("2027-02-10"), amount: cents(30_000) }],
+    });
+    expect(flow.days.at(-1)!.balance).toBe(70_000);
+    expect(() => cashFlow({ today, accountIds: [], entries: ledger })).toThrow(RangeError);
+  });
+
+  it("o horizonte vai de 1 a 366 dias", () => {
+    expect(cashFlow({ today, days: 1, accountIds: cash, entries: ledger }).days).toHaveLength(2);
+    expect(cashFlow({ today, days: 366, accountIds: cash, entries: ledger }).days).toHaveLength(
+      367,
+    );
     for (const days of [0, 367, 1.5]) {
-      expect(() => cashFlow({ today, days, entries: ledger })).toThrow(RangeError);
+      expect(() => cashFlow({ today, days, accountIds: cash, entries: ledger })).toThrow(
+        RangeError,
+      );
     }
   });
 
   it("atravessa a virada do ano e fevereiro de ano bissexto", () => {
-    const flow = cashFlow({ today: date("2027-12-20"), days: 80, entries: ledger });
+    const flow = cashFlow({
+      today: date("2027-12-20"),
+      days: 80,
+      accountIds: cash,
+      entries: ledger,
+    });
     const dates = flow.days.map((item) => item.date);
     expect(dates).toContain("2028-01-01");
     expect(dates).toContain("2028-02-29");

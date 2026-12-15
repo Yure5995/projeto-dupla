@@ -32,8 +32,9 @@ export type CashFlowInput = {
   // Quantos dias depois de hoje. O resultado tem hoje e mais esses dias.
   days?: number;
   entries: readonly Entry[];
-  // Contas de dinheiro que entram na previsão (sem cartão). Sem a lista, entram todas.
-  accountIds?: readonly string[];
+  // Contas de dinheiro que entram na previsão. Obrigatória: o motor não sabe qual conta é cartão, e a
+  // compra no cartão entra só pela fatura. Com o cartão na lista, o mesmo gasto contaria duas vezes.
+  accountIds: readonly string[];
   recurrences?: readonly ForecastRecurrence[];
   invoices?: readonly ForecastInvoice[];
 };
@@ -78,8 +79,11 @@ export function cashFlow(input: CashFlowInput): CashFlow {
     throw new RangeError(`A previsão vai de 1 a ${maxForecastDays} dias.`);
   }
   const last = addDays(today, days);
-  const only = input.accountIds ? new Set(input.accountIds) : undefined;
-  const counts = (accountId: string) => !only || only.has(accountId);
+  if (input.accountIds.length === 0) {
+    throw new RangeError("Informe ao menos uma conta de dinheiro para a previsão.");
+  }
+  const only = new Set(input.accountIds);
+  const counts = (accountId: string) => only.has(accountId);
 
   // Por dia: soma do que entra e do que sai. O que já venceu e não foi pago cai hoje.
   const inflows = new Map<CivilDate, bigint>();
@@ -114,10 +118,7 @@ export function cashFlow(input: CashFlowInput): CashFlow {
     schedule(invoice.dueDate, -BigInt(invoice.amount));
   }
 
-  const opening = balances(
-    input.entries,
-    input.accountIds ? { accountIds: input.accountIds } : {},
-  ).total;
+  const opening = balances(input.entries, { accountIds: input.accountIds }).total;
   let balance = BigInt(opening);
   const result: CashFlowDay[] = [];
   let firstNegative: CivilDate | null = null;
