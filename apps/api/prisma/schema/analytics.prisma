@@ -1,0 +1,11 @@
+// Área: métricas de uso (RNF-OPE-05). Sem dados pessoais e sem ligar o evento a uma pessoa.
+
+model UsageEvent {
+  id         BigInt   @id @default(autoincrement())
+  name       String   @db.VarChar(64)
+  occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  properties Json     @default("{}") @db.JsonB
+
+  @@index([name, occurredAt])
+  @@map("usage_events")
+}

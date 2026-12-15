@@ -13,3 +13,8 @@ minimumReleaseAgeExclude:
   - "@typescript-eslint/utils@8.76.0"
   - "@typescript-eslint/visitor-keys@8.76.0"
   - typescript-eslint@8.76.0
+
+# Scripts de instalação de dependências ficam desligados por padrão (segurança).
+# Liberar um pacote aqui só com motivo escrito no PR.
+allowBuilds:
+  lefthook: false # os hooks são instalados pelo `prepare` da raiz

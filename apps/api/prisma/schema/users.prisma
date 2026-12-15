@@ -1,0 +1,40 @@
+// Área: contas (M0-06). Login e sessões entram no M0-07/M0-08.
+
+/// Pessoa com conta. O e-mail fica cifrado (RNF-SEG-02); a busca usa o índice cego `emailHash`.
+model User {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  emailCiphertext Bytes     @map("email_ciphertext")
+  emailHash       Bytes     @unique @map("email_hash")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(3)
+  /// Edição em dois aparelhos: quem salvar com versão antiga recebe 409 (RNF-DAD-09).
+  version         Int       @default(1)
+
+  consents Consent[]
+
+  @@map("users")
+}
+
+enum ConsentKind {
+  terms
+  privacy
+  adult_declaration
+
+  @@map("consent_kind")
+}
+
+/// Cada aceite fica registrado com a versão do documento (RF-CON-05/06). Revogar não apaga: marca `revokedAt`.
+model Consent {
+  id              String      @id @default(uuid(7)) @db.Uuid
+  userId          String      @map("user_id") @db.Uuid
+  kind            ConsentKind
+  documentVersion String      @map("document_version") @db.VarChar(32)
+  acceptedAt      DateTime    @default(now()) @map("accepted_at") @db.Timestamptz(3)
+  revokedAt       DateTime?   @map("revoked_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind])
+  @@map("consents")
+}
