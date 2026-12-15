@@ -1,0 +1,159 @@
+# Contrato do login (M0-07 e M0-08)
+
+Combinado entre a API (Yure, pessoa A) e a web (Oman, pessoa B), para a tela de login (M0-09) começar **com mock**
+antes da API ficar pronta. Mudou algo aqui? É por PR, com os dois de acordo, e avisando em "O que pode afetar o outro".
+
+- Nomes em inglês (D-15). Textos para a pessoa em português, vindos da API em `message`.
+- Base: `/v1`. Todo corpo é JSON.
+- Quando o `packages/tipos` existir (M0-03), os schemas da seção 6 vão para lá
+  (`packages/tipos/src/auth.ts`), e a API e a web passam a usar o mesmo arquivo (RNF-API-07).
+- 🟡 **Depende da D-13** (domínios): o `Domain` dos cookies só fecha quando decidirmos os endereços da web e da API.
+  Até lá, em desenvolvimento, a web chama a API pelo proxy do Next (`/api/* → http://localhost:3333/*`), e os cookies ficam
+  no mesmo endereço da web.
+
+## 1. Fluxo
+
+```
+[e-mail] --POST /v1/auth/code--> [tela do código] --POST /v1/auth/verify--> logado
+                                          |
+                                          +-- 400 consent_required --> [termos + 18 anos] --mesmo POST /verify com consent--> logado
+```
+
+1. A pessoa digita o e-mail e a web chama `POST /v1/auth/code`. A resposta é **igual** exista a conta ou não (RNF-SEG-17).
+2. A pessoa digita o código e a web chama `POST /v1/auth/verify`.
+   - Se a conta já existe, entra.
+   - Se a conta é nova e o corpo veio sem `consent`, a resposta é `400 consent_required`. **O código não é gasto**: a web
+     mostra a tela de termos e repete o mesmo `verify` com `consent`.
+3. Daí em diante, a web só usa cookies. Quando a API responder `401 session_expired`, a web chama `POST /v1/auth/refresh` uma vez
+   e repete a chamada. Se o refresh também der 401, a web volta para a tela de e-mail.
+
+## 2. Rotas
+
+| Rota | Corpo | Sucesso | Erros próprios |
+|---|---|---|---|
+| `POST /v1/auth/code` | `{ email }` | `202 { expiresInSeconds: 600, resendInSeconds: 60 }` | `429 too_many_requests` |
+| `POST /v1/auth/verify` | `{ email, code, rememberDevice, consent? }` | `200 { user, isNewUser }` + cookies | `400 invalid_code`, `400 code_expired`, `400 too_many_attempts`, `400 consent_required` |
+| `POST /v1/auth/refresh` | nenhum (web) | `204` + cookies novos | `401 session_expired`, `401 session_revoked` |
+| `POST /v1/auth/logout` | nenhum | `204`, cookies apagados | nenhum (sempre 204) |
+| `GET /v1/auth/sessions` | — | `200 { items: Session[] }` | `401` |
+| `DELETE /v1/auth/sessions/:id` | — | `204` | `404 not_found` |
+| `DELETE /v1/auth/sessions` | — | `204`, sai de **todos** os aparelhos, este também | `401` |
+| `GET /v1/me` | — | `200 User` | `401 unauthenticated` |
+
+Regras:
+- **Código (RNF-SEG-16):** tem 6 dígitos e vale 10 minutos. Na 5ª tentativa errada ele é queimado (`too_many_attempts`), e a pessoa pede outro.
+- **Reenvio:** depois de `resendInSeconds`. Antes disso, `429` com cabeçalho `Retry-After`, e a tela mostra a contagem.
+- **`rememberDevice`:**
+  - `true`: a sessão dura até 30 dias de uso;
+  - `false`: termina quando o navegador fecha.
+- **Refresh trocado a cada uso (RNF-SEG-20):** se alguém usar um refresh antigo, a sessão inteira cai, com `401 session_revoked`.
+
+## 3. Formato dos erros
+
+É o mesmo de toda a API (M0-04): `{ code, message, fields? }`.
+
+```json
+{ "code": "invalid_code", "message": "Código errado. Confira e tente de novo." }
+{ "code": "validation_failed", "message": "Alguns dados não estão certos.", "fields": [{ "field": "email", "message": "E-mail inválido" }] }
+```
+
+A web mostra o `message` direto. Para decidir o que fazer, olha só o `code`.
+
+| `code` | O que a web faz |
+|---|---|
+| `invalid_code` | Mostra o erro no campo do código, que continua habilitado. |
+| `code_expired`, `too_many_attempts` | Volta para "pedir novo código". |
+| `consent_required` | Abre a tela de termos e 18 anos, depois repete o `verify`. |
+| `session_expired` | Chama o refresh uma vez e repete a chamada. |
+| `session_revoked`, `unauthenticated` | Vai para a tela de e-mail. |
+| `too_many_requests` | Mostra a mensagem e respeita o `Retry-After`, em segundos. |
+
+## 4. Cookies e segurança (web)
+
+| Cookie | Conteúdo | Atributos |
+|---|---|---|
+| `rumo_access` | Token de acesso (15 min) | `HttpOnly; Secure; SameSite=Lax; Path=/` |
+| `rumo_refresh` | Token de renovação | `HttpOnly; Secure; SameSite=Lax; Path=/v1/auth`; `Max-Age` de 30 dias se `rememberDevice`, senão cookie de sessão |
+
+- **Nada de token no `localStorage` (RNF-SEG-21).** A web nunca lê os tokens, porque eles nem chegam ao JavaScript.
+- Todo `fetch` usa `credentials: "include"`.
+- **Contra CSRF:** todo `POST`/`DELETE` leva o cabeçalho `X-Requested-With: rumo`. Sem ele, a API responde `403 forbidden`.
+- Em desenvolvimento (`http://localhost`), a API manda os cookies sem `Secure`.
+
+## 5. Aplicativo e WhatsApp (depois do MVP web, mas já previsto — RNF-API-06)
+
+- **Quem manda `X-Client: mobile`** recebe os tokens no corpo do `verify` e do `refresh`, em vez de cookies:
+  `{ user, isNewUser, accessToken, refreshToken, accessExpiresAt }`.
+- **Depois disso:**
+  - as chamadas vão com `Authorization: Bearer <accessToken>`;
+  - o refresh vai com corpo `{ refreshToken }`.
+
+A web **não** usa isso.
+
+## 6. Schemas (copiar para `packages/tipos/src/auth.ts` no M0-03)
+
+```ts
+import { z } from "zod";
+
+export const Email = z.string().trim().toLowerCase().pipe(z.email().max(254));
+export const OneTimeCode = z.string().regex(/^\d{6}$/, "O código tem 6 números");
+
+export const RequestCodeBody = z.strictObject({ email: Email });
+export const RequestCodeResponse = z.object({
+  expiresInSeconds: z.number().int(),
+  resendInSeconds: z.number().int(),
+});
+
+export const Consent = z.strictObject({
+  termsVersion: z.string().min(1), // ex.: "2026-12-15"
+  privacyVersion: z.string().min(1),
+  isAdult: z.literal(true), // declaração de 18 anos (RF-CON-05)
+});
+
+export const VerifyCodeBody = z.strictObject({
+  email: Email,
+  code: OneTimeCode,
+  rememberDevice: z.boolean(),
+  consent: Consent.optional(),
+});
+
+export const User = z.object({
+  id: z.uuid(),
+  email: Email,
+  createdAt: z.iso.datetime(), // ISO 8601 em UTC
+});
+
+export const VerifyCodeResponse = z.object({ user: User, isNewUser: z.boolean() });
+
+export const Session = z.object({
+  id: z.uuid(),
+  device: z.string(), // ex.: "Chrome no Windows"
+  createdAt: z.iso.datetime(),
+  lastUsedAt: z.iso.datetime(),
+  current: z.boolean(), // é este aparelho
+});
+
+export const AuthErrorCode = z.enum([
+  "invalid_code",
+  "code_expired",
+  "too_many_attempts",
+  "consent_required",
+  "session_expired",
+  "session_revoked",
+  "unauthenticated",
+  "too_many_requests",
+  "validation_failed",
+]);
+```
+
+## 7. Mock para a web (até a API ficar pronta)
+
+| Situação | Como provocar no mock |
+|---|---|
+| Conta existente | Qualquer e-mail. O código `000000` entra. |
+| Conta nova | E-mail que começa com `novo`. O `verify` sem `consent` dá `consent_required`. |
+| Código errado | Qualquer código diferente de `000000` dá `invalid_code`. Na 5ª vez, dá `too_many_attempts`. |
+| Código vencido | Código `999999` dá `code_expired`. |
+| Limite | E-mail que começa com `limite` faz o `/code` dar `429` com `Retry-After: 30`. |
+
+Os mesmos casos viram os testes da API no M0-07. Assim o mock e a API se comportam igual.
