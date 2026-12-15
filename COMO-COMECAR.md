@@ -79,6 +79,7 @@ Sem isso, o Claude não sabe quais testes rodar antes de subir.
 
 | Momento | O que digitar no Claude |
 |---|---|
+| Abri o projeto: o que o outro fez? | `/dupla novidades` (primeira coisa do dia) |
 | Vou começar algo | `/dupla começar tela de login` |
 | O que o outro está mexendo? | `/dupla radar` |
 | Trazer as novidades da main | `/dupla sincronizar` (uma vez por dia, pelo menos) |
