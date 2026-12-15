@@ -65,6 +65,16 @@ export interface NewAdjustment {
 /** Tipos que vão para a lixeira e voltam por `/v1/entries`. A abertura de conta não sai. */
 const TRASHABLE: EntryKind[] = ["income", "expense", "transfer", "adjustment"];
 
+/** Modelo que a conta recorrente usa para gerar os lançamentos. */
+export interface EntryTemplate {
+  recurrenceId: string;
+  kind: "income" | "expense";
+  amount: number;
+  accountId: string;
+  categoryId: string | null;
+  description: string | null;
+}
+
 export interface ListFilter {
   from?: string;
   to?: string;
@@ -81,6 +91,7 @@ const include = {
 
 type EntryRow = {
   id: string;
+  recurrenceId: string | null;
   kind: EntryKind;
   date: Date;
   description: string | null;
@@ -181,6 +192,79 @@ export class EntriesService {
     const view = this.toView(spaceId, row);
     await this.audit(tx, spaceId, userId, row.id, "create", diff(null, snapshot(view)));
     return view;
+  }
+
+  /** Confere conta e categoria do modelo de uma conta recorrente, com as mesmas regras do lançamento. */
+  async checkTemplate(
+    db: Db,
+    spaceId: string,
+    template: { kind: "income" | "expense"; accountId: string; categoryId?: string | null },
+  ): Promise<void> {
+    await this.checkAccount(db, spaceId, template.accountId, EntryErrors.cardNeedsInvoice);
+    if (template.categoryId) {
+      await this.checkCategory(db, spaceId, template.categoryId, template.kind);
+    }
+  }
+
+  /**
+   * Gera os lançamentos de uma conta recorrente (RNF-DAD-08), um por data, todos "a pagar" com vencimento
+   * na própria data. Pula datas que a recorrência já tem: o índice único (recorrência, data) garante que
+   * nunca há dois. Quem chama trava a linha da recorrência. Devolve quantos criou.
+   */
+  async generateInTx(
+    tx: Tx,
+    spaceId: string,
+    template: EntryTemplate,
+    dates: string[],
+  ): Promise<number> {
+    if (dates.length === 0) return 0;
+    const existing = await tx.entry.findMany({
+      where: {
+        recurrenceId: template.recurrenceId,
+        occurrenceDate: { in: dates.map(civilDateToDb) },
+      },
+      select: { occurrenceDate: true },
+    });
+    const taken = new Set(existing.map((e) => dateOf(e.occurrenceDate!)));
+    let created = 0;
+    for (const date of dates) {
+      if (taken.has(date)) continue;
+      const day = civilDateToDb(date);
+      const row = await tx.entry.create({
+        data: {
+          spaceId,
+          kind: template.kind,
+          date: day,
+          description: template.description,
+          paid: false,
+          dueOn: day,
+          recurrenceId: template.recurrenceId,
+          occurrenceDate: day,
+          movements: {
+            create: {
+              accountId: template.accountId,
+              amount: signedAmount(template.kind, template.amount),
+              cashDate: day,
+            },
+          },
+          categories: template.categoryId
+            ? { create: { categoryId: template.categoryId, amount: BigInt(template.amount) } }
+            : undefined,
+        },
+        include,
+      });
+      // Sem pessoa: quem cria é o agendador (ou a criação da recorrência, que fica no histórico dela).
+      await this.audit(
+        tx,
+        spaceId,
+        null,
+        row.id,
+        "create",
+        diff(null, snapshot(this.toView(spaceId, row))),
+      );
+      created++;
+    }
+    return created;
   }
 
   /**
@@ -535,7 +619,7 @@ export class EntriesService {
   private audit(
     tx: Tx,
     spaceId: string,
-    actorUserId: string,
+    actorUserId: string | null,
     entityId: string,
     action: "create" | "update" | "delete" | "restore",
     changes: Record<string, unknown>,
@@ -568,6 +652,7 @@ export class EntriesService {
       amount: Math.abs(toCents(first.amount)),
       accountId: first.accountId,
       toAccountId: destination?.accountId ?? null,
+      recurrenceId: row.recurrenceId,
       movements: row.movements.map((m) => ({ accountId: m.accountId, amount: toCents(m.amount) })),
       categoryId: row.categories[0]?.categoryId ?? null,
       description: row.description,
