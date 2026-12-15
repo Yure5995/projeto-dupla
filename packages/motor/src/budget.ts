@@ -1,6 +1,6 @@
 import { basisPointsSchema, moneyCentsSchema } from "@rumo/tipos";
 import type { BasisPoints, CivilDate, Entry, MoneyCents } from "@rumo/tipos";
-import { roundRatio } from "./index.js";
+import { roundRatio } from "./rounding.js";
 import { monthRange, monthSummary } from "./month-summary.js";
 
 // Orçamento: "quanto ainda posso gastar?" (M3-01, RF-ORC-01, RF-ORC-03, RF-ORC-05).
@@ -110,10 +110,17 @@ export type CategorizedExpense = {
 };
 
 export type BudgetSuggestion = {
-  // Meses usados na média: os 3 anteriores que têm algum gasto. Zero quando não há histórico.
+  // Meses usados na média: os 3 anteriores, menos os de antes de a pessoa começar a usar o app.
+  // Zero quando ela começou neste mês.
   monthsUsed: number;
   // Média por categoria, do maior para o menor. Categoria com média zero ou negativa fica de fora.
   categories: { categoryId: string | null; amount: MoneyCents }[];
+};
+
+export type BudgetSuggestionOptions = {
+  // Desde quando a pessoa acompanha os gastos no app. Meses antes disso não entram na média; meses
+  // depois entram mesmo sem gasto. Sem a data, entram os 3 meses.
+  trackingSince?: CivilDate;
 };
 
 export const suggestionMonths = 3;
@@ -125,35 +132,35 @@ function previousMonth(month: string): string {
 }
 
 // Sugestão de orçamento para `month` (AAAA-MM) pela média dos 3 meses anteriores (RF-ORC-05).
-// Quem começou há pouco tem a média dos meses que já tem, para a sugestão não sair baixa demais.
+// Mês acompanhado sem gasto entra como zero. Quem começou há pouco tem a média só dos meses que já
+// acompanha, para a sugestão não sair baixa demais.
 export function suggestBudget(
   expenses: readonly CategorizedExpense[],
   month: string,
+  options: BudgetSuggestionOptions = {},
 ): BudgetSuggestion {
   monthRange(month);
+  const since = options.trackingSince?.slice(0, 7);
   const months: string[] = [];
-  for (let current = month; months.length < suggestionMonths;) {
+  for (let current = month, step = 0; step < suggestionMonths; step++) {
     current = previousMonth(current);
-    months.push(current);
+    if (since === undefined || current >= since) months.push(current);
   }
+
+  const monthsUsed = months.length;
+  const categories: BudgetSuggestion["categories"] = [];
+  if (monthsUsed === 0) return { monthsUsed, categories };
   const from = monthRange(months.at(-1)!).from;
   const to = monthRange(months[0]!).to;
 
   const sums = new Map<string | null, bigint>();
-  const withData = new Set<string>();
   for (const expense of expenses) {
     if (expense.date < from || expense.date > to) continue;
-    withData.add(expense.date.slice(0, 7));
     sums.set(expense.categoryId, (sums.get(expense.categoryId) ?? 0n) + BigInt(expense.amount));
   }
-
-  const monthsUsed = withData.size;
-  const categories: BudgetSuggestion["categories"] = [];
-  if (monthsUsed > 0) {
-    for (const [categoryId, sum] of sums) {
-      const average = roundRatio(sum, BigInt(monthsUsed));
-      if (average > 0n) categories.push({ categoryId, amount: toCents(average) });
-    }
+  for (const [categoryId, sum] of sums) {
+    const average = roundRatio(sum, BigInt(monthsUsed));
+    if (average > 0n) categories.push({ categoryId, amount: toCents(average) });
   }
   categories.sort(
     (a, b) => b.amount - a.amount || String(a.categoryId).localeCompare(String(b.categoryId)),

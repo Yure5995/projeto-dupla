@@ -127,11 +127,33 @@ describe("suggestBudget", () => {
     });
   });
 
-  it("quem começou há pouco tem a média só dos meses com gasto", () => {
-    const result = suggestBudget([line("2027-02-10", 45_000, "mercado")], "2027-03");
+  it("mês acompanhado sem gasto entra como zero na média", () => {
+    // Caso do Oman: R$ 100 em outubro, nada em novembro e R$ 100 em dezembro dá R$ 66,67.
+    const result = suggestBudget(
+      [line("2026-10-08", 10_000, "mercado"), line("2026-12-08", 10_000, "mercado")],
+      "2027-01",
+    );
     expect(result).toEqual({
+      monthsUsed: 3,
+      categories: [{ categoryId: "mercado", amount: 6_667 }],
+    });
+  });
+
+  it("quem começou há pouco tem a média só dos meses que já acompanha", () => {
+    const expenses = [line("2027-02-10", 45_000, "mercado"), line("2026-12-10", 99_000, "mercado")];
+    expect(suggestBudget(expenses, "2027-03", { trackingSince: date("2027-02-25") })).toEqual({
       monthsUsed: 1,
       categories: [{ categoryId: "mercado", amount: 45_000 }],
+    });
+    // Começou em janeiro e não gastou em janeiro: janeiro entra como zero.
+    expect(
+      suggestBudget([line("2027-02-10", 45_000, "mercado")], "2027-03", {
+        trackingSince: date("2027-01-15"),
+      }),
+    ).toEqual({ monthsUsed: 2, categories: [{ categoryId: "mercado", amount: 22_500 }] });
+    expect(suggestBudget(expenses, "2027-03", { trackingSince: date("2027-03-01") })).toEqual({
+      monthsUsed: 0,
+      categories: [],
     });
   });
 
@@ -145,10 +167,10 @@ describe("suggestBudget", () => {
       "2027-01",
     );
     expect(result).toEqual({
-      monthsUsed: 2,
-      categories: [{ categoryId: "farmacia", amount: 15_000 }],
+      monthsUsed: 3,
+      categories: [{ categoryId: "farmacia", amount: 10_000 }],
     });
-    expect(suggestBudget([], "2027-01")).toEqual({ monthsUsed: 0, categories: [] });
+    expect(suggestBudget([], "2027-01")).toEqual({ monthsUsed: 3, categories: [] });
     expect(() => suggestBudget([], "2027-13")).toThrow(RangeError);
   });
 });
