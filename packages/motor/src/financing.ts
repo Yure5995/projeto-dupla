@@ -1,6 +1,6 @@
 import { basisPointsSchema, moneyCentsSchema } from "@rumo/tipos";
 import type { BasisPoints, MoneyCents } from "@rumo/tipos";
-import { roundRatio } from "./index.js";
+import { roundRatio } from "./rounding.js";
 
 // Financiamento pela Tabela Price e pelo SAC (M1-07, RF-CMP-02). Tudo em inteiros: centavos e pontos-base.
 //
@@ -8,7 +8,8 @@ import { roundRatio } from "./index.js";
 // - Juros de cada mês = saldo devedor × taxa ao mês, arredondado para o centavo (regra do `roundRatio`).
 // - Price: parcela fixa = valor × i / (1 − (1 + i)^−n), calculada com frações exatas em `bigint`
 //   e arredondada para o centavo. Amortização = parcela − juros. A última parcela acerta o saldo
-//   (amortiza exatamente o que falta), então pode diferir alguns centavos das outras.
+//   (amortiza exatamente o que falta), então pode diferir alguns centavos das outras. A amortização
+//   nunca passa do saldo: parcela e saldo nunca ficam negativos, e o saldo termina em zero.
 // - SAC: amortização fixa = valor / n; os centavos que sobram vão para a 1ª (como no parcelamento,
 //   RNF-DAD-04). Parcela = amortização + juros, caindo mês a mês.
 // - Taxa zero: as duas tabelas dão parcelas iguais (com a sobra na 1ª).
@@ -125,7 +126,11 @@ export function financingSchedule(
     const payment = pricePaymentExact(principal, rate, months);
     for (let number = 1; number <= months; number++) {
       const interest = interestOn(balance, rate);
-      const amortization = number === months ? balance : payment - interest;
+      // Nunca amortiza mais do que deve nem menos que zero. Com valores de poucos centavos, o
+      // arredondamento pode quitar antes do prazo: as parcelas que sobram ficam zeradas.
+      const regular = payment - interest;
+      const amortization =
+        number === months ? balance : regular < 0n ? 0n : regular > balance ? balance : regular;
       balance -= amortization;
       rows.push(row(number, interest, amortization, balance));
     }

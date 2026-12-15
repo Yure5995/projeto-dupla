@@ -113,6 +113,37 @@ describe("Price e SAC juntos (M1-07)", () => {
     }
   });
 
+  it("com poucos centavos, parcela e saldo nunca ficam negativos e o saldo termina em zero", () => {
+    // Caso do Oman: 7 centavos, 5 meses, 5% a.m. A parcela de 2 centavos passava do saldo.
+    const tiny = financingSchedule("price", {
+      principal: moneyCentsSchema.parse(7),
+      monthlyRate: basisPointsSchema.parse(500),
+      months: 5,
+    });
+    expect(tiny.installments.map((row) => row.payment)).toEqual([2, 2, 2, 1, 0]);
+    expect(tiny.installments.at(-1)!.balance).toBe(0);
+
+    for (const system of ["price", "sac"] as const) {
+      for (let principal = 1; principal <= 60; principal++) {
+        for (let months = 1; months <= Math.min(principal, 12); months++) {
+          for (const rate of [1, 99, 500, 2_500, 10_000]) {
+            const schedule = financingSchedule(system, {
+              principal: moneyCentsSchema.parse(principal),
+              monthlyRate: basisPointsSchema.parse(rate),
+              months,
+            });
+            const rows = schedule.installments;
+            expect(rows).toHaveLength(months);
+            expect(rows.every((row) => row.payment >= 0 && row.amortization >= 0)).toBe(true);
+            expect(rows.every((row) => row.balance >= 0)).toBe(true);
+            expect(rows.at(-1)!.balance).toBe(0);
+            expect(rows.reduce((sum, row) => sum + row.amortization, 0)).toBe(principal);
+          }
+        }
+      }
+    }
+  });
+
   it("sem juros as duas tabelas dão parcelas iguais, com a sobra na 1ª", () => {
     expect(pricePayment(input(1_000, 0, 3))).toBe(333);
     for (const system of ["price", "sac"] as const) {
