@@ -15,6 +15,11 @@ pnpm db:deploy
 4. Uma vez por banco, no SQL Editor do Neon, cole o conteúdo de `prisma/sql/app-role.sql`. Depois defina a senha do `rumo_app` e use esse usuário em `DATABASE_URL`.
 5. `pnpm dev` e abra http://localhost:3333/docs
 
+### Entrar sem e-mail de verdade
+
+Em desenvolvimento (`MAIL_TRANSPORT=console`), o código de login aparece **no terminal** do `pnpm dev`, numa linha `[e-mail de desenvolvimento]`.
+Ele nunca vai para os logs. O serviço de e-mail de verdade entra quando a D-14 for decidida. Até lá a API **não sobe em produção**, de propósito.
+
 ## Mudar o banco
 
 - O schema fica dividido por área em `prisma/schema/<area>.prisma` (RNF-DAD-12).

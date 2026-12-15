@@ -1,0 +1,247 @@
+import "reflect-metadata";
+
+import type { INestApplication } from "@nestjs/common";
+import { Test } from "@nestjs/testing";
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { AppModule } from "../src/app.module";
+import { AUTH_LIMITS, type AuthLimits } from "../src/auth/auth-limits";
+import { readEnv } from "../src/config/env";
+import { PrismaService } from "../src/database/prisma.service";
+import { Mailer, MemoryMailer } from "../src/mail/mailer";
+import { setupApp } from "../src/setup-app";
+
+// Os mesmos casos do mock da web (docs/CONTRATO-LOGIN.md, seção 7), contra a API de verdade.
+
+const CONSENT = { termsVersion: "2026-12-15", privacyVersion: "2026-12-15", isAdult: true };
+let ipCounter = 0;
+const freshIp = () => `10.0.${Math.floor(++ipCounter / 250)}.${ipCounter % 250}`;
+let emailCounter = 0;
+const freshEmail = (prefix = "pessoa") => `${prefix}${++emailCounter}-${Date.now()}@exemplo.com`;
+
+async function buildApp(limits?: Partial<AuthLimits>) {
+  const builder = Test.createTestingModule({ imports: [AppModule] });
+  if (limits) {
+    builder.overrideProvider(AUTH_LIMITS).useValue({
+      perEmailPerDay: 100,
+      perIpPerDay: 100,
+      perDayTotal: 100_000,
+      ...limits,
+    });
+  }
+  const moduleRef = await builder.compile();
+  const app = moduleRef.createNestApplication({ logger: false });
+  setupApp(app, readEnv());
+  await app.init();
+  return {
+    app,
+    prisma: moduleRef.get(PrismaService),
+    mailer: moduleRef.get(Mailer) as MemoryMailer,
+  };
+}
+
+describe("login por código (M0-07)", () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let mailer: MemoryMailer;
+
+  beforeAll(async () => {
+    ({ app, prisma, mailer } = await buildApp());
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+
+  const server = () => app.getHttpServer();
+  const requestCode = (email: string, ip = freshIp()) =>
+    request(server()).post("/v1/auth/code").set("X-Forwarded-For", ip).send({ email });
+  const verify = (body: Record<string, unknown>, ip = freshIp()) =>
+    request(server())
+      .post("/v1/auth/verify")
+      .set("X-Forwarded-For", ip)
+      .send({ rememberDevice: true, ...body });
+
+  async function signUp(email: string) {
+    await requestCode(email).expect(202);
+    const r = await verify({ email, code: mailer.lastCodeFor(email), consent: CONSENT });
+    expect(r.status).toBe(200);
+    return r.body;
+  }
+
+  it("pedir código responde igual para conta nova e conta existente", async () => {
+    const existing = freshEmail();
+    await signUp(existing);
+    await prisma.loginCode.updateMany({ data: { createdAt: new Date(Date.now() - 120_000) } });
+
+    const a = await requestCode(existing);
+    const b = await requestCode(freshEmail("novo"));
+    expect(a.status).toBe(202);
+    expect(b.status).toBe(202);
+    expect(a.body).toEqual(b.body);
+    expect(a.body).toEqual({ expiresInSeconds: 600, resendInSeconds: 60 });
+  });
+
+  it("conta nova: sem aceite dá consent_required e o código continua valendo", async () => {
+    const email = freshEmail("novo");
+    await requestCode(email).expect(202);
+    const code = mailer.lastCodeFor(email)!;
+
+    const first = await verify({ email, code });
+    expect(first.status).toBe(400);
+    expect(first.body.code).toBe("consent_required");
+
+    const second = await verify({ email, code, consent: CONSENT });
+    expect(second.status).toBe(200);
+    expect(second.body.isNewUser).toBe(true);
+    expect(second.body.user.email).toBe(email);
+
+    const consents = await prisma.consent.findMany({ where: { userId: second.body.user.id } });
+    expect(consents.map((c) => c.kind).sort()).toEqual(["adult_declaration", "privacy", "terms"]);
+    expect(consents.every((c) => c.documentVersion === "2026-12-15")).toBe(true);
+  });
+
+  it("conta existente entra sem aceite e o e-mail é normalizado", async () => {
+    const email = freshEmail();
+    const created = await signUp(email);
+    await prisma.loginCode.updateMany({ data: { createdAt: new Date(Date.now() - 120_000) } });
+
+    await requestCode(`  ${email.toUpperCase()} `).expect(202);
+    const r = await verify({ email, code: mailer.lastCodeFor(email) });
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ user: created.user, isNewUser: false });
+  });
+
+  it("o código é de uso único", async () => {
+    const email = freshEmail();
+    await requestCode(email).expect(202);
+    const code = mailer.lastCodeFor(email)!;
+    await verify({ email, code, consent: CONSENT }).expect(200);
+    const again = await verify({ email, code });
+    expect(again.body.code).toBe("invalid_code");
+  });
+
+  it("código errado: invalid_code até a 4ª, na 5ª queima (too_many_attempts)", async () => {
+    const email = freshEmail();
+    await requestCode(email).expect(202);
+    const right = mailer.lastCodeFor(email)!;
+    const wrong = right === "000000" ? "111111" : "000000";
+
+    for (let i = 1; i <= 4; i++) {
+      const r = await verify({ email, code: wrong });
+      expect(r.body.code).toBe("invalid_code");
+    }
+    expect((await verify({ email, code: wrong })).body.code).toBe("too_many_attempts");
+    expect((await verify({ email, code: right, consent: CONSENT })).body.code).toBe(
+      "too_many_attempts",
+    );
+  });
+
+  it("código vencido dá code_expired", async () => {
+    const email = freshEmail();
+    await requestCode(email).expect(202);
+    await prisma.loginCode.updateMany({
+      data: { expiresAt: new Date(Date.now() - 1000) },
+      where: { consumedAt: null },
+    });
+    const r = await verify({ email, code: mailer.lastCodeFor(email), consent: CONSENT });
+    expect(r.body.code).toBe("code_expired");
+  });
+
+  it("e-mail sem código pedido responde invalid_code (não revela nada)", async () => {
+    const r = await verify({ email: freshEmail(), code: "123456" });
+    expect(r.status).toBe(400);
+    expect(r.body.code).toBe("invalid_code");
+  });
+
+  it("pedir de novo antes de 60 s dá 429 com Retry-After", async () => {
+    const email = freshEmail();
+    await requestCode(email).expect(202);
+    const r = await requestCode(email);
+    expect(r.status).toBe(429);
+    expect(r.body.code).toBe("too_many_requests");
+    expect(Number(r.headers["retry-after"])).toBeGreaterThan(0);
+    expect(Number(r.headers["retry-after"])).toBeLessThanOrEqual(60);
+  });
+
+  it("pedir outro código aposenta o anterior", async () => {
+    const email = freshEmail();
+    await requestCode(email).expect(202);
+    const old = mailer.lastCodeFor(email)!;
+    await prisma.loginCode.updateMany({ data: { createdAt: new Date(Date.now() - 120_000) } });
+    await requestCode(email).expect(202);
+    const fresh = mailer.lastCodeFor(email)!;
+    if (old !== fresh)
+      expect((await verify({ email, code: old, consent: CONSENT })).body.code).toBe("invalid_code");
+    expect((await verify({ email, code: fresh, consent: CONSENT })).status).toBe(200);
+  });
+
+  it("guarda só o hash do código, nunca o código nem o e-mail", async () => {
+    const email = freshEmail();
+    await requestCode(email).expect(202);
+    const code = mailer.lastCodeFor(email)!;
+    const rows = await prisma.$queryRaw<Record<string, unknown>[]>`SELECT * FROM login_codes`;
+    const dump = JSON.stringify(rows, (_k, v) =>
+      v instanceof Uint8Array ? Buffer.from(v).toString("latin1") : v,
+    );
+    expect(dump).not.toContain(email);
+    expect(Object.keys(rows[0]!)).not.toContain("code");
+    const raw = await prisma.$queryRaw<{ n: bigint }[]>`
+      SELECT count(*) AS n FROM login_codes WHERE encode(code_hash, 'escape') LIKE ${"%" + code + "%"}`;
+    expect(Number(raw[0]!.n)).toBe(0);
+  });
+
+  it("recusa e-mail inválido e campos a mais", async () => {
+    expect((await requestCode("nao-e-email")).body.code).toBe("validation_failed");
+    const extra = await request(server())
+      .post("/v1/auth/code")
+      .set("X-Forwarded-For", freshIp())
+      .send({ email: freshEmail(), isAdmin: true });
+    expect(extra.status).toBe(400);
+  });
+
+  it("limite por IP da rota: 5 pedidos por minuto", async () => {
+    const ip = freshIp();
+    for (let i = 0; i < 5; i++) await requestCode(freshEmail(), ip).expect(202);
+    const r = await requestCode(freshEmail(), ip);
+    expect(r.status).toBe(429);
+  });
+});
+
+describe("limites diários de envio (RNF-SEG-17)", () => {
+  async function exhaust(limits: Partial<AuthLimits>, sameEmail: boolean, sameIp: boolean) {
+    const { app, prisma } = await buildApp(limits);
+    try {
+      const email = freshEmail();
+      const ip = freshIp();
+      const statuses: number[] = [];
+      for (let i = 0; i < 3; i++) {
+        // Volta o relógio dos códigos já pedidos, para não esbarrar na espera de 60 s.
+        await prisma.loginCode.updateMany({ data: { createdAt: new Date(Date.now() - 120_000) } });
+        const r = await request(app.getHttpServer())
+          .post("/v1/auth/code")
+          .set("X-Forwarded-For", sameIp ? ip : freshIp())
+          .send({ email: sameEmail ? email : freshEmail() });
+        statuses.push(r.status);
+      }
+      return statuses;
+    } finally {
+      await app.close();
+    }
+  }
+
+  it("por e-mail", async () => {
+    expect(await exhaust({ perEmailPerDay: 2 }, true, false)).toEqual([202, 202, 429]);
+  });
+
+  it("por IP", async () => {
+    expect(await exhaust({ perIpPerDay: 2 }, false, true)).toEqual([202, 202, 429]);
+  });
+
+  it("teto total de envios (gasto)", async () => {
+    const { app, prisma } = await buildApp();
+    const total = await prisma.loginCode.count();
+    await app.close();
+    expect(await exhaust({ perDayTotal: total + 2 }, false, false)).toEqual([202, 202, 429]);
+  });
+});

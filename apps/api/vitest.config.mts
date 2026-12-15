@@ -11,7 +11,7 @@ export default defineConfig({
     fileParallelism: false,
     testTimeout: 20_000,
     hookTimeout: 60_000,
-    env: { NODE_ENV: "test", LOG_LEVEL: "silent" },
+    env: { NODE_ENV: "test", LOG_LEVEL: "silent", MAIL_TRANSPORT: "memory", TRUST_PROXY: "1" },
   },
   plugins: [swc.vite({ module: { type: "es6" } })],
 });

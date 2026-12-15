@@ -2,27 +2,45 @@ import { z } from "zod";
 
 // Variáveis obrigatórias da API, conferidas na subida (RNF-SEG-48).
 // Se faltar alguma, a API nem sobe — melhor que quebrar no meio de uma requisição.
-const schema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  PORT: z.coerce.number().int().positive().default(3333),
-  CORS_ORIGINS: z
-    .string()
-    .default("http://localhost:3000")
-    .transform((v) =>
-      v
-        .split(",")
-        .map((o) => o.trim())
-        .filter(Boolean),
-    ),
-  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
-  // Usuário do banco com o mínimo de permissão (RNF-SEG-15). Migrações usam MIGRATION_DATABASE_URL.
-  DATABASE_URL: z.string().startsWith("postgres"),
-  // Chaves da criptografia de campos (RNF-SEG-02), no formato "versão:base64", separadas por vírgula.
-  DATA_ENCRYPTION_KEYS: z.string().min(1),
-  DATA_ENCRYPTION_CURRENT_KEY: z.coerce.number().int().min(1).max(255),
-  // Chave do índice cego, para achar e-mail cifrado sem decifrar (base64, 32 bytes).
-  BLIND_INDEX_KEY: z.string().min(1),
-});
+const schema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    PORT: z.coerce.number().int().positive().default(3333),
+    CORS_ORIGINS: z
+      .string()
+      .default("http://localhost:3000")
+      .transform((v) =>
+        v
+          .split(",")
+          .map((o) => o.trim())
+          .filter(Boolean),
+      ),
+    LOG_LEVEL: z
+      .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+      .default("info"),
+    // Usuário do banco com o mínimo de permissão (RNF-SEG-15). Migrações usam MIGRATION_DATABASE_URL.
+    DATABASE_URL: z.string().startsWith("postgres"),
+    // Chaves da criptografia de campos (RNF-SEG-02), no formato "versão:base64", separadas por vírgula.
+    DATA_ENCRYPTION_KEYS: z.string().min(1),
+    DATA_ENCRYPTION_CURRENT_KEY: z.coerce.number().int().min(1).max(255),
+    // Chave do índice cego, para achar e-mail cifrado sem decifrar (base64, 32 bytes).
+    BLIND_INDEX_KEY: z.string().min(1),
+    // Quantos proxies há na frente da API (Render = 1), para o IP certo nos limites. 0 em desenvolvimento.
+    TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    // Envio do código de login. "console" e "memory" são só para desenvolvimento e testes (D-14 em aberto).
+    MAIL_TRANSPORT: z.enum(["console", "memory"]).default("console"),
+    // Limites de envio de código em 24 h (RNF-SEG-17). O total é o teto de gasto.
+    AUTH_CODES_PER_EMAIL_PER_DAY: z.coerce.number().int().positive().default(10),
+    AUTH_CODES_PER_IP_PER_DAY: z.coerce.number().int().positive().default(30),
+    AUTH_CODES_PER_DAY_TOTAL: z.coerce.number().int().positive().default(2000),
+  })
+  .refine(
+    (env) => env.NODE_ENV !== "production" || !["console", "memory"].includes(env.MAIL_TRANSPORT),
+    {
+      message: "Em produção o código precisa ir por um serviço de e-mail de verdade (D-14).",
+      path: ["MAIL_TRANSPORT"],
+    },
+  );
 
 export type Env = z.infer<typeof schema>;
 

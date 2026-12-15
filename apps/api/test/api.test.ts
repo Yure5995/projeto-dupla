@@ -150,4 +150,10 @@ describe("configuração", () => {
   it("recusa configuração inválida na subida", () => {
     expect(() => readEnv({ PORT: "abc" })).toThrow(/PORT/);
   });
+
+  it("em produção não sobe com o envio de e-mail de desenvolvimento (D-14)", () => {
+    const base = { ...process.env, NODE_ENV: "production" };
+    expect(() => readEnv({ ...base, MAIL_TRANSPORT: "console" })).toThrow(/MAIL_TRANSPORT/);
+    expect(() => readEnv({ ...base, MAIL_TRANSPORT: "memory" })).toThrow(/MAIL_TRANSPORT/);
+  });
 });

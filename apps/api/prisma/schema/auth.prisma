@@ -1,0 +1,21 @@
+// Área: login (M0-07). Sessões e tokens entram no M0-08.
+
+/// Código de uso único enviado por e-mail (RNF-SEG-16). Só o hash fica guardado.
+/// Vale sempre o código mais novo de cada e-mail; pedir outro aposenta o anterior.
+model LoginCode {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  /// Mesmo índice cego de `users.email_hash`: liga o código ao e-mail sem guardar o e-mail.
+  emailHash  Bytes     @map("email_hash")
+  /// Índice cego do IP, só para o limite por IP (RNF-SEG-17). O IP em si não é guardado.
+  ipHash     Bytes     @map("ip_hash")
+  codeHash   Bytes     @map("code_hash")
+  attempts   Int       @default(0)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([emailHash, createdAt])
+  @@index([ipHash, createdAt])
+  @@index([createdAt])
+  @@map("login_codes")
+}
