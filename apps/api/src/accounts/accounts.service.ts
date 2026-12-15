@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 
+import { UsageEventsService } from "../analytics/usage-events.service";
 import { civilDateToDb, todayInSaoPaulo } from "../common/civil-date";
 import { PrismaService } from "../database/prisma.service";
 import { SpacesService } from "../spaces/spaces.service";
@@ -21,6 +22,7 @@ export class AccountsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly spaces: SpacesService,
+    private readonly usage: UsageEventsService,
   ) {}
 
   /** Contas na ordem e o saldo total, que soma só as não arquivadas (as arquivadas ficam de fora da conta). */
@@ -58,6 +60,7 @@ export class AccountsService {
     const last = await this.prisma.account.aggregate({
       where: { spaceId },
       _max: { sortOrder: true },
+      _count: { _all: true },
     });
     const row = await this.prisma.$transaction(async (tx) => {
       const account = await tx.account.create({
@@ -90,6 +93,12 @@ export class AccountsService {
         });
       }
       return account;
+    });
+    // Métrica "% que cadastra 1 conta" (seção 8, hipótese Confiança): conta o quê, nunca quem.
+    await this.usage.track("account_created", {
+      kind: input.kind,
+      isFirst: last._count._all === 0,
+      hasOpeningBalance: input.openingBalance !== 0,
     });
     return toView(row, BigInt(input.openingBalance));
   }

@@ -1,5 +1,6 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { UsageEventsService } from "../src/analytics/usage-events.service";
 import { civilDateToDb, todayInSaoPaulo } from "../src/common/civil-date";
 import { startTestApp } from "./support/test-app";
 import type { TestApp, TestUser } from "./support/test-app";
@@ -67,6 +68,7 @@ describe("data de hoje em São Paulo (RNF-DAD-05)", () => {
 describe("cadastrar contas com saldo inicial (RF-CTA-01)", () => {
   it("cria os quatro tipos; o saldo inicial vira um lançamento de abertura com um movimento", async () => {
     const ana = await t.signIn("ana");
+    const track = vi.spyOn(t.app.get(UsageEventsService), "track");
     const nubank = await create(ana, {
       kind: "checking",
       name: "  Nubank  ",
@@ -99,6 +101,16 @@ describe("cadastrar contas com saldo inicial (RF-CTA-01)", () => {
     expect(opening).toHaveLength(1);
     expect(opening[0]!.date.toISOString().slice(0, 10)).toBe("2026-12-01");
     expect(opening[0]!.movements.map((m) => m.amount)).toEqual([150_075n]);
+
+    // Evento de uso sem dado de quem fez; só a primeira conta marca isFirst.
+    const events = track.mock.calls.filter(([name]) => name === "account_created");
+    track.mockRestore();
+    expect(events.map(([, properties]) => properties)).toEqual([
+      { kind: "checking", isFirst: true, hasOpeningBalance: true },
+      { kind: "savings", isFirst: false, hasOpeningBalance: false },
+      { kind: "cash", isFirst: false, hasOpeningBalance: true },
+      { kind: "digital_wallet", isFirst: false, hasOpeningBalance: true },
+    ]);
 
     // Saldo inicial zero não cria lançamento (movimento nunca é zero).
     const poupanca = items.find((a) => a.name === "Poupança")!;
