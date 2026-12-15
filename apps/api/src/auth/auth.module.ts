@@ -9,15 +9,18 @@ import { AuthController } from "./auth.controller";
 import { AuthGuard } from "./auth.guard";
 import { AuthService } from "./auth.service";
 import { AuthCookies } from "./cookies";
+import { EmailChangeController } from "./email-change.controller";
+import { EmailChangeService } from "./email-change.service";
 import { MeController } from "./me.controller";
 import { SessionsService } from "./sessions.service";
 
 @Module({
   imports: [AnalyticsModule],
-  controllers: [AuthController, MeController],
+  controllers: [AuthController, MeController, EmailChangeController],
   providers: [
     AuthService,
     SessionsService,
+    EmailChangeService,
     { provide: AUTH_LIMITS, useFactory: authLimitsFromEnv },
     {
       provide: AccessTokens,

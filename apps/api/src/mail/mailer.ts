@@ -3,6 +3,8 @@ export abstract class Mailer {
   abstract sendLoginCode(to: string, code: string): Promise<void>;
   /** Aviso de entrada em aparelho novo (RNF-SEG-18). */
   abstract sendNewDeviceNotice(to: string, device: string): Promise<void>;
+  /** Aviso sobre a conta, ex.: troca de e-mail marcada, cancelada ou feita (RNF-SEG-19). */
+  abstract sendAccountNotice(to: string, message: string): Promise<void>;
 }
 
 /**
@@ -19,12 +21,17 @@ export class ConsoleMailer extends Mailer {
       `\n[e-mail de desenvolvimento] para ${to}: entraram na sua conta em ${device}\n\n`,
     );
   }
+
+  async sendAccountNotice(to: string, message: string): Promise<void> {
+    process.stdout.write(`\n[e-mail de desenvolvimento] para ${to}: ${message}\n\n`);
+  }
 }
 
 /** Testes: guarda os e-mails na memória. */
 export class MemoryMailer extends Mailer {
   readonly sent: { to: string; code: string }[] = [];
   readonly notices: { to: string; device: string }[] = [];
+  readonly accountNotices: { to: string; message: string }[] = [];
 
   async sendLoginCode(to: string, code: string): Promise<void> {
     this.sent.push({ to, code });
@@ -32,6 +39,10 @@ export class MemoryMailer extends Mailer {
 
   async sendNewDeviceNotice(to: string, device: string): Promise<void> {
     this.notices.push({ to, device });
+  }
+
+  async sendAccountNotice(to: string, message: string): Promise<void> {
+    this.accountNotices.push({ to, message });
   }
 
   lastCodeFor(to: string): string | undefined {

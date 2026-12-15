@@ -1,4 +1,4 @@
-// Área: login (M0-07) e sessões (M0-08).
+// Área: login (M0-07), sessões (M0-08) e troca de e-mail (M0-10).
 
 /// Código de uso único enviado por e-mail (RNF-SEG-16). Só o hash fica guardado.
 /// Vale sempre o código mais novo de cada e-mail; pedir outro aposenta o anterior.
@@ -56,4 +56,31 @@ model RefreshToken {
 
   @@index([sessionId])
   @@map("refresh_tokens")
+}
+
+/// Troca de e-mail, o jeito de recuperar o acesso (RF-CON-03, RNF-SEG-19).
+/// Precisa do código do e-mail antigo e do novo, e só vale 24 h depois, com aviso nos dois e opção de cancelar.
+model EmailChange {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  newEmailCiphertext Bytes     @map("new_email_ciphertext")
+  newEmailHash       Bytes     @map("new_email_hash")
+  oldCodeHash        Bytes     @map("old_code_hash")
+  newCodeHash        Bytes     @map("new_code_hash")
+  attempts           Int       @default(0)
+  codesExpireAt      DateTime  @map("codes_expire_at") @db.Timestamptz(3)
+  /// Os dois códigos conferiram: a troca fica marcada para `effectiveAt`.
+  confirmedAt        DateTime? @map("confirmed_at") @db.Timestamptz(3)
+  effectiveAt        DateTime? @map("effective_at") @db.Timestamptz(3)
+  completedAt        DateTime? @map("completed_at") @db.Timestamptz(3)
+  cancelledAt        DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  /// Quando não deu para concluir, ex.: "email_in_use".
+  failedReason       String?   @map("failed_reason") @db.VarChar(32)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([effectiveAt])
+  @@map("email_changes")
 }
