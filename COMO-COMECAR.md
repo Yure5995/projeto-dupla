@@ -73,6 +73,7 @@ Sem isso, o Claude não sabe quais testes rodar antes de subir.
 2. Na pasta do projeto: `fnm install` e `fnm use`. Ele lê o `.node-version` e instala o Node 24.
 3. Ligar o pnpm (vem junto com o Node): `corepack enable`. A versão certa sai do `package.json`.
 4. `pnpm install` e depois `pnpm verificar`. Se terminar sem erro, está tudo certo.
+5. O `pnpm install` também liga os hooks de git (lefthook): a cada commit, a formatação e o lint dos arquivos do commit são corrigidos sozinhos, e erro de lint barra o commit. Se aparecer `pnpm: command not found` no commit, falta o passo 3.
 
 ## 5. O dia a dia
 
