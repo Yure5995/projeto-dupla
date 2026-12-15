@@ -10,5 +10,11 @@ Formato: `AAAA-MM-DD · quem · decisão · por quê`
 
 - 2026-12-15 · dupla · Fluxo: toda tarefa numa branch `<nome>/<tarefa>`, entra na `main` só por PR com "Squash and merge". · Evitar que um suba por cima do outro.
 - 2026-12-15 · dupla · Atualizar branch com `git merge origin/main` (não rebase) e nunca usar push forçado. · Ninguém perde commit por engano.
+- 2026-12-15 · Yure · D-09: Yure é a pessoa **A** (API e banco); Oman é a **B** (web e pacotes compartilhados). · Dividir o M0 por camada sem os dois mexerem nos mesmos arquivos.
+- 2026-12-15 · Yure · D-12: ferramentas da seção 2.1 do REQUISITOS (pnpm + Turborepo, fnm, Prisma, Zod, tsup, Vitest, Playwright, ESLint + Prettier, lefthook, changesets). · Funcionam iguais no Mac e no Windows.
+- 2026-12-15 · Yure · D-05: login por código de uso único enviado por e-mail, sem senha. Passkey opcional depois. · Mais barato e mais seguro que SMS.
+- 2026-12-15 · Yure · D-06: Postgres no Neon (um banco de desenvolvimento por pessoa), web na Vercel, API no Render. · Neon cria banco por pessoa fácil e evita Docker no Windows.
+- 2026-12-15 · Yure · Visual: o app segue o protótipo do Rumo (arquivo do Rumo Kids), com as regras de `docs/DESIGN.md`. · Manter a mesma cara entre Kids, Adulto e 60+.
+- 2026-12-15 · Yure · D-15: nomes no código e no banco em **inglês** (arquivos, funções, tipos, tabelas, colunas, variáveis de ambiente, chaves de JSON da API, códigos de erro). Ficam em **português** os textos que a pessoa lê (telas, mensagens de erro), os comentários, os commits e os PRs. · Padrão das bibliotecas e ferramentas; o produto continua todo em português.
 - 2026-12-15 · yure · Código tem que rodar em Mac, Windows e Linux (regras na seção "Mac + Windows" do `CLAUDE.md`). · Um de nós usa Mac e o outro Windows, e o servidor é Linux.
 - 2026-12-15 · Yure · Contrato do login (rotas `/v1/auth/*`, cookies `httpOnly`, códigos de erro, schemas e regras do mock) em `docs/CONTRATO-LOGIN.md`. Mudança só por PR com os dois. · O Oman faz a tela (M0-09) com mock enquanto a API (M0-07/08) não fica pronta.
