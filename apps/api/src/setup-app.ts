@@ -7,7 +7,13 @@ import type { Env } from "./config/env";
 /** Configuração comum à API de verdade e aos testes, para os dois se comportarem igual. */
 export function setupApp(app: INestApplication, env: Env): void {
   // Não conta para quem chama que a API roda em Express.
-  (app.getHttpAdapter().getInstance() as { disable(name: string): void }).disable("x-powered-by");
+  const express = app.getHttpAdapter().getInstance() as {
+    disable(name: string): void;
+    set(name: string, value: unknown): void;
+  };
+  express.disable("x-powered-by");
+  // Atrás do proxy da hospedagem, o IP da pessoa vem no X-Forwarded-For. Sem isso, todos teriam o mesmo IP nos limites.
+  if (env.TRUST_PROXY > 0) express.set("trust proxy", env.TRUST_PROXY);
 
   // Tudo sob /v1, menos o /health (RNF-API-01).
   app.setGlobalPrefix("v1", { exclude: [{ path: "health", method: RequestMethod.GET }] });

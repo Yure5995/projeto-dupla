@@ -11,6 +11,7 @@ import type { Response } from "express";
 import { ZodValidationException } from "nestjs-zod";
 import { ZodError } from "zod";
 
+import { ApiError } from "./api-error";
 import type { ErrorResponse, FieldError } from "./error";
 
 const CODES: Record<number, string> = {
@@ -50,7 +51,13 @@ export class AllErrorsFilter implements ExceptionFilter {
       message: MESSAGES[status] ?? MESSAGES[500]!,
     };
 
-    if (error instanceof ZodValidationException) {
+    if (error instanceof ApiError) {
+      body.code = error.code;
+      body.message = error.userMessage;
+      if (error.retryAfterSeconds !== undefined) {
+        response.setHeader("Retry-After", String(error.retryAfterSeconds));
+      }
+    } else if (error instanceof ZodValidationException) {
       const zodError = error.getZodError();
       if (zodError instanceof ZodError) {
         body.code = "validation_failed";
