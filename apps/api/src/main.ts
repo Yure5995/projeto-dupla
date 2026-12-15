@@ -4,16 +4,16 @@ import { NestFactory } from "@nestjs/core";
 import { Logger } from "nestjs-pino";
 
 import { AppModule } from "./app.module";
-import { lerAmbiente } from "./config/ambiente";
-import { configurarApp } from "./configurar-app";
+import { readEnv } from "./config/env";
+import { setupApp } from "./setup-app";
 
-async function iniciar(): Promise<void> {
-  const ambiente = lerAmbiente();
+async function bootstrap(): Promise<void> {
+  const env = readEnv();
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
   app.enableShutdownHooks();
-  configurarApp(app, ambiente);
-  await app.listen(ambiente.PORTA);
+  setupApp(app, env);
+  await app.listen(env.PORT);
 }
 
-void iniciar();
+void bootstrap();

@@ -6,7 +6,7 @@ export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
     environment: "node",
-    env: { NODE_ENV: "test", NIVEL_LOG: "silent" },
+    env: { NODE_ENV: "test", LOG_LEVEL: "silent" },
   },
   plugins: [swc.vite({ module: { type: "es6" } })],
 });

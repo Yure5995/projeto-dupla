@@ -1,9 +1,9 @@
 import type { Params } from "nestjs-pino";
 
-import type { Ambiente } from "../config/ambiente";
+import type { Env } from "../config/env";
 
 // Logs sem dados pessoais (RNF-SEG-04 e RNF-SEG-39): nada de corpo, cookie, token, e-mail ou telefone.
-export const CAMPOS_PROIBIDOS = [
+export const REDACTED_PATHS = [
   "req.headers.authorization",
   "req.headers.cookie",
   'req.headers["x-api-key"]',
@@ -11,17 +11,17 @@ export const CAMPOS_PROIBIDOS = [
   "req.body",
   "req.query",
   "*.email",
-  "*.telefone",
-  "*.senha",
-  "*.codigo",
+  "*.phone",
+  "*.password",
+  "*.code",
   "*.token",
 ];
 
-export function configurarLogs(ambiente: Ambiente): Params {
+export function buildLoggerParams(env: Env): Params {
   return {
     pinoHttp: {
-      level: ambiente.NIVEL_LOG,
-      redact: { paths: CAMPOS_PROIBIDOS, censor: "[removido]" },
+      level: env.LOG_LEVEL,
+      redact: { paths: REDACTED_PATHS, censor: "[removido]" },
       // A URL sem query string: links assinados e filtros não vão para o log.
       serializers: {
         req: (req: { id: unknown; method: string; url: string }) => ({
@@ -30,7 +30,7 @@ export function configurarLogs(ambiente: Ambiente): Params {
           url: req.url.split("?")[0],
         }),
       },
-      ...(ambiente.NODE_ENV === "development"
+      ...(env.NODE_ENV === "development"
         ? { transport: { target: "pino-pretty", options: { singleLine: true } } }
         : {}),
     },
