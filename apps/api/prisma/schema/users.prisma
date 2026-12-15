@@ -11,7 +11,9 @@ model User {
   /// Edição em dois aparelhos: quem salvar com versão antiga recebe 409 (RNF-DAD-09).
   version         Int       @default(1)
 
-  consents Consent[]
+  consents         Consent[]
+  spaceMemberships SpaceMember[]
+  idempotencyKeys  IdempotencyKey[]
 
   @@map("users")
 }
