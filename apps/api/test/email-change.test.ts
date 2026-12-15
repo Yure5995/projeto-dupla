@@ -79,8 +79,8 @@ describe("troca de e-mail (M0-10)", () => {
     const cookie = await login(oldEmail);
     expect((await requestChange(cookie, newEmail)).status).toBe(202);
     const r = await post("/v1/me/email-change/confirm", cookie).send({
-      oldCode: mailer.lastCodeFor(oldEmail),
-      newCode: mailer.lastCodeFor(newEmail),
+      oldCode: mailer.lastChangeCodeFor(oldEmail),
+      newCode: mailer.lastChangeCodeFor(newEmail),
     });
     expect(r.status).toBe(200);
     return { cookie, effectiveAt: new Date(r.body.effectiveAt) };
@@ -147,8 +147,8 @@ describe("troca de e-mail (M0-10)", () => {
     const newEmail = freshEmail("novo-endereco");
     const cookie = await login(oldEmail);
     expect((await requestChange(cookie, newEmail)).status).toBe(202);
-    const newCode = mailer.lastCodeFor(newEmail)!;
-    const right = mailer.lastCodeFor(oldEmail)!;
+    const newCode = mailer.lastChangeCodeFor(newEmail)!;
+    const right = mailer.lastChangeCodeFor(oldEmail)!;
     const wrong = right === "000000" ? "111111" : "000000";
 
     for (let i = 0; i < 4; i++) {
@@ -172,32 +172,103 @@ describe("troca de e-mail (M0-10)", () => {
     expect((await requestChange(cookie, newEmail)).status).toBe(202);
     await prisma.emailChange.updateMany({ data: { codesExpireAt: new Date(Date.now() - 1000) } });
     const r = await post("/v1/me/email-change/confirm", cookie).send({
-      oldCode: mailer.lastCodeFor(oldEmail),
-      newCode: mailer.lastCodeFor(newEmail),
+      oldCode: mailer.lastChangeCodeFor(oldEmail),
+      newCode: mailer.lastChangeCodeFor(newEmail),
     });
     expect(r.body.code).toBe("code_expired");
   });
 
-  it("recusa e-mail de outra conta, o mesmo e-mail e uma segunda troca marcada", async () => {
+  it("e-mail de outra conta: responde igual (202), não manda código e a troca nunca confirma", async () => {
     const other = freshEmail();
     await login(other);
     const oldEmail = freshEmail();
     const cookie = await login(oldEmail);
 
-    const inUse = await requestChange(cookie, other);
-    expect(inUse.status).toBe(409);
-    expect(inUse.body.code).toBe("email_in_use");
+    const r = await requestChange(cookie, other);
+    expect(r.status).toBe(202);
+    expect(r.body).toEqual({ expiresInSeconds: 600 });
+    expect(mailer.lastChangeCodeFor(other)).toBeUndefined();
+    expect(noticesTo(other).at(-1)!.message).toContain("já é de outra conta");
 
+    // Sem o código do e-mail novo, não há como confirmar.
+    const guess = await post("/v1/me/email-change/confirm", cookie).send({
+      oldCode: mailer.lastChangeCodeFor(oldEmail),
+      newCode: "123456",
+    });
+    expect(guess.body.code).toBe("invalid_code");
+  });
+
+  it("o código da troca diz para qual e-mail é, e não é o código de entrada", async () => {
+    const oldEmail = freshEmail();
+    const newEmail = freshEmail("novo-endereco");
+    const cookie = await login(oldEmail);
+    const loginCodes = mailer.sent.length;
+    await requestChange(cookie, newEmail);
+    expect(mailer.sent.length).toBe(loginCodes);
+    expect(mailer.changeCodes.filter((m) => m.to === oldEmail).at(-1)!.newEmail).toBe(newEmail);
+  });
+
+  it("recusa o mesmo e-mail e uma segunda troca marcada", async () => {
+    const oldEmail = freshEmail();
+    const cookie = await login(oldEmail);
     expect((await requestChange(cookie, oldEmail.toUpperCase())).body.code).toBe("same_email");
 
     const newEmail = freshEmail("novo-endereco");
     expect((await requestChange(cookie, newEmail)).status).toBe(202);
     await post("/v1/me/email-change/confirm", cookie)
-      .send({ oldCode: mailer.lastCodeFor(oldEmail), newCode: mailer.lastCodeFor(newEmail) })
+      .send({
+        oldCode: mailer.lastChangeCodeFor(oldEmail),
+        newCode: mailer.lastChangeCodeFor(newEmail),
+      })
       .expect(200);
     const second = await requestChange(cookie, freshEmail("outro"));
     expect(second.status).toBe(409);
     expect(second.body.code).toBe("email_change_pending");
+  });
+
+  it("quando a troca acontece, os outros aparelhos saem e o que confirmou fica", async () => {
+    const oldEmail = freshEmail();
+    const newEmail = freshEmail("novo-endereco");
+    const otherDevice = await login(oldEmail);
+    const { cookie } = await schedule(oldEmail, newEmail);
+    await passTheWait();
+    expect((await http().get("/v1/me").set("Cookie", cookie)).status).toBe(200);
+    const kicked = await http().get("/v1/me").set("Cookie", otherDevice);
+    expect(kicked.status).toBe(401);
+    expect(kicked.body.code).toBe("session_revoked");
+  });
+
+  it("e-mail fora do ar na hora de aplicar não derruba o /me, e a troca de outra conta não é aplicada", async () => {
+    const mine = await schedule(freshEmail(), freshEmail("novo-endereco"));
+    const theirsOld = freshEmail();
+    const theirs = await schedule(theirsOld, freshEmail("novo-endereco"));
+    await passTheWait();
+
+    const pending = () =>
+      prisma.emailChange.count({
+        where: {
+          effectiveAt: { lte: new Date() },
+          completedAt: null,
+          cancelledAt: null,
+          failedReason: null,
+        },
+      });
+    const before = await pending();
+
+    const original = mailer.sendAccountNotice.bind(mailer);
+    mailer.sendAccountNotice = () => Promise.reject(new Error("e-mail fora do ar"));
+    try {
+      const me = await http().get("/v1/me").set("Cookie", mine.cookie);
+      expect(me.status).toBe(200);
+      expect(me.body.email).toMatch(/^novo-endereco/);
+    } finally {
+      mailer.sendAccountNotice = original;
+    }
+    // Só a troca desta conta foi aplicada; a da outra espera ela mesma usar a API.
+    expect(await pending()).toBe(before - 1);
+    const theirsMe = await http().get("/v1/me").set("Cookie", theirs.cookie);
+    expect(theirsMe.body.email).not.toBe(theirsOld);
+    expect(await pending()).toBe(before - 2);
   });
 
   it("pedir de novo antes de 60 s dá 429", async () => {
@@ -244,7 +315,7 @@ describe("troca de e-mail (M0-10)", () => {
     const rows = await prisma.$queryRaw<{ n: bigint }[]>`
       SELECT count(*) AS n FROM email_changes
       WHERE encode(new_email_ciphertext, 'escape') LIKE ${"%" + newEmail + "%"}
-         OR encode(old_code_hash, 'escape') LIKE ${"%" + mailer.lastCodeFor(oldEmail) + "%"}`;
+         OR encode(old_code_hash, 'escape') LIKE ${"%" + mailer.lastChangeCodeFor(oldEmail) + "%"}`;
     expect(Number(rows[0]!.n)).toBe(0);
   });
 });

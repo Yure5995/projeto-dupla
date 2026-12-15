@@ -2,12 +2,12 @@ import { randomInt, timingSafeEqual } from "node:crypto";
 
 import { Injectable, Logger } from "@nestjs/common";
 
-import { FieldCipher } from "../common/crypto/field-cipher";
+import { type Bytes, FieldCipher } from "../common/crypto/field-cipher";
 import { PrismaService } from "../database/prisma.service";
-import { Prisma } from "../generated/prisma/client";
+import { type EmailChange, Prisma } from "../generated/prisma/client";
 import { Mailer } from "../mail/mailer";
 import { AuthErrors } from "./auth.errors";
-import { EMAIL_CONTEXT, MAX_ATTEMPTS } from "./auth.service";
+import { EMAIL_CONTEXT, MAX_ATTEMPTS } from "./auth.constants";
 import { AUTH_TEXTS as T } from "./auth.texts";
 
 export const EMAIL_CHANGE_CODE_TTL_SECONDS = 600;
@@ -16,8 +16,11 @@ const RESEND_MS = 60_000;
 const MAX_REQUESTS_PER_DAY = 5;
 const DAY_MS = 86_400_000;
 const CODE_CONTEXT = "email_changes.code";
-/** Trocas vencidas aplicadas por chamada. Sem agendador ainda (RNF-DAD-13), elas são aplicadas quando alguém usa a API. */
-const APPLY_BATCH = 50;
+/** Trocas vencidas aplicadas por chamada (no máximo uma por conta, na prática). */
+const APPLY_BATCH = 5;
+
+/** De quem aplicar as trocas vencidas: da conta, ou da conta que tem (ou vai ter) este e-mail. */
+export type ApplyScope = { userId: string } | { emailHash: Bytes };
 
 export interface EmailChangeView {
   newEmail: string;
@@ -48,8 +51,12 @@ export class EmailChangeService {
     private readonly mailer: Mailer,
   ) {}
 
+  /**
+   * Pede a troca. Responde igual exista ou não conta com o e-mail novo (RNF-SEG-17):
+   * se já existir, o e-mail novo recebe só um aviso, sem código, e a troca nunca se confirma.
+   */
   async request(userId: string, newEmail: string): Promise<{ expiresInSeconds: number }> {
-    await this.applyDue();
+    await this.applyDue({ userId });
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     const newEmailHash = this.cipher.blindIndex(newEmail, EMAIL_CONTEXT);
     if (Buffer.from(newEmailHash).equals(Buffer.from(user.emailHash))) throw AuthErrors.sameEmail();
@@ -69,15 +76,10 @@ export class EmailChangeService {
     }
     if (recent.length >= MAX_REQUESTS_PER_DAY) throw AuthErrors.tooManyRequests(3600);
 
-    if (
-      await this.prisma.user.findUnique({
-        where: { emailHash: newEmailHash },
-        select: { id: true },
-      })
-    ) {
-      throw AuthErrors.emailInUse();
-    }
-
+    const inUse = await this.prisma.user.findUnique({
+      where: { emailHash: newEmailHash },
+      select: { id: true },
+    });
     const oldEmail = this.cipher.decrypt(user.emailCiphertext, EMAIL_CONTEXT);
     const oldCode = this.newCode();
     const newCode = this.newCode();
@@ -102,19 +104,26 @@ export class EmailChangeService {
         where: { id: created.id },
         data: {
           oldCodeHash: this.hashCode(created.id, "old", oldCode),
-          newCodeHash: this.hashCode(created.id, "new", newCode),
+          // E-mail novo que já tem conta: o código dele nunca é enviado, então a troca não se confirma.
+          newCodeHash: this.hashCode(
+            created.id,
+            "new",
+            inUse ? this.newCode() + ":unsent" : newCode,
+          ),
         },
       });
     });
 
-    await this.mailer.sendLoginCode(oldEmail, oldCode);
-    await this.mailer.sendLoginCode(newEmail, newCode);
+    await this.mailer.sendEmailChangeCode(oldEmail, oldCode, newEmail);
+    if (inUse) await this.mailer.sendAccountNotice(newEmail, T.noticeEmailAlreadyHasAccount);
+    else await this.mailer.sendEmailChangeCode(newEmail, newCode, newEmail);
     this.logger.log({ changeId: change.id }, "Troca de e-mail pedida.");
     return { expiresInSeconds: EMAIL_CHANGE_CODE_TTL_SECONDS };
   }
 
   async confirm(
     userId: string,
+    sessionId: string,
     oldCode: string,
     newCode: string,
   ): Promise<{ effectiveAt: string }> {
@@ -143,19 +152,19 @@ export class EmailChangeService {
     const effectiveAt = new Date(now.getTime() + EMAIL_CHANGE_WAIT_MS);
     const marked = await this.prisma.emailChange.updateMany({
       where: { id: change.id, confirmedAt: null, cancelledAt: null },
-      data: { confirmedAt: now, effectiveAt },
+      data: { confirmedAt: now, effectiveAt, confirmedSessionId: sessionId },
     });
     if (marked.count === 0) throw AuthErrors.emailChangeNotFound();
 
     const { oldEmail, newEmail } = await this.emails(change.userId, change.newEmailCiphertext);
     const message = T.noticeEmailChangeScheduled(newEmail, when(effectiveAt));
-    await this.mailer.sendAccountNotice(oldEmail, message);
-    await this.mailer.sendAccountNotice(newEmail, message);
+    await this.notify(oldEmail, message, change.id);
+    await this.notify(newEmail, message, change.id);
     return { effectiveAt: effectiveAt.toISOString() };
   }
 
   async current(userId: string): Promise<EmailChangeView | null> {
-    await this.applyDue();
+    await this.applyDue({ userId });
     const now = new Date();
     const change = await this.prisma.emailChange.findFirst({
       where: {
@@ -177,7 +186,7 @@ export class EmailChangeService {
 
   /** Cancela a troca em andamento. Avisa os dois e-mails se ela já estava marcada. */
   async cancel(userId: string): Promise<void> {
-    await this.applyDue();
+    await this.applyDue({ userId });
     const open = await this.prisma.emailChange.findMany({
       where: { userId, cancelledAt: null, completedAt: null, failedReason: null },
     });
@@ -189,56 +198,98 @@ export class EmailChangeService {
     const scheduled = open.find((c) => c.confirmedAt);
     if (scheduled) {
       const { oldEmail, newEmail } = await this.emails(userId, scheduled.newEmailCiphertext);
-      await this.mailer.sendAccountNotice(oldEmail, T.noticeEmailChangeCancelled);
-      await this.mailer.sendAccountNotice(newEmail, T.noticeEmailChangeCancelled);
+      await this.notify(oldEmail, T.noticeEmailChangeCancelled, scheduled.id);
+      await this.notify(newEmail, T.noticeEmailChangeCancelled, scheduled.id);
     }
   }
 
-  /** Aplica as trocas cujas 24 h já passaram. Chamado no login e nas rotas da conta. */
-  async applyDue(): Promise<void> {
-    const due = await this.prisma.emailChange.findMany({
-      where: {
-        effectiveAt: { lte: new Date() },
-        completedAt: null,
-        cancelledAt: null,
-        failedReason: null,
-      },
-      take: APPLY_BATCH,
-      orderBy: { effectiveAt: "asc" },
-    });
+  /**
+   * Aplica as trocas vencidas (24 h) de uma conta só: a da pessoa que está usando a API.
+   * Sem agendador ainda (o Inngest, da issue #5), elas são aplicadas quando a pessoa entra ou abre a conta.
+   * Uma troca com problema fica no log e nunca derruba a requisição.
+   */
+  async applyDue(scope: ApplyScope): Promise<void> {
+    const owner: Prisma.EmailChangeWhereInput =
+      "userId" in scope
+        ? { userId: scope.userId }
+        : { OR: [{ newEmailHash: scope.emailHash }, { user: { emailHash: scope.emailHash } }] };
+    let due;
+    try {
+      due = await this.prisma.emailChange.findMany({
+        where: {
+          ...owner,
+          effectiveAt: { lte: new Date() },
+          completedAt: null,
+          cancelledAt: null,
+          failedReason: null,
+        },
+        take: APPLY_BATCH,
+        orderBy: { effectiveAt: "asc" },
+      });
+    } catch (error) {
+      this.logger.error({ err: error }, "Não deu para buscar as trocas de e-mail vencidas.");
+      return;
+    }
     for (const change of due) {
-      const { oldEmail, newEmail } = await this.emails(change.userId, change.newEmailCiphertext);
       try {
-        await this.prisma.$transaction(async (tx) => {
-          const claimed = await tx.emailChange.updateMany({
-            where: { id: change.id, completedAt: null, cancelledAt: null, failedReason: null },
-            data: { completedAt: new Date() },
-          });
-          if (claimed.count === 0) throw new AlreadyHandled();
-          await tx.user.update({
-            where: { id: change.userId },
-            data: {
-              emailCiphertext: change.newEmailCiphertext,
-              emailHash: change.newEmailHash,
-              version: { increment: 1 },
-            },
-          });
-        });
-        await this.mailer.sendAccountNotice(oldEmail, T.noticeEmailChangeCompleted(newEmail));
-        await this.mailer.sendAccountNotice(newEmail, T.noticeEmailChangeCompleted(newEmail));
+        await this.applyOne(change);
       } catch (error) {
-        if (error instanceof AlreadyHandled) continue;
-        // O e-mail novo virou conta de outra pessoa durante a espera: não troca e avisa.
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-          await this.prisma.emailChange.update({
-            where: { id: change.id },
-            data: { failedReason: "email_in_use" },
-          });
-          await this.mailer.sendAccountNotice(oldEmail, T.noticeEmailChangeFailed);
-          continue;
-        }
-        throw error;
+        this.logger.error({ err: error, changeId: change.id }, "Troca de e-mail não aplicada.");
       }
+    }
+  }
+
+  private async applyOne(change: EmailChange): Promise<void> {
+    const { oldEmail, newEmail } = await this.emails(change.userId, change.newEmailCiphertext);
+    try {
+      const applied = await this.prisma.$transaction(async (tx) => {
+        const claimed = await tx.emailChange.updateMany({
+          where: { id: change.id, completedAt: null, cancelledAt: null, failedReason: null },
+          data: { completedAt: new Date() },
+        });
+        if (claimed.count === 0) return false;
+        await tx.user.update({
+          where: { id: change.userId },
+          data: {
+            emailCiphertext: change.newEmailCiphertext,
+            emailHash: change.newEmailHash,
+            version: { increment: 1 },
+          },
+        });
+        // Os outros aparelhos saem: quem pegou a conta por um deles perde o acesso.
+        await tx.session.updateMany({
+          where: {
+            userId: change.userId,
+            revokedAt: null,
+            ...(change.confirmedSessionId ? { id: { not: change.confirmedSessionId } } : {}),
+          },
+          data: { revokedAt: new Date(), revokedReason: "email_changed" },
+        });
+        return true;
+      });
+      if (!applied) return;
+    } catch (error) {
+      // O e-mail novo virou conta de outra pessoa durante a espera: não troca e avisa.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        await this.prisma.emailChange.update({
+          where: { id: change.id },
+          data: { failedReason: "email_in_use" },
+        });
+        await this.notify(oldEmail, T.noticeEmailChangeFailed, change.id);
+        return;
+      }
+      throw error;
+    }
+    await this.notify(oldEmail, T.noticeEmailChangeCompleted(newEmail), change.id);
+    await this.notify(newEmail, T.noticeEmailChangeCompleted(newEmail), change.id);
+  }
+
+  /** Aviso é melhor esforço: se o e-mail falhar, fica no log e a troca segue. */
+  private async notify(to: string, message: string, changeId: string): Promise<void> {
+    try {
+      await this.mailer.sendAccountNotice(to, message);
+    } catch (error) {
+      this.logger.error({ err: error, changeId }, "Aviso da troca de e-mail não foi enviado.");
     }
   }
 
@@ -262,5 +313,3 @@ export class EmailChangeService {
     return a.length === b.length && timingSafeEqual(a, b);
   }
 }
-
-class AlreadyHandled extends Error {}

@@ -72,6 +72,8 @@ model EmailChange {
   /// Os dois códigos conferiram: a troca fica marcada para `effectiveAt`.
   confirmedAt        DateTime? @map("confirmed_at") @db.Timestamptz(3)
   effectiveAt        DateTime? @map("effective_at") @db.Timestamptz(3)
+  /// Sessão que confirmou a troca: fica aberta; as outras caem quando a troca acontece.
+  confirmedSessionId String?   @map("confirmed_session_id") @db.Uuid
   completedAt        DateTime? @map("completed_at") @db.Timestamptz(3)
   cancelledAt        DateTime? @map("cancelled_at") @db.Timestamptz(3)
   /// Quando não deu para concluir, ex.: "email_in_use".

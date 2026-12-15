@@ -5,6 +5,8 @@ export abstract class Mailer {
   abstract sendNewDeviceNotice(to: string, device: string): Promise<void>;
   /** Aviso sobre a conta, ex.: troca de e-mail marcada, cancelada ou feita (RNF-SEG-19). */
   abstract sendAccountNotice(to: string, message: string): Promise<void>;
+  /** Código para trocar o e-mail. Diz para qual e-mail é a troca, para não ser confundido com o de entrada. */
+  abstract sendEmailChangeCode(to: string, code: string, newEmail: string): Promise<void>;
 }
 
 /**
@@ -25,6 +27,12 @@ export class ConsoleMailer extends Mailer {
   async sendAccountNotice(to: string, message: string): Promise<void> {
     process.stdout.write(`\n[e-mail de desenvolvimento] para ${to}: ${message}\n\n`);
   }
+
+  async sendEmailChangeCode(to: string, code: string, newEmail: string): Promise<void> {
+    process.stdout.write(
+      `\n[e-mail de desenvolvimento] para ${to}: código ${code} para trocar o e-mail da conta para ${newEmail}\n\n`,
+    );
+  }
 }
 
 /** Testes: guarda os e-mails na memória. */
@@ -32,6 +40,7 @@ export class MemoryMailer extends Mailer {
   readonly sent: { to: string; code: string }[] = [];
   readonly notices: { to: string; device: string }[] = [];
   readonly accountNotices: { to: string; message: string }[] = [];
+  readonly changeCodes: { to: string; code: string; newEmail: string }[] = [];
 
   async sendLoginCode(to: string, code: string): Promise<void> {
     this.sent.push({ to, code });
@@ -43,6 +52,14 @@ export class MemoryMailer extends Mailer {
 
   async sendAccountNotice(to: string, message: string): Promise<void> {
     this.accountNotices.push({ to, message });
+  }
+
+  async sendEmailChangeCode(to: string, code: string, newEmail: string): Promise<void> {
+    this.changeCodes.push({ to, code, newEmail });
+  }
+
+  lastChangeCodeFor(to: string): string | undefined {
+    return this.changeCodes.findLast((m) => m.to === to)?.code;
   }
 
   lastCodeFor(to: string): string | undefined {

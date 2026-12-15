@@ -10,6 +10,7 @@ CREATE TABLE "email_changes" (
     "codes_expire_at" TIMESTAMPTZ(3) NOT NULL,
     "confirmed_at" TIMESTAMPTZ(3),
     "effective_at" TIMESTAMPTZ(3),
+    "confirmed_session_id" UUID,
     "completed_at" TIMESTAMPTZ(3),
     "cancelled_at" TIMESTAMPTZ(3),
     "failed_reason" VARCHAR(32),

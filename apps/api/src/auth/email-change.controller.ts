@@ -24,7 +24,7 @@ export class EmailChangeController {
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   confirm(@CurrentAuth() auth: AuthContext, @Body() body: ConfirmEmailChangeDto) {
-    return this.changes.confirm(auth.userId, body.oldCode, body.newCode);
+    return this.changes.confirm(auth.userId, auth.sessionId, body.oldCode, body.newCode);
   }
 
   @Get()

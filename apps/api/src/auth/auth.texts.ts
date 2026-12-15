@@ -10,7 +10,10 @@ export const AUTH_TEXTS = {
   sessionRevoked: "Você saiu da conta neste aparelho. Entre de novo.",
   sessionNotFound: "Não encontramos esse aparelho.",
   unknownDevice: "Aparelho desconhecido",
-  emailInUse: "Esse e-mail já é de outra conta.",
+  emailChangeCode: (newEmail: string, code: string) =>
+    `Código para trocar o e-mail da sua conta Rumo para ${newEmail}: ${code}. Ele não serve para entrar. Nunca passe este código a ninguém. Se não foi você, ignore este e-mail.`,
+  noticeEmailAlreadyHasAccount:
+    "Alguém pediu para usar este e-mail numa conta Rumo, mas ele já é de outra conta. Nada mudou. Se não foi você, ignore este e-mail.",
   sameEmail: "Esse já é o e-mail da sua conta.",
   emailChangePending: "Já tem uma troca de e-mail marcada. Cancele antes de pedir outra.",
   emailChangeNotFound: "Não há troca de e-mail em andamento.",
@@ -18,7 +21,7 @@ export const AUTH_TEXTS = {
     `Pediram para trocar o e-mail da sua conta Rumo para ${newEmail}. A troca acontece em ${when}. Se não foi você, entre no app e cancele.`,
   noticeEmailChangeCancelled: "A troca de e-mail da sua conta Rumo foi cancelada. Nada mudou.",
   noticeEmailChangeCompleted: (newEmail: string) =>
-    `O e-mail da sua conta Rumo agora é ${newEmail}. Este e-mail não entra mais na conta.`,
+    `O e-mail da sua conta Rumo agora é ${newEmail}. Este e-mail não entra mais na conta, e os outros aparelhos saíram da conta.`,
   noticeEmailChangeFailed:
     "Não deu para trocar o e-mail da sua conta Rumo: o e-mail novo já é de outra conta. Nada mudou.",
 } as const;
