@@ -7,7 +7,8 @@ import type { CardBilling, CivilDate } from "@rumo/tipos";
 // - O fechamento de cada mês é o `closingDay`; em mês mais curto, o último dia do mês.
 // - Compra ANTES do fechamento entra na fatura que fecha naquele mês.
 //   Compra NO dia do fechamento ou depois entra na fatura seguinte (o dia do fechamento é o "melhor dia de compra").
-// - O vencimento cai no mês do fechamento quando `dueDay` é maior que `closingDay`; senão, no mês seguinte.
+// - O vencimento cai no mês do fechamento quando, já ajustado ao mês, é depois do fechamento; senão, no mês seguinte.
+//   Ex.: fechamento 28 e vencimento 30 vencem em 30/01, mas em fevereiro vencem em 30/03, nunca no dia do fechamento.
 //   Também vale o último dia do mês quando `dueDay` não existe nele.
 // - Vencimento em fim de semana ou feriado não é ajustado aqui: depende do calendário de cada banco.
 
@@ -53,11 +54,13 @@ export function invoiceForMonth(input: CardBilling, month: string): CardInvoice 
   const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(month);
   if (!match) throw new RangeError("O mês deve estar no formato AAAA-MM.");
   const ym = { year: Number(match[1]), month: Number(match[2]) };
-  const dueMonth = card.dueDay > card.closingDay ? ym : shift(ym, 1);
+  const closesOn = dayIn(ym, card.closingDay);
+  // Compara os dias já ajustados ao mês: em fevereiro, fechamento 28 e vencimento 30 cairiam no mesmo dia.
+  const dueMonth = dayIn(ym, card.dueDay) > closesOn ? ym : shift(ym, 1);
   return {
     month: monthKey(ym),
     opensOn: dayIn(shift(ym, -1), card.closingDay),
-    closesOn: dayIn(ym, card.closingDay),
+    closesOn,
     dueOn: dayIn(dueMonth, card.dueDay),
   };
 }

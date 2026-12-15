@@ -56,6 +56,35 @@ describe("fatura certa (M1-01)", () => {
     expect(invoiceForMonth({ closingDay: 31, dueDay: 30 }, "2027-01").dueOn).toBe("2027-02-28");
   });
 
+  it("vencimento nunca cai no dia do fechamento, nem em fevereiro", () => {
+    expect(invoiceForMonth({ closingDay: 28, dueDay: 30 }, "2027-01")).toMatchObject({
+      closesOn: "2027-01-28",
+      dueOn: "2027-01-30",
+    });
+    expect(invoiceForMonth({ closingDay: 28, dueDay: 30 }, "2027-02")).toMatchObject({
+      closesOn: "2027-02-28",
+      dueOn: "2027-03-30",
+    });
+    expect(invoiceForMonth({ closingDay: 29, dueDay: 31 }, "2027-02")).toMatchObject({
+      closesOn: "2027-02-28",
+      dueOn: "2027-03-31",
+    });
+    // No bissexto, 29 fecha em 29/02 e 31 vira 29/02 também: vai para março.
+    expect(invoiceForMonth({ closingDay: 29, dueDay: 31 }, "2028-02").dueOn).toBe("2028-03-31");
+    expect(invoiceForMonth({ closingDay: 28, dueDay: 30 }, "2028-02").dueOn).toBe("2028-02-29");
+    for (const month of ["2027-01", "2027-02", "2027-04", "2028-02"]) {
+      for (const [closingDay, dueDay] of [
+        [28, 30],
+        [29, 31],
+        [30, 31],
+        [31, 10],
+      ] as const) {
+        const invoice = invoiceForMonth({ closingDay, dueDay }, month);
+        expect(invoice.dueOn > invoice.closesOn).toBe(true);
+      }
+    }
+  });
+
   it("virada do ano", () => {
     expect(buy(28, 7, "2027-12-28")).toMatchObject({
       month: "2028-01",
