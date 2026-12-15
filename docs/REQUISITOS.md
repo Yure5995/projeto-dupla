@@ -1,4 +1,4 @@
-# Requisitos do MVP — Rumo Adulto + Rumo 60+
+# Requisitos do MVP — Rumo Adulto
 
 Checklist do que o MVP precisa fazer. Cada requisito tem um código (ex.: `RF-CMP-03`) que vai aparecer
 nas tarefas do Kanban, nos nomes de branch e nos PRs, para dar para rastrear de onde veio cada coisa.
@@ -16,30 +16,30 @@ Base: *Plano de MVP — Rumo* (out/2026). O protótipo existente é do Rumo Kids
 ## 1. Escopo
 
 ### 1.1 O que é o MVP
-- **Rumo Adulto:** planejar a próxima grande compra (carro, moto ou imóvel) do jeito mais barato, comparando
+- **Só o Rumo Adulto:** planejar a próxima grande compra (carro, moto ou imóvel) do jeito mais barato, comparando
   juntar dinheiro, consórcio e financiamento com os números reais da pessoa.
-- **Rumo 60+:** 🟡 promessa a confirmar. **Proposta:** organizar o benefício e as contas do mês, entender o
-  consignado e os descontos do benefício, e se proteger de golpes. **Sem oferecer crédito.**
-- **Mesmo motor, linguagem diferente:** as contas são as mesmas para os dois públicos; muda só o texto, o visual e as telas.
+- **Rumo 60+ e Rumo Kids ficam para depois do MVP** (decidido em 2026-12-15). Os requisitos do 60+ que já foram
+  pensados estão guardados na seção 7.
+- **Preparado para crescer:** as contas ficam no motor e os textos ficam separados das telas, para dar para
+  criar o 60+ e o Kids depois usando o mesmo motor, sem refazer nada.
 
 ### 1.2 Canais
 | Canal | No MVP | Observação |
 |---|---|---|
-| App web (Next.js, instalável como PWA) | Sim | Painel, diagnóstico, metas, comparador |
+| App web (Next.js, instalável como PWA) | Sim | Painel, diagnóstico, meta, comparador |
 | API (NestJS) | Sim | **Uma só API** para web, WhatsApp e o futuro app React Native |
 | Assistente no WhatsApp | 🟡 Sim, no fim do MVP | Depende da verificação da empresa na Meta |
 | App React Native | Não (depois) | Usa a mesma API sem mudança |
 
 ### 1.3 Fora do MVP
-Rumo Kids · Open Finance automático · várias metas · metas compartilhadas · modo Casa · simulação de quitação ·
-histórico do patrimônio · ranking com muitos parceiros · vídeos e trilhas completas · índice completo com score ·
-monitor de CPF · voz dentro do app · cobrança de assinatura (só teste de interesse).
+Rumo 60+ · Rumo Kids · Open Finance automático · várias metas · metas compartilhadas · modo Casa ·
+simulação de quitação · histórico do patrimônio · ranking com muitos parceiros · vídeos e trilhas completas ·
+índice completo com score · monitor de CPF · voz dentro do app · cobrança de assinatura (só teste de interesse).
 
 ### 1.4 Regras que valem para tudo
 - Toda conta (parcela, custo total, prazo, lance, saldo) é feita **pelo motor de cálculo**. A IA só conversa e explica.
 - As opções aparecem ordenadas pelo que é **melhor para a pessoa**, com a comissão visível. Se o melhor for juntar dinheiro, o app diz isso.
 - Não prometer rendimento e não recomendar investimento específico.
-- No Rumo 60+, o app não oferece empréstimo nem consignado.
 
 ---
 
@@ -49,7 +49,7 @@ Repositório único (monorepo) com uma pasta para cada parte, para os dois poder
 
 ```
 apps/
-  web/      → Next.js (App Router) — telas do Adulto e do 60+
+  web/      → Next.js (App Router) — telas do Rumo
   api/      → NestJS — regras, banco, autenticação, WhatsApp, IA
   mobile/   → React Native (depois do MVP)
 packages/
@@ -61,28 +61,27 @@ packages/
 
 ## 3. Requisitos funcionais
 
-### 3.1 Conta e acesso — comum
+### 3.1 Conta e acesso
 - [ ] **RF-CON-01** Criar conta com e-mail ou celular, confirmada por código de uso único.
 - [ ] **RF-CON-02** Entrar e sair da conta; continuar logado no mesmo aparelho.
 - [ ] **RF-CON-03** Recuperar o acesso se perder o código ou trocar de celular.
-- [ ] **RF-CON-04** Escolher a versão no primeiro acesso (Adulto ou 60+) e poder trocar depois no perfil.
 - [ ] **RF-CON-05** Aceitar termos de uso e política de privacidade, com data e versão do texto registradas.
 - [ ] **RF-CON-06** Ver, em linguagem simples, quais dados o app guarda e para quê.
 - [ ] **RF-CON-07** Baixar todos os seus dados (LGPD).
 - [ ] **RF-CON-08** Apagar a conta e todos os dados (LGPD), com confirmação.
-- [ ] **RF-CON-09** Editar perfil: nome, cidade e data do benefício (no 60+).
+- [ ] **RF-CON-09** Editar perfil: nome e cidade.
 
-### 3.2 Diagnóstico — comum
+### 3.2 Diagnóstico
 - [ ] **RF-DIA-01** Fluxo guiado em etapas, começando pelas perguntas menos sensíveis (objetivo antes de renda e dívidas).
-- [ ] **RF-DIA-02** Informar renda do mês (salário, benefício, extras).
+- [ ] **RF-DIA-02** Informar renda do mês (salário, extras).
 - [ ] **RF-DIA-03** Informar gastos fixos por categoria.
 - [ ] **RF-DIA-04** Informar dívidas: tipo, parcela, parcelas restantes e juros (quando a pessoa souber).
-- [ ] **RF-DIA-05** Informar o objetivo de compra (Adulto) ou a principal preocupação (60+).
+- [ ] **RF-DIA-05** Informar o objetivo de compra: carro, moto ou imóvel.
 - [ ] **RF-DIA-06** Salvar no meio e continuar depois de onde parou.
 - [ ] **RF-DIA-07** Mostrar o "retrato do mês" no final: quanto entra, quanto sai, quanto sobra, quanto deve.
 - [ ] **RF-DIA-08** Registrar quanto tempo a pessoa levou para concluir (métrica da hipótese "Confiança").
 
-### 3.3 Lançamentos e extrato — comum
+### 3.3 Lançamentos e extrato
 - [ ] **RF-LAN-01** Registrar gasto ou entrada à mão: valor, data, categoria e descrição.
 - [ ] **RF-LAN-02** Editar e apagar lançamentos.
 - [ ] **RF-LAN-03** Importar extrato enviado pela pessoa (arquivo OFX ou CSV dos principais bancos).
@@ -90,31 +89,28 @@ packages/
 - [ ] **RF-LAN-05** Evitar lançamento duplicado ao importar o mesmo extrato duas vezes.
 - [ ] **RF-LAN-06** Contas recorrentes (aluguel, luz, parcela) cadastradas uma vez e lançadas todo mês.
 
-### 3.4 Gestão financeira: as 4 visões — comum (linguagem muda por público)
+### 3.4 Gestão financeira: as 4 visões
 **Orçamento — "quanto ainda posso gastar?"**
-- [ ] **RF-ORC-01** Adulto: valor livre no mês e por dia; limites por categoria que a pessoa ajusta.
-- [ ] **RF-ORC-02** 60+: quanto pode gastar até o próximo benefício cair, em 4 categorias com nomes simples.
+- [ ] **RF-ORC-01** Valor livre no mês e por dia; limites por categoria que a pessoa ajusta.
 
 **Fluxo de caixa — "o dinheiro vai faltar?"**
 - [ ] **RF-FLX-01** Saldo previsto dia a dia nos próximos 30 dias.
 - [ ] **RF-FLX-02** Aviso quando o saldo previsto ficar negativo, dizendo em que dia.
-- [ ] **RF-FLX-03** 60+: lista simples dos próximos lançamentos e quanto fica na conta depois de cada um.
 
 **Contas e dívidas — "quanto devo e o que pagar primeiro?"**
 - [ ] **RF-DIV-01** Lista de dívidas com juros por mês, parcelas restantes e peso de cada uma na renda.
 - [ ] **RF-DIV-02** Indicar qual dívida custa mais caro (sem simulação de quitação no MVP).
-- [ ] **RF-DIV-03** 60+: consignados com parcelas restantes e quanto da renda já está comprometido.
 
 **Patrimônio — "quanto tenho de verdade?"**
 - [ ] **RF-PAT-01** O que tem menos o que deve, numa tela só.
 
-### 3.5 Meta de compra — Adulto
+### 3.5 Meta de compra
 - [ ] **RF-MET-01** Criar uma meta principal: carro, moto ou imóvel, valor e prazo desejado.
 - [ ] **RF-MET-02** Ver o progresso: quanto já juntou, quanto falta e a data prevista no ritmo atual.
 - [ ] **RF-MET-03** Registrar aportes na meta.
 - [ ] **RF-MET-04** Avisar quando o ritmo de aportes atrasar a data prevista.
 
-### 3.6 Comparador — Adulto
+### 3.6 Comparador
 - [ ] **RF-CMP-01** Comparar 3 caminhos para a meta: juntar e comprar à vista, consórcio (com e sem lance) e financiamento.
 - [ ] **RF-CMP-02** Para cada caminho: parcela, prazo, custo total e quanto a mais paga em relação ao valor do bem.
 - [ ] **RF-CMP-03** Usar os números reais do diagnóstico (quanto sobra por mês) para dizer se cada caminho cabe no orçamento.
@@ -125,47 +121,36 @@ packages/
 - [ ] **RF-CMP-08** Salvar o plano escolhido, com a versão do motor que calculou.
 - [ ] **RF-CMP-09** Aviso de que é uma simulação e não uma oferta de crédito.
 
-### 3.7 Parceiros e encaminhamento — Adulto
+### 3.7 Parceiros e encaminhamento
 - [ ] **RF-PAR-01** Botão "quero falar com um parceiro" no plano escolhido (consórcio ou financiamento).
 - [ ] **RF-PAR-02** Pedir consentimento antes de enviar qualquer dado ao parceiro, dizendo quais dados vão.
 - [ ] **RF-PAR-03** Registrar o encaminhamento (lead) e o status: enviado, em conversa, contratado, desistiu.
 - [ ] **RF-PAR-04** Cadastro interno de parceiros com taxas e comissão (usado pelo comparador).
 
-### 3.8 Rumo 60+ 🟡 (proposta, confirmar a promessa antes de começar)
-- [ ] **RF-60-01** Tela inicial com 3 respostas: quanto posso gastar até o benefício, próximas contas e quanto devo.
-- [ ] **RF-60-02** Conferir os descontos do benefício: a pessoa lista os descontos que aparecem e marca os que não reconhece.
-- [ ] **RF-60-03** Para desconto não reconhecido: passo a passo de como contestar pelos canais oficiais, sem o app agir no lugar da pessoa.
-- [ ] **RF-60-04** Familiar de confiança: a pessoa convida alguém para acompanhar o painel (só leitura), com consentimento e podendo cancelar.
-- [ ] **RF-60-05** Alertas educativos de golpe (falso empréstimo, falsa central do banco, Pix urgente), em linguagem simples.
-- [ ] **RF-60-06** Botão "falar com alguém da família" nas telas de dívida e golpe.
-- [ ] **RF-60-07** Nenhuma tela do 60+ oferece crédito, consignado ou cartão.
-
-### 3.9 Assistente com IA — comum
+### 3.8 Assistente com IA
 - [ ] **RF-IA-01** Conversa no app para tirar dúvidas sobre o próprio plano e as próprias contas.
 - [ ] **RF-IA-02** Registrar gasto por mensagem ("gastei 40 no mercado") e confirmar antes de salvar.
 - [ ] **RF-IA-03** Explicar o resultado do motor com os números do motor; a IA nunca faz a conta.
 - [ ] **RF-IA-04** Recusar recomendar investimento específico e explicar por quê.
-- [ ] **RF-IA-05** Linguagem e tom diferentes para Adulto e 60+.
 - [ ] **RF-IA-06** 🟡 WhatsApp: diagnóstico, registro de gasto por texto e áudio, e lembretes, usando a mesma API.
 - [ ] **RF-IA-07** 🟡 Áudio vira texto (transcrição) antes de a IA interpretar.
 
-### 3.10 Educação
-- [ ] **RF-EDU-01** Adulto: 5 lições curtas (texto e áudio) sobre compra planejada: juros, consórcio, lance, financiamento, entrada.
-- [ ] **RF-EDU-02** 60+: lições curtas sobre consignado, descontos no benefício e golpes.
+### 3.9 Educação
+- [ ] **RF-EDU-01** 5 lições curtas (texto e áudio) sobre compra planejada: juros, consórcio, lance, financiamento, entrada.
 - [ ] **RF-EDU-03** Marcar lição como concluída.
 
-### 3.11 Lembretes
+### 3.10 Lembretes
 - [ ] **RF-LEM-01** Lembrete de conta a vencer.
-- [ ] **RF-LEM-02** Lembrete de aporte da meta (Adulto).
+- [ ] **RF-LEM-02** Lembrete de aporte da meta.
 - [ ] **RF-LEM-03** A pessoa escolhe o canal (e-mail, notificação do app, WhatsApp 🟡) e o horário, e pode desligar.
 
-### 3.12 Índice Rumo (simples)
+### 3.11 Índice Rumo (simples)
 - [ ] **RF-IND-01** Nota simples de organização + progresso da meta, com explicação de como melhorar.
 
-### 3.13 Teste do Premium
+### 3.12 Teste do Premium
 - [ ] **RF-PRE-01** Botão "Quero o Premium" com preço, sem cobrança; registra o clique e agradece.
 
-### 3.14 Painel interno (só para vocês dois)
+### 3.13 Painel interno (só para vocês dois)
 - [ ] **RF-ADM-01** Login separado, só para administradores.
 - [ ] **RF-ADM-02** Ver as métricas das hipóteses (seção 5 do plano): diagnóstico concluído, mudança de caminho, uso na semana 4, encaminhamentos, cliques no Premium.
 - [ ] **RF-ADM-03** Ver e atualizar os encaminhamentos a parceiros.
@@ -212,12 +197,11 @@ packages/
 - [ ] **RNF-SEG-12** Backup diário do banco, com teste de restauração.
 
 ### 4.4 Acessibilidade e linguagem
-- [ ] **RNF-ACE-01** Seguir WCAG 2.2 nível AA nas duas versões.
-- [ ] **RNF-ACE-02** 60+: texto base grande (18 px ou mais), alto contraste, botões grandes (48 px ou mais), sem gestos difíceis.
-- [ ] **RNF-ACE-03** 60+: frases curtas, sem jargão financeiro sem explicação, uma ação principal por tela.
+- [ ] **RNF-ACE-01** Seguir WCAG 2.2 nível AA.
 - [ ] **RNF-ACE-04** Funcionar com leitor de tela e com o zoom do celular.
 - [ ] **RNF-ACE-05** Sem tempo limite curto para preencher nada.
 - [ ] **RNF-ACE-06** Valores sempre em `R$ 1.234,56` (formato brasileiro).
+- [ ] **RNF-ACE-07** Textos das telas fora do código das telas (num arquivo de textos), para o 60+ e o Kids poderem ter linguagem própria depois.
 
 ### 4.5 Desempenho e disponibilidade
 - [ ] **RNF-DES-01** Web: primeira tela útil em até 2,5 s num celular comum em 4G.
@@ -229,7 +213,7 @@ packages/
 - [ ] **RNF-QUA-01** TypeScript em modo estrito em todos os pacotes.
 - [ ] **RNF-QUA-02** Lint e formatação iguais para os dois (mesma configuração, rodando no CI).
 - [ ] **RNF-QUA-03** Testes de integração da API (Nest) para cada endpoint.
-- [ ] **RNF-QUA-04** Teste de ponta a ponta (Playwright) da jornada principal de cada versão.
+- [ ] **RNF-QUA-04** Teste de ponta a ponta (Playwright) da jornada principal: diagnóstico → meta → comparador → parceiro.
 - [ ] **RNF-QUA-05** CI roda lint, verificação de tipos, testes e build em todo PR; PR só entra com tudo verde.
 - [ ] **RNF-QUA-06** Funciona em Mac, Windows e Linux (regras do `CLAUDE.md`).
 - [ ] **RNF-QUA-07** Versões de Node e do gerenciador de pacotes fixadas no projeto.
@@ -256,22 +240,49 @@ packages/
 | **M0 Fundação** | Monorepo, CI, lint, ambientes, autenticação (RF-CON-01 a 05, RNF-API-01 a 05, RNF-QUA) | Um no `api`, outro no `web` |
 | **M1 Motor** | `packages/motor` com testes (RNF-MOT) | Um faz financiamento e juntar, outro consórcio e lance |
 | **M2 Diagnóstico e gestão** | RF-DIA, RF-LAN, RF-ORC, RF-FLX, RF-DIV, RF-PAT | Um na API, outro nas telas |
-| **M3 Rumo Adulto** | RF-MET, RF-CMP, RF-PAR | Um público para cada um, a partir daqui |
-| **M4 Rumo 60+** 🟡 | RF-60 e as variações 60+ das visões | |
-| **M5 Assistente** | RF-IA (app primeiro, WhatsApp depois) | |
-| **M6 Educação, lembretes, índice, Premium** | RF-EDU, RF-LEM, RF-IND, RF-PRE | |
-| **M7 Beta** | RF-ADM, RNF-SEG, RNF-OPE, RNF-REG | Os dois |
+| **M3 Meta, comparador e parceiros** | RF-MET, RF-CMP, RF-PAR | Um no comparador, outro na meta e nos parceiros |
+| **M4 Assistente** | RF-IA (app primeiro, WhatsApp depois) | Um na IA, outro no WhatsApp |
+| **M5 Educação, lembretes, índice, Premium** | RF-EDU, RF-LEM, RF-IND, RF-PRE | Um item para cada |
+| **M6 Beta** | RF-ADM, RNF-SEG, RNF-OPE, RNF-REG | Os dois |
 
 ---
 
-## 6. Decisões pendentes (fechar antes do marco indicado)
+## 6. Decisões
 
-- [ ] **D-01** (antes do M4) Promessa principal do Rumo 60+ — a proposta está em 1.1 e 3.8.
-- [ ] **D-02** (antes do M0) Idade do público sênior: 60+ (Estatuto da Pessoa Idosa) ou 65+.
-- [ ] **D-03** (antes do M4) Como o 60+ gera receita, já que não vai oferecer crédito: plano família, benefício corporativo ou outro.
-- [ ] **D-04** (antes do M5) WhatsApp entra no MVP? Se sim, abrir já a verificação da empresa na Meta.
+**Fechadas**
+- [x] **D-10** (2026-12-15) O MVP é só o Rumo Adulto. Rumo 60+ e Rumo Kids ficam para depois.
+
+**Pendentes (fechar antes do marco indicado)**
+- [ ] **D-04** (antes do M4) WhatsApp entra no MVP? Se sim, abrir já a verificação da empresa na Meta.
 - [ ] **D-05** (antes do M0) Login por código (sem senha) ou com senha.
 - [ ] **D-06** (antes do M0) Banco e hospedagem: ex. Postgres no Supabase ou Neon; web na Vercel; API no Railway, Render ou Fly.
 - [ ] **D-07** (antes do M3) Percentual de comissão de consórcio e financiamento (sai das conversas com parceiros).
 - [ ] **D-08** (antes do M3) A Fase 0 (teste manual com 30 pessoas) vai acontecer antes, junto ou não vai acontecer?
 - [ ] **D-09** (antes do M0) Quem é dono de cada área no começo (ex.: Yure no `web`, Oman no `api`).
+
+---
+
+## 7. Guardado para depois: Rumo 60+
+
+Não faz parte do MVP. Fica aqui para não se perder o que já foi pensado; volta para as seções acima
+quando o 60+ for priorizado. Antes, fechar estas decisões:
+- **D-01** Promessa principal do 60+. Proposta: "saber quanto pode gastar até o benefício cair, e não cair em golpe nem em desconto que não reconhece".
+- **D-02** Idade do público: 60+ (Estatuto da Pessoa Idosa) ou 65+.
+- **D-03** Como o 60+ gera receita sem oferecer crédito. Proposta: plano família pago pelos filhos.
+
+Requisitos já pensados:
+- **RF-CON-04** Escolher a versão no primeiro acesso (Adulto ou 60+) e poder trocar depois.
+- **RF-ORC-02** Quanto pode gastar até o próximo benefício cair, em 4 categorias com nomes simples.
+- **RF-FLX-03** Lista simples dos próximos lançamentos e quanto fica na conta depois de cada um.
+- **RF-DIV-03** Consignados com parcelas restantes e quanto da renda já está comprometido.
+- **RF-60-01** Tela inicial com 3 respostas: quanto posso gastar até o benefício, próximas contas e quanto devo.
+- **RF-60-02** Conferir os descontos do benefício e marcar os que não reconhece.
+- **RF-60-03** Passo a passo para contestar desconto não reconhecido pelos canais oficiais.
+- **RF-60-04** Familiar de confiança acompanhando o painel (só leitura), com consentimento.
+- **RF-60-05** Alertas educativos de golpe em linguagem simples.
+- **RF-60-06** Botão "falar com alguém da família" nas telas de dívida e golpe.
+- **RF-60-07** Nenhuma tela do 60+ oferece crédito, consignado ou cartão.
+- **RF-IA-05** Linguagem e tom da IA próprios para o 60+.
+- **RF-EDU-02** Lições curtas sobre consignado, descontos no benefício e golpes.
+- **RNF-ACE-02** Texto base de 18 px ou mais, alto contraste, botões de 48 px ou mais, sem gestos difíceis.
+- **RNF-ACE-03** Frases curtas, sem jargão, uma ação principal por tela.
