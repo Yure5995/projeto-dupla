@@ -2,7 +2,11 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: "/"
+    # Raiz e cada app/pacote do monorepo.
+    directories:
+      - "/"
+      - "/apps/*"
+      - "/packages/*"
     schedule:
       interval: weekly
       day: monday
@@ -10,6 +14,14 @@ updates:
     groups:
       dev:
         dependency-type: development
+    # Versões que ainda não funcionam com o resto. Tirar a linha quando o motivo deixar de valer.
+    ignore:
+      - dependency-name: "typescript"
+        versions: [">=6.1.0"] # typescript-eslint só aceita < 6.1
+      - dependency-name: "@nestjs/*"
+        versions: [">=12.0.0"] # nestjs-zod só aceita Nest até o 11
+      - dependency-name: "@types/node"
+        versions: [">=25.0.0"] # o projeto usa Node 24 (.node-version)
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
