@@ -48,6 +48,12 @@ export function formatDate(date: string): string {
   return `${day}/${month}/${year}`;
 }
 
+/** Entrada fala em receber; o resto (gasto, transferência, saldo inicial, ajuste) em pagar. */
+function situation(row: ExportRow): string {
+  if (row.kind === "income") return row.paid ? T.received : T.toReceive;
+  return row.paid ? T.paid : T.unpaid;
+}
+
 export function entriesCsv(rows: ExportRow[]): string {
   const lines = [T.columns.join(";")];
   for (const row of rows) {
@@ -60,7 +66,7 @@ export function entriesCsv(rows: ExportRow[]): string {
         textCell(row.toAccount),
         textCell(row.category),
         textCell(row.description),
-        row.paid ? T.paid : T.unpaid,
+        situation(row),
         row.dueOn ? formatDate(row.dueOn) : "",
       ].join(";"),
     );

@@ -32,6 +32,30 @@ describe("célula do CSV contra fórmula maliciosa (RNF-SEG-24)", () => {
     expect(textCell(null)).toBe("");
   });
 
+  it("entrada fala em receber, e o gasto em pagar", () => {
+    const base = {
+      date: "2026-12-05",
+      amount: 300000,
+      account: "Banco",
+      toAccount: null,
+      category: null,
+      description: null,
+      dueOn: null,
+    };
+    const lines = entriesCsv([
+      { ...base, kind: "income", paid: false },
+      { ...base, kind: "income", paid: true },
+      { ...base, kind: "expense", amount: -100, paid: false },
+      { ...base, kind: "expense", amount: -100, paid: true },
+    ]).split("\r\n");
+    expect(lines.slice(1, 5).map((line) => line.split(";")[7])).toEqual([
+      "A receber",
+      "Recebido",
+      "A pagar",
+      "Pago",
+    ]);
+  });
+
   it("valor e data no formato que a planilha em português lê", () => {
     expect(formatCents(-4590)).toBe("-45,90");
     expect(formatCents(123456789)).toBe("1234567,89");
@@ -145,7 +169,7 @@ describe("GET /v1/entries/export", () => {
       [
         `${BOM}${HEADER}`,
         "01/11/2026;Saldo inicial;1000,00;Banco;;;;Pago;",
-        '01/12/2026;Entrada;3500,00;Banco;;;"Salário; dezembro";Pago;',
+        '01/12/2026;Entrada;3500,00;Banco;;;"Salário; dezembro";Recebido;',
         "02/12/2026;Gasto;-120,00;Banco;;;;A pagar;20/12/2026",
         `05/12/2026;Gasto;-45,90;Banco;;${food.name};"'=HYPERLINK(""http://x"",""clique"")";Pago;`,
         "06/12/2026;Transferência;500,00;Banco;'+Poupança;;;Pago;",
@@ -171,11 +195,11 @@ describe("GET /v1/entries/export", () => {
     const period = await user.get("/v1/entries/export?from=2026-12-01&to=2026-12-10");
     expect(period.text.trim().split("\r\n").slice(1)).toEqual([
       "01/12/2026;Gasto;-10,00;Banco;;;;Pago;",
-      "10/12/2026;Entrada;30,00;'+Poupança;;;;Pago;",
+      "10/12/2026;Entrada;30,00;'+Poupança;;;;Recebido;",
     ]);
     const savings = await user.get(`/v1/entries/export?accountId=${savingsId}&from=2026-12-01`);
     expect(savings.text.trim().split("\r\n").slice(1)).toEqual([
-      "10/12/2026;Entrada;30,00;'+Poupança;;;;Pago;",
+      "10/12/2026;Entrada;30,00;'+Poupança;;;;Recebido;",
     ]);
   });
 

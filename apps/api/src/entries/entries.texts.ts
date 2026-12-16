@@ -44,5 +44,7 @@ export const ENTRY_EXPORT_TEXTS = {
   },
   paid: "Pago",
   unpaid: "A pagar",
+  received: "Recebido",
+  toReceive: "A receber",
   fileName: "rumo-lancamentos",
 } as const;
