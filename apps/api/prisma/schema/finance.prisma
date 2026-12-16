@@ -1,0 +1,384 @@
+// Área: controle financeiro (M2-01). Modelo da seção 2.2 dos requisitos e RNF-DAD-01..10.
+// Dinheiro sempre em centavos (BigInt, RNF-DAD-04); datas de lançamento, vencimento e fechamento são só datas (RNF-DAD-05).
+// O saldo nunca é um campo: é a soma dos movimentos (RNF-DAD-03). O formato segue o `Entry` de `@rumo/tipos`.
+
+// ---------- Espaço ----------
+
+/// Os dados do controle pertencem a um espaço, não direto à pessoa. Hoje é um espaço por pessoa;
+/// prepara o "modo Casa" futuro (seção 2.2). Toda consulta filtra pelo espaço de quem está logado (RNF-SEG-13).
+/// Para apagar um espaço (RF-CON-08), numa transação: apague os lançamentos, as recorrências e as compras
+/// parceladas, e depois o espaço. As contas e categorias não deixam ser apagadas enquanto algo aponta para elas.
+model Space {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  members              SpaceMember[]
+  accounts             Account[]
+  categories           Category[]
+  entries              Entry[]
+  recurrences          Recurrence[]
+  installmentPurchases InstallmentPurchase[]
+  auditLogs            AuditLog[]
+
+  @@map("spaces")
+}
+
+enum SpaceRole {
+  owner
+  member
+
+  @@map("space_role")
+}
+
+model SpaceMember {
+  spaceId   String    @map("space_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  role      SpaceRole @default(owner)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([spaceId, userId])
+  @@index([userId])
+  @@map("space_members")
+}
+
+// ---------- Contas e cartão ----------
+
+enum AccountKind {
+  checking
+  savings
+  cash
+  digital_wallet
+  credit_card
+  investment
+  asset
+
+  @@map("account_kind")
+}
+
+/// Conta, carteira ou cartão (RF-CTA, RNF-DAD-02). O saldo inicial é um lançamento `opening`, não um campo.
+model Account {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  spaceId    String      @map("space_id") @db.Uuid
+  kind       AccountKind
+  name       String      @db.VarChar(80)
+  sortOrder  Int         @default(0) @map("sort_order")
+  /// Arquivada some das listas mas mantém o histórico (RF-CTA-05).
+  archivedAt DateTime?   @map("archived_at") @db.Timestamptz(3)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version    Int         @default(1)
+
+  space                Space                 @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  card                 CardSettings?
+  invoices             Invoice[]
+  movements            Movement[]
+  recurrences          Recurrence[]
+  installmentPurchases InstallmentPurchase[]
+
+  @@index([spaceId, archivedAt])
+  @@map("accounts")
+}
+
+/// Só para contas do tipo cartão (RF-CAR-01). Limite disponível = limite − parcelas em aberto (calculado).
+model CardSettings {
+  accountId   String   @id @map("account_id") @db.Uuid
+  creditLimit BigInt   @map("credit_limit")
+  closingDay  Int      @map("closing_day")
+  dueDay      Int      @map("due_day")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version     Int      @default(1)
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("card_settings")
+}
+
+enum InvoiceStatus {
+  open
+  closed
+  paid
+
+  @@map("invoice_status")
+}
+
+/// Fatura do cartão (RNF-DAD-02). O fechamento e o vencimento ficam congelados quando ela é criada:
+/// mudar o dia no cartão vale só para as próximas. Datas calculadas pelo `invoiceForMonth` do motor.
+model Invoice {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  cardAccountId  String        @map("card_account_id") @db.Uuid
+  /// Mês da fatura, AAAA-MM.
+  referenceMonth String        @map("reference_month") @db.Char(7)
+  opensOn        DateTime      @map("opens_on") @db.Date
+  closesOn       DateTime      @map("closes_on") @db.Date
+  dueOn          DateTime      @map("due_on") @db.Date
+  status         InvoiceStatus @default(open)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version        Int           @default(1)
+
+  card      Account    @relation(fields: [cardAccountId], references: [id], onDelete: Cascade)
+  movements Movement[]
+
+  @@unique([cardAccountId, referenceMonth])
+  @@index([cardAccountId, dueOn])
+  @@map("invoices")
+}
+
+// ---------- Categorias ----------
+
+enum CategoryKind {
+  expense
+  income
+
+  @@map("category_kind")
+}
+
+/// Categoria ou subcategoria (RF-CAT). As padrão são copiadas para cada espaço e têm `systemKey`.
+model Category {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  spaceId   String       @map("space_id") @db.Uuid
+  parentId  String?      @map("parent_id") @db.Uuid
+  kind      CategoryKind
+  name      String       @db.VarChar(60)
+  /// Identifica uma categoria padrão (ex.: "food"), para os textos e relatórios. Nulo nas criadas pela pessoa.
+  systemKey String?      @map("system_key") @db.VarChar(40)
+  icon      String?      @db.VarChar(40)
+  color     String?      @db.VarChar(16)
+  sortOrder Int          @default(0) @map("sort_order")
+  /// Ocultar em vez de apagar: os lançamentos antigos continuam com a categoria (RF-CAT-02).
+  hiddenAt  DateTime?    @map("hidden_at") @db.Timestamptz(3)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version   Int          @default(1)
+
+  space       Space           @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  parent      Category?       @relation("CategoryTree", fields: [parentId], references: [id], onDelete: NoAction)
+  children    Category[]      @relation("CategoryTree")
+  lines       EntryCategory[]
+  recurrences Recurrence[]
+
+  @@unique([spaceId, systemKey])
+  @@index([spaceId, kind])
+  @@map("categories")
+}
+
+// ---------- Lançamentos ----------
+
+/// Mesmos tipos do `entryKindSchema` de `@rumo/tipos`. Pagamento de fatura é uma transferência da conta
+/// para o cartão, com o movimento do cartão ligado à fatura (RNF-DAD-01).
+enum EntryKind {
+  opening
+  income
+  expense
+  transfer
+  adjustment
+
+  @@map("entry_kind")
+}
+
+/// Lançamento (RF-LAN, RNF-DAD-01). O valor fica nos movimentos: um movimento, ou dois na transferência.
+model Entry {
+  id                    String    @id @default(uuid(7)) @db.Uuid
+  spaceId               String    @map("space_id") @db.Uuid
+  kind                  EntryKind
+  /// Data de competência, a da compra (RNF-DAD-06). Orçamento e retrato do mês usam esta.
+  date                  DateTime  @db.Date
+  description           String?   @db.VarChar(140)
+  /// Observação livre: texto sensível, cifrado na aplicação (RNF-SEG-02).
+  notesCiphertext       Bytes?    @map("notes_ciphertext")
+  /// Pago (recebido) ou a pagar (a receber) (RF-LAN-07). Só o que foi pago entra no saldo.
+  paid                  Boolean   @default(true)
+  dueOn                 DateTime? @map("due_on") @db.Date
+  /// Conta recorrente que gerou este lançamento, e qual ocorrência (RNF-DAD-08).
+  recurrenceId          String?   @map("recurrence_id") @db.Uuid
+  occurrenceDate        DateTime? @map("occurrence_date") @db.Date
+  /// Parcela de uma compra parcelada no cartão (RF-CAR-03).
+  installmentPurchaseId String?   @map("installment_purchase_id") @db.Uuid
+  installmentNumber     Int?      @map("installment_number")
+  createdByUserId       String?   @map("created_by_user_id") @db.Uuid
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// Lixeira (RNF-DAD-10): apagado fica aqui até ser restaurado ou limpo.
+  deletedAt             DateTime? @map("deleted_at") @db.Timestamptz(3)
+  version               Int       @default(1)
+
+  space               Space                @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  recurrence          Recurrence?          @relation(fields: [recurrenceId], references: [id], onDelete: SetNull)
+  installmentPurchase InstallmentPurchase? @relation(fields: [installmentPurchaseId], references: [id], onDelete: Cascade)
+  movements           Movement[]
+  categories          EntryCategory[]
+
+  /// A mesma ocorrência nunca é gerada duas vezes, nem depois de apagada.
+  @@unique([recurrenceId, occurrenceDate])
+  @@unique([installmentPurchaseId, installmentNumber])
+  @@index([spaceId, date])
+  @@index([spaceId, deletedAt])
+  @@map("entries")
+}
+
+/// "Conta X, mais ou menos tanto" (RNF-DAD-01). O saldo de uma conta é a soma dos seus movimentos pagos.
+model Movement {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  entryId   String   @map("entry_id") @db.Uuid
+  accountId String   @map("account_id") @db.Uuid
+  /// Centavos com sinal: entra positivo, sai negativo. Nunca zero.
+  amount    BigInt
+  /// Data em que o dinheiro sai ou entra (fluxo de caixa, RNF-DAD-06). No cartão, o vencimento da fatura.
+  cashDate  DateTime @map("cash_date") @db.Date
+  /// No cartão: a fatura onde o movimento cai (RNF-DAD-02).
+  invoiceId String?  @map("invoice_id") @db.Uuid
+
+  entry   Entry    @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account Account  @relation(fields: [accountId], references: [id], onDelete: NoAction)
+  invoice Invoice? @relation(fields: [invoiceId], references: [id], onDelete: NoAction)
+
+  @@index([entryId])
+  @@index([accountId, cashDate])
+  @@index([invoiceId])
+  @@map("movements")
+}
+
+/// Categoria do lançamento, com divisão: um gasto pode ser parte mercado, parte farmácia.
+/// A soma das linhas é o valor do lançamento. Transferência não tem categoria.
+model EntryCategory {
+  id         String @id @default(uuid(7)) @db.Uuid
+  entryId    String @map("entry_id") @db.Uuid
+  categoryId String @map("category_id") @db.Uuid
+  /// Centavos, positivo.
+  amount     BigInt
+
+  entry    Entry    @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: NoAction)
+
+  @@index([entryId])
+  @@index([categoryId])
+  @@map("entry_categories")
+}
+
+/// Compra parcelada no cartão (RF-CAR-03). Cada parcela é um lançamento ligado a esta compra,
+/// com o movimento na fatura do mês. Valores pelo `installmentPlan` do motor (centavo que sobra na 1ª).
+model InstallmentPurchase {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  spaceId          String    @map("space_id") @db.Uuid
+  cardAccountId    String    @map("card_account_id") @db.Uuid
+  purchaseDate     DateTime  @map("purchase_date") @db.Date
+  totalAmount      BigInt    @map("total_amount")
+  installmentCount Int       @map("installment_count")
+  description      String?   @db.VarChar(140)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  space   Space   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  card    Account @relation(fields: [cardAccountId], references: [id], onDelete: NoAction)
+  entries Entry[]
+
+  @@index([spaceId])
+  @@index([cardAccountId])
+  @@map("installment_purchases")
+}
+
+// ---------- Recorrência ----------
+
+/// Mesmos valores do `recurrenceFrequencySchema` de `@rumo/tipos`.
+enum RecurrenceFrequency {
+  weekly
+  monthly
+  yearly
+
+  @@map("recurrence_frequency")
+}
+
+/// Conta recorrente (RF-LAN-06, RNF-DAD-08). Guarda a regra e o modelo do lançamento; o agendador gera
+/// as ocorrências até alguns meses à frente. "Esta e as próximas" encerra esta regra e cria outra.
+model Recurrence {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  spaceId        String              @map("space_id") @db.Uuid
+  /// Só `income` ou `expense`.
+  kind           EntryKind
+  accountId      String              @map("account_id") @db.Uuid
+  categoryId     String?             @map("category_id") @db.Uuid
+  /// Centavos, positivo; o sinal vem do tipo.
+  amount         BigInt
+  description    String?             @db.VarChar(140)
+  /// Assinatura é uma recorrência marcada (seção 2.2).
+  isSubscription Boolean             @default(false) @map("is_subscription")
+  // Regra, no formato do `recurrenceRuleSchema`.
+  frequency      RecurrenceFrequency
+  interval       Int                 @default(1)
+  startDate      DateTime            @map("start_date") @db.Date
+  endDate        DateTime?           @map("end_date") @db.Date
+  count          Int?
+  dayOfMonth     Int?                @map("day_of_month")
+  /// Até que data as ocorrências já foram geradas.
+  generatedUntil DateTime?           @map("generated_until") @db.Date
+  pausedAt       DateTime?           @map("paused_at") @db.Timestamptz(3)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime?           @map("deleted_at") @db.Timestamptz(3)
+  version        Int                 @default(1)
+
+  space    Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  account  Account   @relation(fields: [accountId], references: [id], onDelete: NoAction)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: NoAction)
+  entries  Entry[]
+
+  @@index([spaceId])
+  @@index([generatedUntil])
+  @@map("recurrences")
+}
+
+// ---------- Idempotência e auditoria ----------
+
+/// Chave de idempotência dos POST que mexem em dinheiro (RNF-DAD-07): clique duplo ou nova tentativa
+/// devolve a mesma resposta em vez de lançar de novo. Limpas depois de `expiresAt`.
+model IdempotencyKey {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  key          String   @db.VarChar(128)
+  method       String   @db.VarChar(8)
+  path         String   @db.VarChar(256)
+  /// Hash do corpo: a mesma chave com outro corpo é recusada.
+  requestHash  Bytes    @map("request_hash")
+  statusCode   Int?     @map("status_code")
+  responseBody Json?    @map("response_body") @db.JsonB
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+enum AuditAction {
+  create
+  update
+  delete
+  restore
+
+  @@map("audit_action")
+}
+
+/// Histórico de mudanças em valores (RNF-DAD-10): quem, quando, valor antigo e novo.
+/// `changes` guarda só os campos que mudaram, ex.: { "amount": [1000, 1200] }. Nunca texto cifrado.
+model AuditLog {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  spaceId     String      @map("space_id") @db.Uuid
+  actorUserId String?     @map("actor_user_id") @db.Uuid
+  entityType  String      @map("entity_type") @db.VarChar(32)
+  entityId    String      @map("entity_id") @db.Uuid
+  action      AuditAction
+  changes     Json        @default("{}") @db.JsonB
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@index([spaceId, entityType, entityId, createdAt])
+  @@map("audit_logs")
+}
