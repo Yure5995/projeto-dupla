@@ -245,7 +245,8 @@ export class RecurrencesService implements OnModuleInit {
       try {
         if (await this.generateOne(id, today)) touched++;
       } catch {
-        this.logger.error("Não foi possível gerar uma recorrência agendada.");
+        // Só o id (um uuid, não é dado de pessoa) e sem a pilha (RNF-SEG-39). A próxima rodada tenta de novo.
+        this.logger.error(`Não foi possível gerar a recorrência agendada ${id}.`);
       }
     }
     return touched;
