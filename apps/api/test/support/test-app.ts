@@ -30,6 +30,7 @@ export interface TestUser {
   cookie: string;
   get(url: string): request.Test;
   post(url: string): request.Test;
+  patch(url: string): request.Test;
   del(url: string): request.Test;
 }
 
@@ -58,6 +59,12 @@ export async function startTestApp(): Promise<TestApp> {
     post: (url: string) =>
       http()
         .post(url)
+        .set("X-Requested-With", "rumo")
+        .set("X-Forwarded-For", freshIp())
+        .set("Cookie", cookie),
+    patch: (url: string) =>
+      http()
+        .patch(url)
         .set("X-Requested-With", "rumo")
         .set("X-Forwarded-For", freshIp())
         .set("Cookie", cookie),

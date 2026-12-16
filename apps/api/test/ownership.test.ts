@@ -40,6 +40,17 @@ async function pendingChange(ana: TestUser) {
 const sessionIds = async (user: TestUser) =>
   ((await user.get("/v1/auth/sessions")).body.items as { id: string }[]).map((s) => s.id);
 
+interface CategoryItem {
+  id: string;
+  name: string;
+  version: number;
+  children: CategoryItem[];
+}
+const categoryTree = async (user: TestUser) =>
+  (await user.get("/v1/categories")).body.items as CategoryItem[];
+const allCategoryIds = (tree: CategoryItem[]): string[] =>
+  tree.flatMap((c) => [c.id, ...allCategoryIds(c.children)]);
+
 const cases: Record<string, Case> = {
   "GET /v1/me": async (ana, bia) => {
     const me = await bia.get("/v1/me");
@@ -98,6 +109,38 @@ const cases: Record<string, Case> = {
     const attempt = await bia.del("/v1/me/email-change");
     expect(attempt.status).toBe(404);
     expect((await ana.get("/v1/me/email-change")).body.item).toMatchObject({ newEmail });
+  },
+
+  "GET /v1/categories": async (ana, bia) => {
+    const anaIds = allCategoryIds(await categoryTree(ana));
+    expect(anaIds.length).toBeGreaterThan(0);
+    const biaIds = allCategoryIds(await categoryTree(bia));
+    for (const id of anaIds) expect(biaIds).not.toContain(id);
+  },
+
+  "POST /v1/categories": async (ana, bia) => {
+    const [anaFood] = await categoryTree(ana);
+    const attempt = await bia
+      .post("/v1/categories")
+      .send({ name: "Da Bia", parentId: anaFood!.id });
+    expect(attempt.status).toBe(404);
+    expect(attempt.body.code).toBe("not_found");
+    const [after] = await categoryTree(ana);
+    expect(after!.children.map((c) => c.name)).not.toContain("Da Bia");
+  },
+
+  "PATCH /v1/categories/:id": async (ana, bia) => {
+    const [anaFirst] = await categoryTree(ana);
+    const attempt = await bia
+      .patch(`/v1/categories/${anaFirst!.id}`)
+      .send({ version: anaFirst!.version, name: "Mudado pela Bia", hidden: true });
+    expect(attempt.status).toBe(404);
+    const [after] = await categoryTree(ana);
+    expect(after).toMatchObject({
+      name: anaFirst!.name,
+      hidden: false,
+      version: anaFirst!.version,
+    });
   },
 };
 
