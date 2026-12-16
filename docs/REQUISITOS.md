@@ -155,9 +155,9 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [ ] **RF-LAN-12** Exportar os lançamentos em CSV ou planilha.
 
 **Categorias**
-- [ ] **RF-CAT-01** Categorias prontas de gasto (moradia, alimentação, transporte, saúde, educação, lazer, compras, contas, outros) com subcategorias.
-- [ ] **RF-CAT-02** Criar, renomear e ocultar categorias e subcategorias (⏬ escolher ícone e cor).
-- [ ] **RF-CAT-03** Categorias de entrada separadas (salário, extra, reembolso, rendimento).
+- [x] **RF-CAT-01** Categorias prontas de gasto (moradia, alimentação, transporte, saúde, educação, lazer, compras, contas, outros) com subcategorias.
+- [x] **RF-CAT-02** Criar, renomear e ocultar categorias e subcategorias (⏬ escolher ícone e cor).
+- [x] **RF-CAT-03** Categorias de entrada separadas (salário, extra, reembolso, rendimento).
 
 **Contas a pagar e a receber**
 - [ ] **RF-CAL-01** Calendário do mês com o que vence e o que vai entrar.
@@ -295,7 +295,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 
 **Cada um só vê o que é seu**
 - [ ] **RNF-SEG-13** Toda rota de dados exige login e filtra pelo dono, que vem do token (nunca do corpo ou da URL). Recurso de outra pessoa responde 404.
-- [ ] **RNF-SEG-14** Cada endpoint tem teste automático tentando acessar dado de outro usuário, e o teste precisa falhar. IDs são UUID, nunca sequenciais.
+- [x] **RNF-SEG-14** Cada endpoint tem teste automático tentando acessar dado de outro usuário, e o teste precisa falhar. IDs são UUID, nunca sequenciais.
 - [ ] **RNF-SEG-15** Banco: se for Supabase, acesso público (Data API/chave `anon`) desligado, porque só a API fala com o banco; a chave de administrador nunca vai para o front nem para o git; a API usa um usuário de banco com o mínimo de permissão.
 
 **Login por código**

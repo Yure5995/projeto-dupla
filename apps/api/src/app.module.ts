@@ -6,6 +6,7 @@ import { ZodValidationPipe } from "nestjs-zod";
 
 import { AnalyticsModule } from "./analytics/analytics.module";
 import { AuthModule } from "./auth/auth.module";
+import { CategoriesModule } from "./categories/categories.module";
 import { CsrfGuard } from "./common/csrf.guard";
 import { AllErrorsFilter } from "./common/error.filter";
 import { buildLoggerParams } from "./common/logging";
@@ -26,6 +27,7 @@ const env = readEnv();
     AnalyticsModule,
     MailModule,
     AuthModule,
+    CategoriesModule,
   ],
   controllers: [HealthController],
   providers: [
