@@ -20,3 +20,7 @@ coverage/
 *.tsbuildinfo
 npm-debug.log*
 pnpm-debug.log*
+
+# Playwright (M0-13)
+test-results/
+playwright-report/
