@@ -1,5 +1,6 @@
-// Cliente do fluxo de caixa (M3-07, `GET /v1/cash-flow`, do M3-06). Mesmo jeito dos outros clientes:
-// com NEXT_PUBLIC_AUTH_API=1 fala com a API pelo próprio endereço (/api/*); sem isso, usa um mock.
+// Cliente do fluxo de caixa (M3-07, `GET /v1/cash-flow`, do M3-06). Fala com a API pelo próprio endereço
+// (/api/*). Em produção é sempre a API, como no login (#123): uma variável faltando na Vercel não pode
+// mostrar saldo de exemplo. Fora dela, sem NEXT_PUBLIC_AUTH_API=1, usa um mock com dados de exemplo.
 import { call, type Result } from "../entries/client";
 
 export interface CashFlowDay {
@@ -81,7 +82,6 @@ export function createMockCashFlowClient(today: string): CashFlowClient {
 }
 
 export function cashFlowClient(today: string): CashFlowClient {
-  return process.env.NEXT_PUBLIC_AUTH_API === "1"
-    ? httpCashFlowClient
-    : createMockCashFlowClient(today);
+  const useApi = process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_AUTH_API === "1";
+  return useApi ? httpCashFlowClient : createMockCashFlowClient(today);
 }
