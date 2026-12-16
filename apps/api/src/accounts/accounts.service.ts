@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 
 import { UsageEventsService } from "../analytics/usage-events.service";
 import { civilDateToDb, todayInSaoPaulo } from "../common/civil-date";
@@ -19,6 +19,8 @@ const select = { id: true, kind: true, name: true, archivedAt: true, version: tr
  */
 @Injectable()
 export class AccountsService {
+  private readonly logger = new Logger(AccountsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly spaces: SpacesService,
@@ -95,11 +97,13 @@ export class AccountsService {
       return account;
     });
     // Métrica "% que cadastra 1 conta" (seção 8, hipótese Confiança): conta o quê, nunca quem.
-    await this.usage.track("account_created", {
-      kind: input.kind,
-      isFirst: last._count._all === 0,
-      hasOpeningBalance: input.openingBalance !== 0,
-    });
+    await this.usage
+      .track("account_created", {
+        kind: input.kind,
+        isFirst: last._count._all === 0,
+        hasOpeningBalance: input.openingBalance !== 0,
+      })
+      .catch(() => this.logger.warn("Não foi possível registrar o evento de criação de conta."));
     return toView(row, BigInt(input.openingBalance));
   }
 
