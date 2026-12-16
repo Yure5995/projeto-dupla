@@ -42,4 +42,5 @@ export * from "./cash-flow.js";
 export * from "./cash-flow-what-if.js";
 export * from "./budget.js";
 export * from "./consortium.js";
+export * from "./comparator.js";
 export * from "./version.js";
