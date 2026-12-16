@@ -1,7 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { CashFlowService } from "../src/cash-flow/cash-flow.service";
 import { addDaysCivil, civilDateToDb, todayInSaoPaulo } from "../src/common/civil-date";
+import { PrismaService } from "../src/database/prisma.service";
 import { SpacesService } from "../src/spaces/spaces.service";
 import { startTestApp } from "./support/test-app";
 import type { TestApp } from "./support/test-app";
@@ -226,5 +227,24 @@ describe("serviço", () => {
       "2030-01-12",
       "2030-01-13",
     ]);
+  });
+});
+
+describe("mesmo retrato do banco (revisão do #128)", () => {
+  it("todas as buscas rodam numa transação REPEATABLE READ", async () => {
+    const { user } = await person("retrato");
+    const prisma = t.app.get(PrismaService);
+    const original = prisma.$transaction.bind(prisma);
+    const options: unknown[] = [];
+    const spy = vi.spyOn(prisma, "$transaction").mockImplementation(((fn: never, opts: unknown) => {
+      options.push(opts);
+      return original(fn, opts as never);
+    }) as never);
+    try {
+      expect((await user.get("/v1/cash-flow")).status).toBe(200);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(options).toContainEqual({ isolationLevel: "RepeatableRead" });
   });
 });
