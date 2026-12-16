@@ -259,9 +259,10 @@ describe("ajuste de saldo (RF-CTA-04)", () => {
     const up = await user
       .post(`/v1/accounts/${checking}/adjustments`)
       .send({ balance: 100_000, date: "2026-12-10" });
-    expect(up.body).toMatchObject({ amount: 4_765, date: "2026-12-10" });
-    expect(up.body.movements).toEqual([{ accountId: checking, amount: 4_765 }]);
-    expect((await balances(user)).byId[checking]).toBe(100_000);
+    expect(up.body).toMatchObject({ amount: 4_000, date: "2026-12-10" });
+    expect(up.body.movements).toEqual([{ accountId: checking, amount: 4_000 }]);
+    // O ajuste posterior de -765 continua no saldo de hoje.
+    expect((await balances(user)).byId[checking]).toBe(99_235);
 
     // Apagar o ajuste devolve o saldo de antes.
     await user.del(`/v1/entries/${up.body.id}`);

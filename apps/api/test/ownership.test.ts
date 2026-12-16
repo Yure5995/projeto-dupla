@@ -66,6 +66,24 @@ async function anaEntry(ana: TestUser) {
   };
 }
 
+/** Ana com uma categoria de gasto, um gasto de R$ 50,00 nela e limite de R$ 300,00 no mês. */
+async function anaBudget(ana: TestUser, month: string) {
+  const { accountId } = await anaEntry(ana);
+  const category = await ana
+    .post("/v1/categories")
+    .send({ name: `Mercado ${Date.now()}`, kind: "expense" });
+  const categoryId = category.body.id as string;
+  const entry = await ana
+    .post("/v1/entries")
+    .send({ kind: "expense", amount: 5_000, date: `${month}-10`, accountId, categoryId });
+  expect(entry.status).toBe(201);
+  const budget = await ana
+    .put(`/v1/budgets/${month}`)
+    .send({ limits: [{ categoryId, amount: 30_000 }] });
+  expect(budget.status).toBe(200);
+  return { categoryId };
+}
+
 /** Ana com uma assinatura de R$ 99,00 por mês, começando hoje. */
 async function anaRecurrence(ana: TestUser) {
   const { accountId } = await anaEntry(ana);
@@ -439,6 +457,37 @@ const cases: Record<string, Case> = {
     });
     expect(attempt.status).toBe(404);
     expect((await ana.get("/v1/recurrences")).body.items).toHaveLength(before.body.items.length);
+  },
+
+  "GET /v1/budgets/:month": async (ana, bia) => {
+    await anaBudget(ana, "2026-06");
+    const attempt = await bia.get("/v1/budgets/2026-06");
+    expect(attempt.status).toBe(200);
+    expect(attempt.body).toMatchObject({ exists: false, categories: [] });
+    expect(attempt.body.free.committed).toBe(0);
+  },
+
+  "PUT /v1/budgets/:month": async (ana, bia) => {
+    const { categoryId } = await anaBudget(ana, "2026-06");
+    const attempt = await bia
+      .put("/v1/budgets/2026-06")
+      .send({ limits: [{ categoryId, amount: 1 }] });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get("/v1/budgets/2026-06")).body.categories[0].limit).toBe(30_000);
+  },
+
+  "POST /v1/budgets/:month/copy": async (ana, bia) => {
+    await anaBudget(ana, "2026-06");
+    expect((await bia.post("/v1/budgets/2026-07/copy")).status).toBe(404);
+    expect((await ana.get("/v1/budgets/2026-07")).body.exists).toBe(false);
+  },
+
+  "GET /v1/budgets/:month/suggestion": async (ana, bia) => {
+    await anaBudget(ana, "2026-06");
+    const attempt = await bia.get("/v1/budgets/2026-07/suggestion");
+    expect(attempt.status).toBe(200);
+    expect(attempt.body.categories).toEqual([]);
+    expect((await ana.get("/v1/budgets/2026-07/suggestion")).body.categories).toHaveLength(1);
   },
 };
 

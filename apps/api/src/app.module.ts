@@ -7,6 +7,7 @@ import { ZodValidationPipe } from "nestjs-zod";
 import { AccountsModule } from "./accounts/accounts.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
 import { AuthModule } from "./auth/auth.module";
+import { BudgetsModule } from "./budgets/budgets.module";
 import { CardsModule } from "./cards/cards.module";
 import { CategoriesModule } from "./categories/categories.module";
 import { CsrfGuard } from "./common/csrf.guard";
@@ -39,6 +40,7 @@ const env = readEnv();
     SchedulerModule,
     RecurrencesModule,
     DiagnosisModule,
+    BudgetsModule,
     CardsModule,
   ],
   controllers: [HealthController],
