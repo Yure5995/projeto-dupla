@@ -118,6 +118,27 @@ export function Entries() {
     );
   }
 
+  async function exportMonth() {
+    setError("");
+    setStatus(text.exporting);
+    setBusy(true);
+    const { from, to } = monthBounds(month);
+    const result = await client.exportCsv(from, to);
+    setBusy(false);
+    if (!result.ok) {
+      setStatus("");
+      return setError(result.message);
+    }
+    const url = URL.createObjectURL(result.value.blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = result.value.fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+    setUndoId(null);
+    setStatus(text.exported);
+  }
+
   const editable = (entry: EntryView) => entry.kind === "expense" || entry.kind === "income";
 
   return (
@@ -155,6 +176,16 @@ export function Entries() {
               {text.nextMonth} <span aria-hidden="true">→</span>
             </button>
           </nav>
+          <p className={styles.export}>
+            <button
+              type="button"
+              className={styles.button}
+              disabled={busy}
+              onClick={() => void exportMonth()}
+            >
+              {text.exportMonth}
+            </button>
+          </p>
           {loading && entries.length === 0 ? (
             <p className="muted">{text.loading}</p>
           ) : entries.length === 0 ? (
