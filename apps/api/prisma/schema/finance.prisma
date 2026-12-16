@@ -161,11 +161,11 @@ model Category {
   updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
   version   Int          @default(1)
 
-  space       Space           @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  parent      Category?       @relation("CategoryTree", fields: [parentId], references: [id], onDelete: NoAction)
-  children    Category[]      @relation("CategoryTree")
-  lines       EntryCategory[]
-  recurrences Recurrence[]
+  space        Space           @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  parent       Category?       @relation("CategoryTree", fields: [parentId], references: [id], onDelete: NoAction)
+  children     Category[]      @relation("CategoryTree")
+  lines        EntryCategory[]
+  recurrences  Recurrence[]
   budgetLimits BudgetLimit[]
 
   @@unique([spaceId, systemKey])
@@ -219,6 +219,7 @@ model Entry {
   movements           Movement[]
   categories          EntryCategory[]
   importedItem        ImportedItem?
+  billReminders       BillReminder[]
 
   /// A mesma ocorrência nunca é gerada duas vezes, nem depois de apagada.
   @@unique([recurrenceId, occurrenceDate])

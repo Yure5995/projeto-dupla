@@ -7,6 +7,7 @@ import { Card } from "../components";
 import { legalVersions } from "../legal/content";
 import { authClient, type AuthFailure } from "./client";
 import { authCopy as text } from "./copy";
+import { clearDiagnosisDraft } from "../diagnosis/draft";
 
 // Fluxo da D-05 e do docs/CONTRATO-LOGIN.md: e-mail → código → aceite (só conta nova) → dentro.
 type Pending = { email: string; remember: boolean };
@@ -126,8 +127,10 @@ export function Login() {
 
   async function logout() {
     setBusy(true);
-    await client.logout();
+    const result = await client.logout();
     setBusy(false);
+    if (!result.ok) return fail(result);
+    clearDiagnosisDraft();
     show({ phase: "email" }, text.signedOut);
   }
 
