@@ -5,7 +5,10 @@ import type { ApiError } from "../common/api-error";
 import { civilDateToDb, todayInSaoPaulo } from "../common/civil-date";
 import { FieldCipher } from "../common/crypto/field-cipher";
 import { PrismaService } from "../database/prisma.service";
+import type { Prisma } from "../generated/prisma/client";
 import { SpacesService } from "../spaces/spaces.service";
+import { TagsService } from "../tags/tags.service";
+import { entriesCsv, type ExportRow } from "./entries-export";
 import { EntryErrors } from "./entries.errors";
 import type { EntryKind, EntryView } from "./entries.schemas";
 
@@ -22,6 +25,7 @@ export interface NewEntry {
   notes?: string;
   paid?: boolean;
   dueOn?: string;
+  tagIds?: string[];
 }
 
 export interface EntryChanges {
@@ -34,6 +38,7 @@ export interface EntryChanges {
   notes?: string | null;
   paid?: boolean;
   dueOn?: string | null;
+  tagIds?: string[];
 }
 
 export interface NewTransfer {
@@ -43,6 +48,15 @@ export interface NewTransfer {
   date: string;
   description?: string;
   notes?: string;
+}
+
+/** Estorno ou crédito na fatura do cartão (M2-11, RF-CAR-06), em centavos e positivo. */
+export interface NewInvoiceCredit {
+  cardId: string;
+  invoiceId: string;
+  amount: number;
+  date: string;
+  description: string;
 }
 
 export interface TransferChanges {
@@ -79,14 +93,21 @@ export interface ListFilter {
   from?: string;
   to?: string;
   accountId?: string;
+  tagId?: string;
   trash: boolean;
   limit: number;
   cursor?: string;
 }
 
+export type ExportFilter = Pick<ListFilter, "from" | "to" | "accountId">;
+
+/** Mais que isso num arquivo só pesa no servidor e na planilha: a pessoa escolhe um período menor. */
+export const MAX_EXPORT_ROWS = 50_000;
+
 const include = {
-  movements: { select: { accountId: true, amount: true }, orderBy: { id: "asc" } },
+  movements: { select: { accountId: true, amount: true, cashDate: true }, orderBy: { id: "asc" } },
   categories: { select: { categoryId: true }, orderBy: { id: "asc" }, take: 1 },
+  tags: { select: { tagId: true }, orderBy: { tagId: "asc" } },
 } as const;
 
 type EntryRow = {
@@ -100,8 +121,9 @@ type EntryRow = {
   dueOn: Date | null;
   deletedAt: Date | null;
   version: number;
-  movements: { accountId: string; amount: bigint }[];
+  movements: { accountId: string; amount: bigint; cashDate: Date }[];
   categories: { categoryId: string }[];
+  tags: { tagId: string }[];
 };
 
 /** Campos da transferência que entram no histórico de mudanças. */
@@ -138,6 +160,7 @@ export class EntriesService {
     private readonly spaces: SpacesService,
     private readonly cipher: FieldCipher,
     private readonly usage: UsageEventsService,
+    private readonly tags: TagsService,
   ) {}
 
   spaceOf(userId: string): Promise<string> {
@@ -146,14 +169,19 @@ export class EntriesService {
 
   /**
    * Cria dentro de uma transação já aberta. Sem `invoiceId`, recusa cartão: compra no cartão precisa da
-   * fatura certa, que é a área do cartão (M2-09) que escolhe.
+   * fatura certa, que é a área do cartão (M2-09) que escolhe. Ela também passa a data de caixa (o
+   * vencimento da fatura) e, na compra parcelada, a compra e o número da parcela.
    */
   async createInTx(
     tx: Tx,
     spaceId: string,
     userId: string,
     input: NewEntry,
-    options: { invoiceId?: string } = {},
+    options: {
+      invoiceId?: string;
+      cashDate?: string;
+      installment?: { purchaseId: string; number: number };
+    } = {},
   ): Promise<EntryView> {
     await this.checkAccount(
       tx,
@@ -162,6 +190,8 @@ export class EntriesService {
       options.invoiceId !== undefined ? "allowed" : EntryErrors.cardNeedsInvoice,
     );
     if (input.categoryId) await this.checkCategory(tx, spaceId, input.categoryId, input.kind);
+    const tagIds = input.tagIds ?? [];
+    await this.tags.checkIds(tx, spaceId, tagIds);
 
     const paid = input.paid ?? true;
     const signed = signedAmount(input.kind, input.amount);
@@ -174,23 +204,30 @@ export class EntriesService {
         notesCiphertext: input.notes ? this.encryptNotes(spaceId, input.notes) : null,
         paid,
         dueOn: input.dueOn ? civilDateToDb(input.dueOn) : null,
+        installmentPurchaseId: options.installment?.purchaseId ?? null,
+        installmentNumber: options.installment?.number ?? null,
         createdByUserId: userId,
         movements: {
           create: {
             accountId: input.accountId,
             amount: signed,
-            cashDate: civilDateToDb(cashDate(input.date, paid, input.dueOn ?? null)),
+            cashDate: civilDateToDb(
+              options.cashDate ?? cashDate(input.date, paid, input.dueOn ?? null),
+            ),
             invoiceId: options.invoiceId ?? null,
           },
         },
         categories: input.categoryId
           ? { create: { categoryId: input.categoryId, amount: BigInt(input.amount) } }
           : undefined,
+        tags: tagIds.length > 0 ? { create: tagIds.map((tagId) => ({ tagId })) } : undefined,
       },
       include,
     });
     const view = this.toView(spaceId, row);
-    await this.audit(tx, spaceId, userId, row.id, "create", diff(null, snapshot(view)));
+    const created = diff(null, snapshot(view));
+    if (view.tagIds.length > 0) created.tagIds = [null, view.tagIds];
+    await this.audit(tx, spaceId, userId, row.id, "create", created);
     return view;
   }
 
@@ -320,6 +357,7 @@ export class EntriesService {
             }
           : {}),
         ...(filter.accountId ? { movements: { some: { accountId: filter.accountId } } } : {}),
+        ...(filter.tagId ? { tags: { some: { tagId: filter.tagId } } } : {}),
         ...(after
           ? {
               OR: [
@@ -342,12 +380,134 @@ export class EntriesService {
     };
   }
 
-  async update(userId: string, id: string, changes: EntryChanges): Promise<EntryView> {
+  /**
+   * CSV com os lançamentos do espaço (RF-LAN-12), do mais antigo para o mais novo, sem os da lixeira.
+   * Com `accountId`, só os que mexem nessa conta; conta de outro espaço não acha nada.
+   */
+  async exportCsv(userId: string, filter: ExportFilter): Promise<string> {
     const spaceId = await this.spaceOf(userId);
+    const [rows, accounts, categories] = await Promise.all([
+      this.prisma.entry.findMany({
+        where: {
+          spaceId,
+          deletedAt: null,
+          ...(filter.from || filter.to
+            ? {
+                date: {
+                  ...(filter.from ? { gte: civilDateToDb(filter.from) } : {}),
+                  ...(filter.to ? { lte: civilDateToDb(filter.to) } : {}),
+                },
+              }
+            : {}),
+          ...(filter.accountId ? { movements: { some: { accountId: filter.accountId } } } : {}),
+        },
+        orderBy: [{ date: "asc" }, { id: "asc" }],
+        take: MAX_EXPORT_ROWS + 1,
+        include,
+      }),
+      this.prisma.account.findMany({ where: { spaceId }, select: { id: true, name: true } }),
+      this.prisma.category.findMany({ where: { spaceId }, select: { id: true, name: true } }),
+    ]);
+    if (rows.length > MAX_EXPORT_ROWS) throw EntryErrors.exportTooLarge();
+    const accountName = new Map(accounts.map((a) => [a.id, a.name]));
+    const categoryName = new Map(categories.map((c) => [c.id, c.name]));
+    const exportRows: ExportRow[] = rows.map((row) => {
+      const view = this.toView(spaceId, row);
+      const signed =
+        row.kind === "transfer"
+          ? view.amount
+          : view.movements.reduce((total, m) => total + m.amount, 0);
+      return {
+        date: view.date,
+        kind: view.kind,
+        amount: signed,
+        account: accountName.get(view.accountId) ?? "",
+        toAccount: view.toAccountId ? (accountName.get(view.toAccountId) ?? "") : null,
+        category: view.categoryId ? (categoryName.get(view.categoryId) ?? null) : null,
+        description: view.description,
+        paid: view.paid,
+        dueOn: view.dueOn,
+      };
+    });
+    return entriesCsv(exportRows);
+  }
+
+  /** Contas do mês por vencimento. Compras e parcelas no cartão aparecem na fatura. */
+  async listCalendar(
+    userId: string,
+    query: { month: string; limit: number; cursor?: string | undefined },
+  ) {
+    const spaceId = await this.spaceOf(userId);
+    const start = civilDateToDb(`${query.month}-01`);
+    const end = new Date(start);
+    end.setUTCMonth(end.getUTCMonth() + 1);
+    const cursor = query.cursor ? decodeCursor(query.cursor) : null;
+    const after = cursor ? civilDateToDb(cursor.date) : null;
+    if (
+      after &&
+      (!Number.isFinite(after.getTime()) ||
+        after < start ||
+        after >= end ||
+        dateOf(after) !== cursor?.date)
+    ) {
+      throw EntryErrors.invalidCursor();
+    }
+
+    const rows = await this.prisma.entry.findMany({
+      where: {
+        ...calendarFilter(spaceId),
+        dueOn: { gte: start, lt: end },
+        ...(cursor && after
+          ? { OR: [{ dueOn: { gt: after } }, { dueOn: after, id: { gt: cursor.id } }] }
+          : {}),
+      },
+      orderBy: [{ dueOn: "asc" }, { id: "asc" }],
+      take: query.limit + 1,
+      include,
+    });
+    const today = todayInSaoPaulo();
+    const items = rows.slice(0, query.limit).map((row) => {
+      const entry = this.toView(spaceId, row);
+      const dueOn = dateOf(row.dueOn!);
+      return {
+        id: entry.id,
+        kind: entry.kind,
+        description: entry.description,
+        amount: entry.amount,
+        dueOn,
+        status: entry.paid ? "paid" : dueOn < today ? "overdue" : "pending",
+        paidOn: entry.paid ? dateOf(row.movements[0]!.cashDate) : null,
+        version: entry.version,
+      };
+    });
+    const last = items.at(-1);
+    return {
+      items,
+      nextCursor: rows.length > query.limit && last ? encodeCursor(last.dueOn, last.id) : null,
+    };
+  }
+
+  async update(
+    userId: string,
+    id: string,
+    changes: EntryChanges,
+    settledOn?: string,
+  ): Promise<EntryView> {
+    const spaceId = await this.spaceOf(userId);
+    if (settledOn && settledOn > todayInSaoPaulo()) throw EntryErrors.dateInFuture();
     return this.prisma.$transaction(async (tx) => {
-      const current = await this.findLive(tx, spaceId, id, ["income", "expense"]);
+      const current = settledOn
+        ? await tx.entry.findFirst({ where: { ...calendarFilter(spaceId), id }, include })
+        : await this.findLive(tx, spaceId, id, ["income", "expense"]);
+      if (!current) throw EntryErrors.notFound();
+      if (settledOn && current.paid) throw EntryErrors.versionConflict();
       const before = this.toView(spaceId, current);
       const kind = current.kind as "income" | "expense";
+      // Compra no cartão: a data de caixa é o vencimento da fatura, que a edição daqui recalcularia errado.
+      const onInvoice = await tx.movement.count({
+        where: { entryId: id, invoiceId: { not: null } },
+      });
+      if (onInvoice > 0) throw EntryErrors.cardPurchaseNotEditable();
 
       if (changes.accountId !== undefined && changes.accountId !== before.accountId) {
         await this.checkAccount(tx, spaceId, changes.accountId, EntryErrors.cardNeedsInvoice);
@@ -355,6 +515,7 @@ export class EntriesService {
       if (changes.categoryId && changes.categoryId !== before.categoryId) {
         await this.checkCategory(tx, spaceId, changes.categoryId, kind);
       }
+      if (changes.tagIds !== undefined) await this.tags.checkIds(tx, spaceId, changes.tagIds);
 
       // Só grava se ninguém mudou o lançamento desde que a pessoa abriu a tela (RNF-DAD-09).
       const notes =
@@ -364,7 +525,13 @@ export class EntriesService {
             ? null
             : this.encryptNotes(spaceId, changes.notes);
       const { count } = await tx.entry.updateMany({
-        where: { id, spaceId, version: changes.version, deletedAt: null },
+        where: {
+          id,
+          spaceId,
+          version: changes.version,
+          deletedAt: null,
+          ...(settledOn ? { paid: false } : {}),
+        },
         data: {
           date: changes.date === undefined ? undefined : civilDateToDb(changes.date),
           description: changes.description,
@@ -385,12 +552,15 @@ export class EntriesService {
       const date = changes.date ?? before.date;
       const paid = changes.paid ?? before.paid;
       const dueOn = changes.dueOn === undefined ? before.dueOn : changes.dueOn;
+      const previousCashDate = dateOf(current.movements[0]!.cashDate);
+      const paidDate =
+        settledOn ?? (before.paid && previousCashDate !== before.date ? previousCashDate : date);
       await tx.movement.updateMany({
         where: { entryId: id },
         data: {
           accountId: changes.accountId,
           amount: signedAmount(kind, amount),
-          cashDate: civilDateToDb(cashDate(date, paid, dueOn)),
+          cashDate: civilDateToDb(cashDate(paidDate, paid, dueOn)),
         },
       });
       const categoryId = changes.categoryId === undefined ? before.categoryId : changes.categoryId;
@@ -400,11 +570,20 @@ export class EntriesService {
           data: { entryId: id, categoryId, amount: BigInt(amount) },
         });
       }
+      if (changes.tagIds !== undefined) {
+        await tx.entryTag.deleteMany({ where: { entryId: id } });
+        await tx.entryTag.createMany({
+          data: changes.tagIds.map((tagId) => ({ entryId: id, tagId })),
+        });
+      }
 
       const row = await tx.entry.findFirstOrThrow({ where: { id, spaceId }, include });
       const after = this.toView(spaceId, row);
       const changed = diff(snapshot(before), snapshot(after));
       if (changes.notes !== undefined && changes.notes !== before.notes) changed.notes = "changed";
+      if (before.tagIds.join() !== after.tagIds.join())
+        changed.tagIds = [before.tagIds, after.tagIds];
+      if (settledOn) changed.paidOn = [null, settledOn];
       await this.audit(tx, spaceId, userId, id, "update", changed);
       return after;
     });
@@ -415,6 +594,7 @@ export class EntriesService {
     const spaceId = await this.spaceOf(userId);
     await this.prisma.$transaction(async (tx) => {
       await this.findLive(tx, spaceId, id, TRASHABLE);
+      await this.checkInvoiceMutation(tx, id);
       await tx.entry.update({
         where: { id },
         data: { deletedAt: new Date(), version: { increment: 1 } },
@@ -430,6 +610,7 @@ export class EntriesService {
       select: { id: true },
     });
     if (!current) throw EntryErrors.notFound();
+    await this.checkInvoiceMutation(tx, id);
     await tx.entry.update({ where: { id }, data: { deletedAt: null, version: { increment: 1 } } });
     await this.audit(tx, spaceId, userId, id, "restore", {});
     const row = await tx.entry.findFirstOrThrow({ where: { id, spaceId }, include });
@@ -446,9 +627,15 @@ export class EntriesService {
     spaceId: string,
     userId: string,
     input: NewTransfer,
+    invoiceId?: string,
   ): Promise<EntryView> {
-    await this.checkTransferAccounts(tx, spaceId, input.fromAccountId, input.toAccountId);
+    if (invoiceId) {
+      await this.checkAccount(tx, spaceId, input.fromAccountId, EntryErrors.transferNeedsCardArea);
+    } else {
+      await this.checkTransferAccounts(tx, spaceId, input.fromAccountId, input.toAccountId);
+    }
     const day = civilDateToDb(input.date);
+    const movements = transferMovements(input.fromAccountId, input.toAccountId, input.amount, day);
     const row = await tx.entry.create({
       data: {
         spaceId,
@@ -459,7 +646,10 @@ export class EntriesService {
         paid: true,
         createdByUserId: userId,
         movements: {
-          create: transferMovements(input.fromAccountId, input.toAccountId, input.amount, day),
+          create: movements.map((movement) => ({
+            ...movement,
+            ...(invoiceId && movement.accountId === input.toAccountId ? { invoiceId } : {}),
+          })),
         },
       },
       include,
@@ -473,6 +663,7 @@ export class EntriesService {
     const spaceId = await this.spaceOf(userId);
     return this.prisma.$transaction(async (tx) => {
       const before = this.toView(spaceId, await this.findLive(tx, spaceId, id, ["transfer"]));
+      await this.checkInvoiceMutation(tx, id);
       const from = changes.fromAccountId ?? before.accountId;
       const to = changes.toAccountId ?? before.toAccountId!;
       if (from !== before.accountId || to !== before.toAccountId) {
@@ -570,6 +761,48 @@ export class EntriesService {
     return view;
   }
 
+  /**
+   * Estorno ou crédito na fatura do cartão (M2-11, RF-CAR-06): um lançamento `adjustment` com um movimento
+   * positivo no cartão, ligado à fatura, que abate o que está em aberto. É a exceção à regra do M2-06 de que
+   * o ajuste não vale para cartão. Quem chama (a área do cartão) trava o cartão e confere o valor e a data.
+   */
+  async createInvoiceCreditInTx(
+    tx: Tx,
+    spaceId: string,
+    userId: string,
+    input: NewInvoiceCredit,
+  ): Promise<EntryView> {
+    await this.checkAccount(tx, spaceId, input.cardId, "allowed");
+    const day = civilDateToDb(input.date);
+    const row = await tx.entry.create({
+      data: {
+        spaceId,
+        kind: "adjustment",
+        date: day,
+        description: input.description,
+        paid: true,
+        createdByUserId: userId,
+        movements: {
+          create: {
+            accountId: input.cardId,
+            amount: BigInt(input.amount),
+            cashDate: day,
+            invoiceId: input.invoiceId,
+          },
+        },
+      },
+      include,
+    });
+    const view = this.toView(spaceId, row);
+    await this.audit(tx, spaceId, userId, row.id, "create", {
+      accountId: [null, input.cardId],
+      date: [null, input.date],
+      amount: [null, input.amount],
+      description: [null, input.description],
+    });
+    return view;
+  }
+
   /** Lançamento fora da lixeira, de um dos tipos que a rota aceita. */
   private async findLive(
     tx: Tx,
@@ -581,6 +814,19 @@ export class EntriesService {
     if (!row) throw EntryErrors.notFound();
     if (!kinds.includes(row.kind)) throw EntryErrors.notEditable();
     return row;
+  }
+
+  private async checkInvoiceMutation(tx: Tx, entryId: string) {
+    const movement = await tx.movement.findFirst({
+      where: { entryId, invoiceId: { not: null } },
+      select: { invoiceId: true, accountId: true, amount: true },
+    });
+    if (!movement) return;
+    await tx.$queryRaw`SELECT id FROM accounts WHERE id = ${movement.accountId}::uuid FOR UPDATE`;
+    const settlements = await tx.movement.count({
+      where: { invoiceId: movement.invoiceId, amount: { gt: 0n }, entry: { deletedAt: null } },
+    });
+    if (movement.amount > 0n || settlements > 0) throw EntryErrors.invoiceMutation();
   }
 
   private async checkTransferAccounts(tx: Tx, spaceId: string, from: string, to: string) {
@@ -660,6 +906,7 @@ export class EntriesService {
       recurrenceId: row.recurrenceId,
       movements: row.movements.map((m) => ({ accountId: m.accountId, amount: toCents(m.amount) })),
       categoryId: row.categories[0]?.categoryId ?? null,
+      tagIds: row.tags.map((t) => t.tagId),
       description: row.description,
       notes: row.notesCiphertext
         ? this.cipher.decrypt(row.notesCiphertext, notesContext(spaceId))
@@ -673,6 +920,16 @@ export class EntriesService {
 }
 
 const notesContext = (spaceId: string) => `entries.notes:${spaceId}`;
+
+function calendarFilter(spaceId: string): Prisma.EntryWhereInput {
+  return {
+    spaceId,
+    kind: { in: ["income", "expense"] },
+    deletedAt: null,
+    dueOn: { not: null },
+    movements: { some: { invoiceId: null, account: { spaceId, kind: { not: "credit_card" } } } },
+  };
+}
 
 function signedAmount(kind: "income" | "expense", amount: number): bigint {
   return kind === "expense" ? -BigInt(amount) : BigInt(amount);

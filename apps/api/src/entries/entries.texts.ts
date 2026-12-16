@@ -4,6 +4,8 @@ export const ENTRY_TEXTS = {
   accountNotFound: "Não encontramos essa conta.",
   accountArchived: "Essa conta está arquivada. Desarquive para lançar nela.",
   cardNeedsInvoice: "Compra no cartão entra pela área do cartão, para cair na fatura certa.",
+  cardPurchaseNotEditable:
+    "Compra no cartão ainda não se muda por aqui. Apague e lance de novo pela área do cartão.",
   categoryNotFound: "Não encontramos essa categoria.",
   categoryKindMismatch:
     "Escolha uma categoria do mesmo tipo: gasto com categoria de gasto, entrada com de entrada.",
@@ -17,4 +19,32 @@ export const ENTRY_TEXTS = {
     "O saldo do cartão vem da fatura. Para corrigir, ajuste a compra ou o pagamento.",
   nothingToAdjust: "O saldo já está igual ao que você informou. Não há o que ajustar.",
   dateInFuture: "Escolha uma data de hoje ou de antes.",
+  exportTooLarge: "São lançamentos demais para um arquivo só. Escolha um período menor.",
+} as const;
+
+/** Cabeçalho e textos do CSV exportado (M3-20). */
+export const ENTRY_EXPORT_TEXTS = {
+  columns: [
+    "Data",
+    "Tipo",
+    "Valor",
+    "Conta",
+    "Conta de destino",
+    "Categoria",
+    "Descrição",
+    "Situação",
+    "Vencimento",
+  ],
+  kinds: {
+    opening: "Saldo inicial",
+    income: "Entrada",
+    expense: "Gasto",
+    transfer: "Transferência",
+    adjustment: "Ajuste",
+  },
+  paid: "Pago",
+  unpaid: "A pagar",
+  received: "Recebido",
+  toReceive: "A receber",
+  fileName: "rumo-lancamentos",
 } as const;

@@ -1,4 +1,6 @@
-/** Quem manda e-mail. O serviço de verdade entra com a D-14; até lá, só os de desenvolvimento e teste. */
+import { MAIL_TEXTS as T } from "./mail.texts";
+
+/** Quem manda e-mail. Em produção, o Resend (D-14); em desenvolvimento e testes, o terminal e a memória. */
 export abstract class Mailer {
   abstract sendLoginCode(to: string, code: string): Promise<void>;
   /** Aviso de entrada em aparelho novo (RNF-SEG-18). */
@@ -7,6 +9,8 @@ export abstract class Mailer {
   abstract sendAccountNotice(to: string, message: string): Promise<void>;
   /** Código para trocar o e-mail. Diz para qual e-mail é a troca, para não ser confundido com o de entrada. */
   abstract sendEmailChangeCode(to: string, code: string, newEmail: string): Promise<void>;
+  /** Lembrete de conta a vencer (M3-14). Só quantas contas: sem valor nem descrição. */
+  abstract sendBillReminder(to: string, count: number): Promise<void>;
 }
 
 /**
@@ -33,6 +37,12 @@ export class ConsoleMailer extends Mailer {
       `\n[e-mail de desenvolvimento] para ${to}: código ${code} para trocar o e-mail da conta para ${newEmail}\n\n`,
     );
   }
+
+  async sendBillReminder(to: string, count: number): Promise<void> {
+    process.stdout.write(
+      `\n[e-mail de desenvolvimento] para ${to}: ${T.billReminder.text(count)}\n\n`,
+    );
+  }
 }
 
 /** Testes: guarda os e-mails na memória. */
@@ -41,6 +51,7 @@ export class MemoryMailer extends Mailer {
   readonly notices: { to: string; device: string }[] = [];
   readonly accountNotices: { to: string; message: string }[] = [];
   readonly changeCodes: { to: string; code: string; newEmail: string }[] = [];
+  readonly billReminders: { to: string; count: number }[] = [];
 
   async sendLoginCode(to: string, code: string): Promise<void> {
     this.sent.push({ to, code });
@@ -58,11 +69,83 @@ export class MemoryMailer extends Mailer {
     this.changeCodes.push({ to, code, newEmail });
   }
 
+  async sendBillReminder(to: string, count: number): Promise<void> {
+    this.billReminders.push({ to, count });
+  }
+
   lastChangeCodeFor(to: string): string | undefined {
     return this.changeCodes.findLast((m) => m.to === to)?.code;
   }
 
   lastCodeFor(to: string): string | undefined {
     return this.sent.findLast((m) => m.to === to)?.code;
+  }
+}
+
+/** Falha no envio. A mensagem leva só o status e o tipo do erro do serviço: nunca a chave, o código ou o e-mail. */
+export class MailDeliveryError extends Error {
+  constructor(
+    readonly status: number | null,
+    readonly reason: string,
+  ) {
+    super(`O envio de e-mail falhou (${status ?? "sem resposta"}: ${reason}).`);
+    this.name = "MailDeliveryError";
+  }
+}
+
+type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
+
+/**
+ * Produção (D-14): envia pela API HTTP do Resend (`POST https://api.resend.com/emails`), sem pacote novo.
+ * Só texto puro, sem link. Uma falha vira `MailDeliveryError`, que quem chama trata como hoje.
+ */
+export class ResendMailer extends Mailer {
+  static readonly endpoint = "https://api.resend.com/emails";
+
+  constructor(
+    private readonly apiKey: string,
+    private readonly from: string,
+    private readonly fetchImpl: FetchLike = (url, init) => fetch(url, init),
+  ) {
+    super();
+  }
+
+  async sendLoginCode(to: string, code: string): Promise<void> {
+    await this.send(to, T.loginCode.subject, T.loginCode.text(code));
+  }
+
+  async sendNewDeviceNotice(to: string, device: string): Promise<void> {
+    await this.send(to, T.newDevice.subject, T.newDevice.text(device));
+  }
+
+  async sendAccountNotice(to: string, message: string): Promise<void> {
+    await this.send(to, T.accountNotice.subject, T.accountNotice.text(message));
+  }
+
+  async sendEmailChangeCode(to: string, code: string, newEmail: string): Promise<void> {
+    await this.send(to, T.emailChangeCode.subject, T.emailChangeCode.text(code, newEmail));
+  }
+
+  async sendBillReminder(to: string, count: number): Promise<void> {
+    await this.send(to, T.billReminder.subject, T.billReminder.text(count));
+  }
+
+  private async send(to: string, subject: string, text: string): Promise<void> {
+    let response: Response;
+    try {
+      response = await this.fetchImpl(ResendMailer.endpoint, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: this.from, to: [to], subject, text }),
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch (error) {
+      throw new MailDeliveryError(null, error instanceof Error ? error.name : "network_error");
+    }
+    if (response.ok) return;
+    // O Resend responde com `name` (ex.: "validation_error"). A `message` dele pode citar o e-mail: fica de fora.
+    const body = (await response.json().catch(() => null)) as { name?: unknown } | null;
+    const reason = typeof body?.name === "string" ? body.name : "unknown_error";
+    throw new MailDeliveryError(response.status, reason);
   }
 }

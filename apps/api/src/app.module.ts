@@ -5,21 +5,29 @@ import { LoggerModule } from "nestjs-pino";
 import { ZodValidationPipe } from "nestjs-zod";
 
 import { AccountsModule } from "./accounts/accounts.module";
+import { AlertsModule } from "./alerts/alerts.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
 import { AuthModule } from "./auth/auth.module";
 import { BudgetsModule } from "./budgets/budgets.module";
+import { CardsModule } from "./cards/cards.module";
+import { CashFlowModule } from "./cash-flow/cash-flow.module";
 import { CategoriesModule } from "./categories/categories.module";
 import { CsrfGuard } from "./common/csrf.guard";
 import { AllErrorsFilter } from "./common/error.filter";
 import { buildLoggerParams } from "./common/logging";
 import { readEnv } from "./config/env";
 import { DatabaseModule } from "./database/database.module";
+import { DebtsModule } from "./debts/debts.module";
 import { DiagnosisModule } from "./diagnosis/diagnosis.module";
 import { EntriesModule } from "./entries/entries.module";
+import { HomeModule } from "./home/home.module";
 import { HealthController } from "./health/health.controller";
+import { ImportsModule } from "./imports/imports.module";
 import { MailModule } from "./mail/mail.module";
 import { RecurrencesModule } from "./recurrences/recurrences.module";
+import { RemindersModule } from "./reminders/reminders.module";
 import { SchedulerModule } from "./scheduler/scheduler.module";
+import { TagsModule } from "./tags/tags.module";
 
 const env = readEnv();
 
@@ -40,6 +48,14 @@ const env = readEnv();
     RecurrencesModule,
     DiagnosisModule,
     BudgetsModule,
+    CardsModule,
+    CashFlowModule,
+    AlertsModule,
+    DebtsModule,
+    HomeModule,
+    RemindersModule,
+    ImportsModule,
+    TagsModule,
   ],
   controllers: [HealthController],
   providers: [
