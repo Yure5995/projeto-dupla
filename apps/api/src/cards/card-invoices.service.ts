@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 
-import { civilDateToDb, dbToCivilDate, todayInSaoPaulo } from "../common/civil-date";
+import { dbToCivilDate, todayInSaoPaulo } from "../common/civil-date";
 import type { Prisma } from "../generated/prisma/client";
 import { EntriesService } from "../entries/entries.service";
 import { PrismaService } from "../database/prisma.service";
@@ -68,32 +68,14 @@ export class CardInvoicesService {
       );
       entryId = entry.id;
     } else {
-      const date = civilDateToDb(input.date);
-      const entry = await tx.entry.create({
-        data: {
-          spaceId,
-          kind: "adjustment",
-          date,
-          description: input.description,
-          paid: true,
-          createdByUserId: userId,
-          movements: {
-            create: { accountId: cardId, cashDate: date, amount, invoiceId: invoice.id },
-          },
-        },
-        select: { id: true },
+      const entry = await this.entries.createInvoiceCreditInTx(tx, spaceId, userId, {
+        cardId,
+        invoiceId: invoice.id,
+        amount: input.amount,
+        date: input.date,
+        description: input.description,
       });
       entryId = entry.id;
-      await tx.auditLog.create({
-        data: {
-          spaceId,
-          actorUserId: userId,
-          entityType: "entry",
-          entityId: entryId,
-          action: "create",
-          changes: { kind: [null, "adjustment"], amount: [null, input.amount] },
-        },
-      });
     }
     const remaining = outstanding - amount;
     if (remaining === 0n) {

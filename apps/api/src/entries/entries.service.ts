@@ -46,6 +46,15 @@ export interface NewTransfer {
   notes?: string;
 }
 
+/** Estorno ou crédito na fatura do cartão (M2-11, RF-CAR-06), em centavos e positivo. */
+export interface NewInvoiceCredit {
+  cardId: string;
+  invoiceId: string;
+  amount: number;
+  date: string;
+  description: string;
+}
+
 export interface TransferChanges {
   version: number;
   fromAccountId?: string;
@@ -668,6 +677,48 @@ export class EntriesService {
       date: [null, date],
       amount: [null, toCents(difference)],
       balance: [toCents(current), toCents(target)],
+    });
+    return view;
+  }
+
+  /**
+   * Estorno ou crédito na fatura do cartão (M2-11, RF-CAR-06): um lançamento `adjustment` com um movimento
+   * positivo no cartão, ligado à fatura, que abate o que está em aberto. É a exceção à regra do M2-06 de que
+   * o ajuste não vale para cartão. Quem chama (a área do cartão) trava o cartão e confere o valor e a data.
+   */
+  async createInvoiceCreditInTx(
+    tx: Tx,
+    spaceId: string,
+    userId: string,
+    input: NewInvoiceCredit,
+  ): Promise<EntryView> {
+    await this.checkAccount(tx, spaceId, input.cardId, "allowed");
+    const day = civilDateToDb(input.date);
+    const row = await tx.entry.create({
+      data: {
+        spaceId,
+        kind: "adjustment",
+        date: day,
+        description: input.description,
+        paid: true,
+        createdByUserId: userId,
+        movements: {
+          create: {
+            accountId: input.cardId,
+            amount: BigInt(input.amount),
+            cashDate: day,
+            invoiceId: input.invoiceId,
+          },
+        },
+      },
+      include,
+    });
+    const view = this.toView(spaceId, row);
+    await this.audit(tx, spaceId, userId, row.id, "create", {
+      accountId: [null, input.cardId],
+      date: [null, input.date],
+      amount: [null, input.amount],
+      description: [null, input.description],
     });
     return view;
   }
