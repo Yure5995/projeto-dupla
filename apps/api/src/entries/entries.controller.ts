@@ -11,6 +11,7 @@ import {
   Query,
   Res,
 } from "@nestjs/common";
+import { Throttle } from "@nestjs/throttler";
 import { ApiHeader, ApiProduces, ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
 
@@ -58,6 +59,8 @@ export class EntriesController {
   /** CSV para abrir na planilha (RF-LAN-12). Vem antes de `:id` para "export" não ser lido como id. */
   @Get("export")
   @ApiProduces("text/csv")
+  // Exportar lê o mês inteiro: limite mais apertado que o das outras rotas (RNF-SEG-42).
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   async export(
     @CurrentAuth() auth: AuthContext,
     @Query() query: ExportEntriesDto,
