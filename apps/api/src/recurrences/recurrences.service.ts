@@ -36,6 +36,11 @@ export interface NewRecurrence {
   startDate: string;
   endDate?: string;
   count?: number;
+  /**
+   * Dia de referência do mês, quando a primeira data já caiu no último dia de um mês curto
+   * (ex.: "todo dia 31" começando em 30/04). Sem valor, sai da primeira data.
+   */
+  dayOfMonth?: number;
 }
 
 export interface RecurrenceChanges {
@@ -122,6 +127,7 @@ export class RecurrencesService implements OnModuleInit {
       startDate: input.startDate,
       ...(input.endDate ? { endDate: input.endDate } : {}),
       ...(input.count ? { count: input.count } : {}),
+      ...(input.dayOfMonth ? { dayOfMonth: input.dayOfMonth } : {}),
     });
     await this.entries.checkTemplate(tx, spaceId, input);
     const row = await tx.recurrence.create({

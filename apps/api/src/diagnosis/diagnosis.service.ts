@@ -13,17 +13,16 @@ export interface DiagnosisResult {
 }
 
 /**
- * Primeira data a partir de hoje que cai no dia `day`. Mês que não tem o dia (31 em abril) passa para o
- * seguinte. Começar hoje ou depois evita lançar "a pagar" a renda ou a conta deste mês que já passou:
- * ela já está no saldo que a pessoa informou.
+ * Primeira data a partir de hoje que cai no dia `day`. Mês que não tem o dia usa o último dia do mês
+ * (31 em abril vira 30/04; 30 em fevereiro vira 28 ou 29), a mesma regra da recorrência (M1-04): o mês
+ * não fica sem a conta. Começar hoje ou depois evita lançar "a pagar" a renda ou a conta deste mês que
+ * já passou: ela já está no saldo que a pessoa informou.
  */
 export function nextDayOfMonth(today: string, day: number): string {
-  for (let months = 0; months < 3; months++) {
-    const month = addMonthsCivil(`${today.slice(0, 8)}01`, months);
-    const candidate = `${month.slice(0, 8)}${String(day).padStart(2, "0")}`;
-    if (addMonthsCivil(candidate, 0) === candidate && candidate >= today) return candidate;
-  }
-  throw new Error(`Dia ${day} sem data nos próximos meses.`);
+  // `addMonthsCivil` já limita o dia ao último do mês, contando a partir do dia pedido.
+  const sameDay = `${today.slice(0, 8)}${String(day).padStart(2, "0")}`;
+  const thisMonth = addMonthsCivil(sameDay, 0);
+  return thisMonth >= today ? thisMonth : addMonthsCivil(sameDay, 1);
 }
 
 /** Diagnóstico, parte 2 (M2-14): converte as respostas em dados do controle (RF-DIA-09). */
@@ -63,6 +62,8 @@ export class DiagnosisService {
             ...(item.description ? { description: item.description } : {}),
             frequency: "monthly",
             startDate: nextDayOfMonth(today, item.dayOfMonth),
+            // Guarda o dia pedido: começar em 30/04 não pode virar "todo dia 30" para quem paga no dia 31.
+            dayOfMonth: item.dayOfMonth,
           },
           today,
         ),

@@ -45,14 +45,22 @@ const consignado = {
 };
 
 describe("primeira data no dia informado", () => {
-  it("começa hoje ou depois e pula o mês que não tem o dia", () => {
+  it("começa hoje ou depois e usa o último dia do mês que não tem o dia", () => {
     expect(nextDayOfMonth("2026-12-15", 20)).toBe("2026-12-20");
     expect(nextDayOfMonth("2026-12-15", 15)).toBe("2026-12-15");
     // O salário do dia 5 deste mês já caiu: começa no mês que vem.
     expect(nextDayOfMonth("2026-12-15", 5)).toBe("2027-01-05");
-    expect(nextDayOfMonth("2027-01-31", 30)).toBe("2027-03-30");
-    expect(nextDayOfMonth("2027-04-10", 31)).toBe("2027-05-31");
+    // Aluguel do dia 31 em abril: vence em 30/04, sem pular o mês.
+    expect(nextDayOfMonth("2027-04-10", 31)).toBe("2027-04-30");
+    // Fevereiro: 28 no ano comum, 29 no bissexto.
+    expect(nextDayOfMonth("2027-02-01", 30)).toBe("2027-02-28");
+    expect(nextDayOfMonth("2028-02-01", 30)).toBe("2028-02-29");
     expect(nextDayOfMonth("2028-02-01", 29)).toBe("2028-02-29");
+    // O dia (já ajustado) passou neste mês: vai para o mês seguinte, de novo no dia pedido.
+    expect(nextDayOfMonth("2027-01-31", 30)).toBe("2027-02-28");
+    expect(nextDayOfMonth("2027-04-30", 15)).toBe("2027-05-15");
+    expect(nextDayOfMonth("2027-02-28", 27)).toBe("2027-03-27");
+    expect(nextDayOfMonth("2027-03-31", 31)).toBe("2027-03-31");
   });
 });
 
@@ -99,6 +107,11 @@ describe("concluir o diagnóstico (RF-DIA-09)", () => {
     });
     expect(res.body.recurrences[1]).toMatchObject({ kind: "expense", description: "Aluguel" });
     expect(res.body.recurrences[2].startDate).toBe(nextDayOfMonth(today, 31));
+    // "Todo dia 31" continua 31 nos meses longos, mesmo quando a primeira data caiu num 30 ou 28.
+    const day31 = await t.prisma.recurrence.findUniqueOrThrow({
+      where: { id: res.body.recurrences[2].id },
+    });
+    expect(day31.dayOfMonth).toBe(31);
     // Os lançamentos já ficam gerados, como em qualquer conta recorrente, e nenhum antes de hoje.
     const generated = await t.prisma.entry.findMany({
       where: { spaceId, recurrenceId: { not: null } },
