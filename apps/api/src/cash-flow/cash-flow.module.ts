@@ -9,5 +9,6 @@ import { CashFlowService } from "./cash-flow.service";
   imports: [SpacesModule],
   controllers: [CashFlowController],
   providers: [CashFlowService],
+  exports: [CashFlowService],
 })
 export class CashFlowModule {}
