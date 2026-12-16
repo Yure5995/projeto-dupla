@@ -446,13 +446,8 @@ durante o M4, nomear o encarregado de dados (RNF-SEG-08), e a verificação da e
 - [x] **D-15** (2026-12-15) Nomes no código em inglês; comentários, commits, PRs e textos das telas em português.
 - [x] **D-16** (2026-12-15) Metas de cada métrica para o novo foco: tabela da seção 8.
 - [ ] **D-17** (antes do M4) CPF: proposta é não coletar no MVP, e só pedir no encaminhamento se o parceiro exigir.
-<<<<<<< ours
 - [ ] **D-18** (antes do M5) Provedor de IA e de transcrição (sem treino com os dados, retenção mínima, custo) e a lista do que pode e do que não pode ir para a IA (RNF-SEG-26, 27). Tarefa M5-01.
 - [ ] **D-19** (antes do M6) Preço do Premium que o botão mostra e o que ele promete, só para medir o interesse, sem cobrança (RF-PRE-01, seção 8). Tarefa M6-01.
-||||||| base
-=======
-- [ ] **D-18** (antes do M5) Provedor de IA e de transcrição (sem treino com os dados, retenção mínima, custo) e a lista do que pode e do que não pode ir para a IA (RNF-SEG-26, 27). Tarefa M5-01.
->>>>>>> theirs
 
 ---
 

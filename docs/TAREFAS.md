@@ -150,7 +150,6 @@ Divisão do REQUISITOS.md: A no comparador, B na meta e nos parceiros, cada um d
 
 O [planejamento de Oman para M4 a M7](PLANEJAMENTO-OMAN-M4-M7.md) detalha entregas, dependências e critérios de aceite.
 
-<<<<<<< ours
 ## M5 Assistente
 
 | ID | Tarefa | Requisitos | Depende de | Dono |
@@ -190,30 +189,6 @@ Divisão do REQUISITOS.md: A na IA no app, B no WhatsApp, cada um de ponta a pon
 
 Divisão do REQUISITOS.md ("um item para cada"), com os donos que o Oman propôs no [planejamento do M4 ao M7](PLANEJAMENTO-OMAN-M4-M7.md), com um ajuste combinado entre os dois: B na tela das lições, nas preferências, nas telas do Índice e no Premium; A na lição concluída na API (M6-04), no envio do lembrete de aporte e no cálculo do Índice. A tela das lições (M6-03) só lê e marca pela rota do M6-04. O lembrete de aporte (M6-06) só lê as preferências (M6-05) e chama o envio do M3-14, sem mexer na tabela deles. A tela do Índice (M6-10) só lê a rota do M6-09. Antes de começar: a **D-19** (M6-01) dá o preço do Premium; a **D-14** (serviço de e-mail) precisa estar fechada para os lembretes, como no M3-14; e a **D-04** decide se o M6-07 entra. Os números das lições vêm do motor e não de conta à mão, para a lição e o comparador nunca discordarem. O Índice não é nota de crédito nem vai para parceiro: aparece só para a própria pessoa. Eventos de uso da seção 8: clique no Premium (M6-11) e lição concluída (M6-04). As migrações do M6-04 e do M6-05 vão em PRs separados (uma por PR).
 
-||||||| base
-=======
-## M5 Assistente
-
-| ID | Tarefa | Requisitos | Depende de | Dono |
-|---|---|---|---|---|
-| M5-01 | Fechar a **D-18**: provedor de IA e de transcrição (sem uso dos dados para treino, retenção mínima, custo por conversa, onde os dados ficam) e a lista do que pode e do que não pode ir para a IA, numa linha do `docs/DECISOES.md` | RNF-SEG-26, 27 | — | Os dois |
-| M5-02 | Cliente da IA na API atrás de uma interface própria (trocar de provedor não mexe no resto): antes de enviar, tira nome, e-mail, telefone, CPF e número de conta; chave só no cofre da hospedagem, com teto de gasto; nos testes e no CI, um provedor falso (nunca chama a IA de verdade) | RNF-SEG-26, 27 | M5-01 | A |
-| M5-03 | Ferramentas de leitura da IA: funções que a IA pode chamar e que devolvem números já calculados pelo motor (retrato do mês, saldos, orçamento, fluxo de caixa, dívidas, plano escolhido), sempre do espaço da sessão; a IA nunca recebe o extrato cru nem faz conta | RF-IA-01, 03 | M5-02, M3-06, M4-04 | A |
-| M5-04 | Conversa na API: guardar conversas e mensagens e apagar a conversa; instruções fixas (diz que é uma IA, explica só com os números das ferramentas, recusa recomendar investimento específico e explica por quê, trata texto de extrato e de comprovante como dado e nunca como ordem); limite de mensagens por pessoa (a parte de IA da RNF-SEG-42); teste de outro usuário (uma migração: conversa e mensagem) | RF-IA-01, 03, 04, RNF-SEG-28 | M5-03 | A |
-| M5-05 | Roteiro de avaliação do assistente: perguntas fixas (contas, plano, pedido de investimento, número que a IA não tem, ordem escondida no texto de um comprovante) rodadas à mão contra o provedor real antes de liberar, com o resultado no PR; os casos de segurança também viram teste com o provedor falso | RF-IA-03, 04, RNF-SEG-28 | M5-04 | A |
-| M5-06 | Tela do assistente, na aba Assistente: conversa, aviso de que é uma IA, cada número mostra de onde veio, estado de "assistente fora do ar", apagar a conversa, tudo usável por teclado e leitor de tela | RF-IA-01, 03, 04, RNF-SEG-27 | M5-04 | A |
-| M5-07 | Gasto por mensagem na API: ferramenta "propor lançamento" (valor, data, conta e categoria, sem gravar), registrada na lista de ferramentas do assistente só acrescentando; a rota de confirmar recebe os campos que a pessoa conferiu e cria o lançamento pelo `EntriesService`, com `Idempotency-Key` (repetir não duplica); teste de outro usuário | RF-IA-02, RNF-SEG-28 | M5-04, M2-04 | B |
-| M5-08 | Cartão de confirmação do gasto na conversa: valor, conta e categoria editáveis, confirmar ou descartar; componente na pasta de B que a tela do assistente (M5-06) mostra | RF-IA-02, RNF-SEG-28 | M5-07, M5-06 | B |
-| M5-09 | 🟡 Webhook do WhatsApp: confere a assinatura `X-Hub-Signature-256` antes de qualquer coisa (sem assinatura válida, nada é processado), guarda a mensagem recebida sem repetir (pelo id da Meta) e processa pelo agendador (uma migração: mensagem recebida) | RF-IA-06, RNF-SEG-29 | D-04, verificação da empresa na Meta | B |
-| M5-10 | 🟡 Ligar o número de WhatsApp à conta: código mandado pelo WhatsApp e confirmado no app; desligar a qualquer hora; número que não está ligado só recebe o convite para o app (uma migração: número ligado) | RNF-SEG-30 | M5-09 | B |
-| M5-11 | 🟡 Conversa e gasto pelo WhatsApp, pela mesma API: o texto vai para a conversa (M5-04) e o gasto proposto (M5-07) é confirmado por botão na própria conversa | RF-IA-06 | M5-10, M5-07 | B |
-| M5-12 | 🟡 Diagnóstico pelo WhatsApp: as perguntas do diagnóstico (M2-13) uma por mensagem, retomando de onde parou, gravadas pelo `POST /v1/diagnosis` | RF-IA-06 | M5-11, M2-14 | B |
-| M5-13 | 🟡 Áudio vira texto: baixar o áudio da Meta, recusar acima do limite de tamanho e de duração, transcrever no serviço da D-18, apagar o áudio logo depois e seguir pelo caminho do texto (M5-11) | RF-IA-07, RNF-SEG-30 | M5-11, M5-01 | B |
-| M5-14 | Provedor de IA (e a Meta, se o WhatsApp entrar) como operadores no mapa de dados (M4-06), na lista do RIPD (M4-14) e na política de privacidade | RNF-SEG-27 | M5-01, M4-06 | Os dois |
-
-Divisão do REQUISITOS.md: A na IA no app, B no WhatsApp, cada um de ponta a ponta. Para B não ficar sem tarefa se o WhatsApp sair do MVP, o gasto por mensagem (M5-07 e M5-08) é de B: é o que o WhatsApp mais usa, e o app ganha a mesma coisa. B só acrescenta a ferramenta na lista do assistente (como as tarefas do agendador) e o cartão de confirmação fica na pasta de B, sem mexer na conversa de A. Antes de começar: a **D-18** (M5-01) decide o provedor de IA e de transcrição e o que pode ir para a IA; a **D-04** decide se o WhatsApp entra, e as tarefas 🟡 (M5-09 a M5-13) só começam com ela fechada e a verificação da empresa na Meta pronta. O lembrete pelo WhatsApp fica no M6 (RF-LEM-02, 03), que usa o canal do M5-10. Nenhuma métrica da seção 8 mede o assistente; o gasto confirmado por mensagem conta como lançamento à mão (a pessoa conferiu e confirmou), com a origem `assistant` no evento, para dar para separar depois. As migrações do M5-04, M5-09 e M5-10 vão em PRs separados (uma por PR).
-
->>>>>>> theirs
 ## Onde os dois podem se atropelar
 
 | Ponto | Como evitar |
@@ -224,13 +199,8 @@ Divisão do REQUISITOS.md: A na IA no app, B no WhatsApp, cada um de ponta a pon
 | `app.module.ts`, menu, layout, rotas | Só acrescentar no fim, nunca reorganizar; a estrutura da web tem um dono (B) |
 | Lançamentos × cartão | A é dono da tabela e do serviço de lançamentos; B só chama o serviço |
 | Diagnóstico × controle | B monta o fluxo (M2-13); A converte em dados reais (M2-14) |
-<<<<<<< ours
 | Assistente × gasto por mensagem | A é dono da conversa e da lista de ferramentas; B só acrescenta a ferramenta de propor lançamento (M5-07) e o cartão de confirmação (M5-08) |
 | Lembretes × preferências | B é dono das preferências (M6-05) e do envio do M3-14; o lembrete de aporte de A (M6-06) só lê as preferências e chama o envio |
-||||||| base
-=======
-| Assistente × gasto por mensagem | A é dono da conversa e da lista de ferramentas; B só acrescenta a ferramenta de propor lançamento (M5-07) e o cartão de confirmação (M5-08) |
->>>>>>> theirs
 | Lint e formatação | Fechados no M0-01; o formatador roda só nos arquivos alterados |
 | M0 na raiz do repositório | O M0-01 é de uma pessoa só; a outra trabalha fora do repositório até ele entrar |
 
