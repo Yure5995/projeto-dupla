@@ -79,8 +79,74 @@ Cada conta do motor fica em arquivo próprio. O único arquivo em comum é o `in
 | M2-13 | Diagnóstico, parte 1: etapas, objetivo primeiro, salvar e continuar, tempo de conclusão | RF-DIA-01, 05, 06, 08 | M2-01 | B |
 | M2-14 | Diagnóstico, parte 2: renda, gastos fixos e dívidas viram dados do controle | RF-DIA-02..04, 09 | M2-13, M2-07 | A |
 | M2-15 | Retrato do mês e Início parcial (saldo total, fatura, espaço para alertas) | RF-DIA-07, NAV-03 (parcial) | M1-06, M2-03, M2-10 | B |
+| M2-16 | Tela de categorias: lista de gasto e de entrada com subcategorias, criar, renomear, trocar ícone e cor, ocultar e mostrar de novo (combinado no #83) | RF-CAT-01..03 | M2-02 | A |
 
 Enquanto o M2-01 não entra, B pode adiantar o M1-09/10 ou as telas de cartão com mock, sem tocar no banco.
+
+## M3a Controle: dia a dia
+
+| ID | Tarefa | Requisitos | Depende de | Dono |
+|---|---|---|---|---|
+| M3-01 | Motor: quanto ainda pode gastar no mês e por dia, e sugestão de orçamento pela média dos últimos 3 meses | RF-ORC-01, 05 | M1-06 | A |
+| M3-02 | Orçamento na API: limite por categoria no mês, copiar o mês anterior e "quanto ainda posso gastar" (uma migração) | RF-ORC-01, 03, 04, 05 | M3-01, M2-04 | A |
+| M3-03 | Alertas numa rota só, que o Início lê: orçamento em 80% e 100% e saldo previsto negativo | RF-ORC-03, RF-FLX-02 | M3-02, M3-06 | A |
+| M3-04 | Tela de orçamento: limites por categoria, barras de progresso, copiar o mês anterior e aceitar a sugestão | RF-ORC-01, 03, 04, 05 | M3-02, M2-05 | A |
+| M3-05 | Motor: saldo previsto dia a dia nos próximos 30 dias (recorrências, faturas e parcelas) e o primeiro dia negativo | RF-FLX-01, 02, 04 | M1-02, M1-04, M1-05 | A |
+| M3-06 | Fluxo de caixa na API: previsão de 30 dias com os dados reais da pessoa | RF-FLX-01, 02, 04 | M3-05, M2-07, M2-09 | A |
+| M3-07 | Tela do fluxo de caixa: gráfico dos 30 dias e aviso do dia em que o saldo fica negativo | RF-FLX-01, 02 | M3-06 | A |
+| M3-08 | ⏬ Simular "e se": um gasto extra ou uma entrada a mais, e ver o efeito na previsão | RF-FLX-05 | M3-07 | A |
+| M3-09 | Contas a pagar e a receber na API: o mês por vencimento, atrasadas e marcar pago com a data (chama o serviço de lançamentos) | RF-CAL-01..03 | M2-04, M2-07 | B |
+| M3-10 | Tela do calendário: o que vence e o que entra, atrasadas em destaque, pagar ou receber em um toque | RF-CAL-01..03 | M3-09 | B |
+| M3-11 | Motor: dívidas, com juros por mês, parcelas restantes, peso na renda e qual custa mais caro | RF-DIV-01, 02 | M0-03 | B |
+| M3-12 | Dívidas na API e na tela (a tabela nasce no M2-14) | RF-DIV-01, 02 | M3-11, M2-14 | B |
+| M3-13 | Início completo: saldo total, quanto ainda pode gastar, próximas contas, fatura e alerta | RF-NAV-03 | M2-15, M3-02, M3-03, M3-09 | B |
+| M3-14 | Lembrete de conta a vencer por e-mail, pelo agendador (uma migração para não mandar duas vezes) | RF-LEM-01 | M3-09, M2-07, D-14 | B |
+
+Divisão do REQUISITOS.md: A em orçamento e fluxo de caixa, B em contas a pagar, dívidas, Início e lembrete. Cada um faz a sua parte de ponta a ponta (motor, API e tela). O M3-03 junta os alertas numa rota só para o Início (M3-13) ler sem conhecer cada área. O M3-14 espera a D-14 (serviço de e-mail). As migrações do M3-02 e do M3-14 vão em PRs separados (uma por PR).
+
+## M3b Controle: análise
+
+| ID | Tarefa | Requisitos | Depende de | Dono |
+|---|---|---|---|---|
+| M3-15 | Leitores de extrato na API: OFX protegido contra XML malicioso e CSV em que a pessoa diz qual coluna é data, valor e descrição; os dois devolvem as mesmas linhas (data, centavos, descrição, identificador do banco) | RF-LAN-03, RNF-SEG-24 | M2-04 | A |
+| M3-16 | Importação na API: enviar o arquivo (só OFX e CSV, conferidos pelo conteúdo, até 10 MB), prévia, confirmar criando os lançamentos pelo serviço de lançamentos, sem duplicar o mesmo extrato (uma migração: importação e item importado) | RF-LAN-03, 05, RNF-SEG-23 | M3-15 | A |
+| M3-17 | Sugerir a categoria de cada item importado (regras da pessoa e o que ela já usou para a mesma descrição) e ⏬ criar regra a partir de uma correção (uma migração: regra de categoria) | RF-LAN-04, 11 | M3-16 | A |
+| M3-18 | Tela de importação: escolher o arquivo, indicar as colunas do CSV, prévia com a categoria sugerida, corrigir e confirmar | RF-LAN-03..05 | M3-16, M3-17 | A |
+| M3-19 | Tags livres no lançamento: API, campo no formulário e filtro na lista (uma migração) | RF-LAN-09 | M2-04, M2-05 | A |
+| M3-20 | Exportar os lançamentos em CSV, protegido contra fórmula maliciosa (célula começando com `=`, `+`, `-`, `@`) | RF-LAN-12, RNF-SEG-24 | M2-04 | A |
+| M3-21 | ⏬ Anexar foto ou PDF do comprovante: armazenamento privado, link de até 5 minutos, nome trocado por UUID e sem dados de localização (uma migração). Precisa decidir onde guardar os arquivos | RF-LAN-08, RNF-SEG-23, 25 | M2-04 | A |
+| M3-22 | ⏬ Dividir um lançamento em várias categorias, na API e na tela: o banco já guarda a divisão, mas hoje a API recebe e devolve um único `categoryId`. Trocar o contrato para uma lista de categorias com valor e recusar quando a soma não bate com o total do lançamento | RF-LAN-10 | M2-05 | A |
+| M3-23 | Motor: relatórios do mês — gastos por categoria, entradas e saídas dos últimos 12 meses, comparação com a média dos meses anteriores e maiores gastos | RF-REL-01..04 | M1-06 | B |
+| M3-24 | Relatórios na API, com filtro por período, conta, cartão, categoria e tag | RF-REL-01..04, 06 | M3-23, M3-19, M2-09 | B |
+| M3-25 | Tela de relatórios: gráficos e filtros | RF-REL-01..04, 06 | M3-24 | B |
+| M3-26 | Buscar lançamentos por texto ou por valor (filtro novo na rota de lançamentos e campo de busca na lista) | RF-BUS-01 | M2-04, M2-05 | B |
+| M3-27 | Assinaturas: marcar uma recorrência como assinatura e ver a lista com o total por mês e por ano (API e tela; o campo já existe) | RF-ASS-01 | M2-07 | B |
+| M3-28 | ⏬ Detectar possíveis assinaturas nos lançamentos importados e perguntar se são | RF-ASS-02 | M3-27, M3-16 | B |
+| M3-29 | Patrimônio: cadastrar investimentos e bens com valor e ver o que tem menos o que deve numa tela só (os tipos de conta já existem) | RF-PAT-01, 02 | M2-03, M2-10, M3-12 | B |
+| M3-30 | ⏬ Fechamento do mês: no dia 1, resumo de quanto entrou, saiu, sobrou e onde mais gastou, pelo agendador | RF-REL-05 | M3-23, M2-07 | B |
+
+Divisão do REQUISITOS.md: A em importação (e no que mexe na tabela de lançamentos: tags, exportar, anexos, divisão), B em relatórios, busca, assinaturas e patrimônio. A importação cria lançamentos só pelo serviço de lançamentos, como o cartão. A busca (M3-26) acrescenta um filtro na rota de lançamentos, que é de A: combinar no PR. O relatório filtra por tag, então o M3-24 espera o M3-19. O M3-21 precisa de uma decisão antes (onde guardar os arquivos, com custo e LGPD); até lá, fica no fim da fila. As migrações do M3-16, M3-17, M3-19 e M3-21 vão em PRs separados (uma por PR).
+
+## M4 Planejar compra
+
+| ID | Tarefa | Requisitos | Depende de | Dono |
+|---|---|---|---|---|
+| M4-01 | Motor: comparar os 3 caminhos para o mesmo bem — juntar e comprar à vista, consórcio (sem e com lance) e financiamento (Price e SAC, com o custo efetivo total: seguros, tarifas e IOF que ficaram fora do M1-07) — com parcela, prazo, custo total e quanto a mais paga sobre o valor do bem, ordenados pelo menor custo total (a comissão nunca entra na ordem) | RF-CMP-01, 02, 04 | M1-07, M1-08, M1-09, M1-10 | A |
+| M4-02 | Motor: quanto sobra por mês para a meta (média dos últimos 3 meses do retrato do mês + recorrentes) e se a parcela de cada caminho cabe nessa sobra | RF-CMP-03 | M1-06, M4-01 | A |
+| M4-03 | Comparador na API: compara a meta da pessoa com a sobra calculada dos dados reais e as taxas de cada parceiro; devolve as premissas usadas (taxa de administração, juros, rendimento, data) e aceita trocar entrada, prazo e lance na mesma chamada; mostra a comissão do Rumo em cada opção de parceiro; evento de uso "plano gerado" | RF-CMP-03, 05, 06, 07 | M4-01, M4-02, M4-09, M4-11 | A |
+| M4-04 | Salvar o plano escolhido com as premissas e a versão do motor que calculou; trocar de plano guarda o anterior, para medir quem muda de caminho (uma migração) | RF-CMP-08 | M4-03 | A |
+| M4-05 | Tela do comparador na aba Planejar: os 3 caminhos lado a lado, "cabe" ou "não cabe", premissas à vista, mudar e recalcular na hora, comissão por parceiro, aviso de que é simulação e não oferta de crédito, escolher o plano | RF-CMP-01..09 | M4-03, M4-04, M4-10 | A |
+| M4-06 | Mapa de dados em `docs/`: o que coleta, para quê, base legal, onde fica, quem recebe e por quanto tempo; consentimento só para o que depende dele (parceiros, WhatsApp), separado, não pré-marcado e revogável | RNF-SEG-31 | M4-12 | A (B revisa) |
+| M4-07 | Teste de ponta a ponta (Playwright): diagnóstico → meta → comparador → parceiro | RNF-QUA-04 | M0-13, M2-13, M2-14, M4-05, M4-13 | A |
+| M4-08 | Motor: progresso da meta — quanto já juntou, quanto falta, data prevista no ritmo dos aportes e aviso quando esse ritmo passa do prazo desejado | RF-MET-02, 04 | M0-03 | B |
+| M4-09 | Meta na API: uma meta principal (carro, moto ou imóvel, valor e prazo desejado), aportes e progresso (uma migração: meta e aporte) | RF-MET-01..03 | M4-08, M2-01 | B |
+| M4-10 | Tela da meta, primeira tela da aba Planejar: criar a meta, ver o progresso, registrar aporte e o aviso de ritmo | RF-MET-01..04 | M4-09 | B |
+| M4-11 | Parceiros no banco: tipo (consórcio ou financiamento), taxas e comissão, carregados por script e sem tela (uma migração) | RF-PAR-04 | M2-01 | B |
+| M4-12 | Encaminhamento na API: consentimento por parceiro e por item (vão só nome, contato e valor da meta; renda e dívidas só se a pessoa marcar), cada envio registrado, status do lead (enviado, em conversa, contratado, desistiu; até a tela de administração do M7, a dupla muda o status por script), "quem recebeu meus dados" e revogar (uma migração: consentimento de parceiro e lead) | RF-PAR-02, 03, RNF-SEG-33 | M4-04, M4-11, D-17 | B |
+| M4-13 | Tela do encaminhamento: botão "quero falar com um parceiro" no plano escolhido (consórcio ou financiamento), tela que diz quais dados vão e pede o aceite, status do pedido e a lista de quem recebeu os dados, com revogar | RF-PAR-01..03, RNF-SEG-33 | M4-12, M4-05 | B |
+| M4-14 | Relatório de impacto (RIPD) e lista de operadores (hospedagem, banco, IA, e-mail, Meta, monitoramento) com contrato de dados; começa no M4 e fecha antes do beta | RNF-SEG-32 | M4-06, advogado (RNF-REG-01) | Os dois |
+
+Divisão do REQUISITOS.md: A no comparador, B na meta e nos parceiros, cada um de ponta a ponta. O comparador (M4-03) lê a meta (M4-09) e os parceiros (M4-11) sem mexer nas tabelas deles; o plano salvo (M4-04) é de A, e o encaminhamento (M4-12) só aponta para ele. O consentimento de parceiro fica numa tabela da área de parceiros, sem mexer na `consents` do login. Antes de começar: a **D-07** (comissão) dá os valores reais do M4-11 (até lá, valores de teste só na homologação) e a **D-17** (CPF) decide o que o M4-12 pede. Falta decidir **como o lead chega ao parceiro** (e-mail pelo serviço da D-14 ou outro jeito): fechar no PR do M4-12. O consórcio do motor (M1-09/10, #79) precisa estar na `main` antes do M4-01. Por enquanto o aporte da meta fica separado dos lançamentos; se ele virar uma transferência no controle, decidir no M4-09 para não contar duas vezes. Eventos de uso da seção 8 ("valor do plano", "volta" e "conversão"): meta criada (M4-09), plano gerado e troca de caminho (M4-03, M4-04), volta à aba Planejar (M4-10) e encaminhamento e contrato (M4-12). A tela de parceiros e a de encaminhamentos para a dupla ficam no M7 (RF-ADM-03, 04). As migrações do M4-04, M4-09, M4-11 e M4-12 vão em PRs separados (uma por PR).
 
 ## Onde os dois podem se atropelar
 
