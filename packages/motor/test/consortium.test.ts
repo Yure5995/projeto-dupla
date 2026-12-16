@@ -67,6 +67,15 @@ describe("consórcio com lance", () => {
     expect(result.extraCost).toBe(2_000_000);
   });
 
+  it("um lance que quase quita o saldo não deixa parcelas zeradas", () => {
+    const ownFunds = 9_600_000 - 50;
+    const result = consortiumWithBid(plan, bid({ ownFunds, mode: "reduce_installment" }));
+
+    expect(result.termMonths).toBe(70);
+    expect(result.installments.slice(20)).toEqual(Array(50).fill(1));
+    expect(result.outOfPocket).toBe(12_000_000);
+  });
+
   it("lance livre de R$ 20.000 no mês 20 reduzindo o prazo", () => {
     // Faltam 76.000 com parcela de 1.200: 63 parcelas cheias e uma de R$ 400,00. Prazo 20 + 64 = 84.
     const result = consortiumWithBid(plan, bid({ ownFunds: 2_000_000, mode: "reduce_term" }));

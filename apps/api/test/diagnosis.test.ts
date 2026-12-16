@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { UsageEventsService } from "../src/analytics/usage-events.service";
 import { todayInSaoPaulo } from "../src/common/civil-date";
-import { nextDayOfMonth } from "../src/diagnosis/diagnosis.service";
+import { DiagnosisService, nextDayOfMonth } from "../src/diagnosis/diagnosis.service";
 import { startTestApp } from "./support/test-app";
 import type { TestApp } from "./support/test-app";
 
@@ -45,14 +45,49 @@ const consignado = {
 };
 
 describe("primeira data no dia informado", () => {
-  it("começa hoje ou depois e pula o mês que não tem o dia", () => {
+  it("começa hoje ou depois; no mês sem o dia, vale o último dia do mês", () => {
     expect(nextDayOfMonth("2026-12-15", 20)).toBe("2026-12-20");
     expect(nextDayOfMonth("2026-12-15", 15)).toBe("2026-12-15");
     // O salário do dia 5 deste mês já caiu: começa no mês que vem.
     expect(nextDayOfMonth("2026-12-15", 5)).toBe("2027-01-05");
-    expect(nextDayOfMonth("2027-01-31", 30)).toBe("2027-03-30");
-    expect(nextDayOfMonth("2027-04-10", 31)).toBe("2027-05-31");
-    expect(nextDayOfMonth("2028-02-01", 29)).toBe("2028-02-29");
+    // Os casos da revisão do Oman no #109: o mês curto não fica sem a conta.
+    expect(nextDayOfMonth("2027-04-10", 31)).toBe("2027-04-30");
+    expect(nextDayOfMonth("2027-02-05", 30)).toBe("2027-02-28");
+    expect(nextDayOfMonth("2028-02-05", 30)).toBe("2028-02-29");
+    expect(nextDayOfMonth("2027-04-30", 31)).toBe("2027-04-30");
+    // Fevereiro curto já passou: o mês que vem tem o dia inteiro.
+    expect(nextDayOfMonth("2027-01-31", 30)).toBe("2027-02-28");
+    expect(nextDayOfMonth("2027-12-31", 31)).toBe("2027-12-31");
+    expect(nextDayOfMonth("2027-12-20", 10)).toBe("2028-01-10");
+  });
+
+  it("aluguel do dia 31 começando em abril: 30/04 e depois volta para 31/05", async () => {
+    const { user, spaceId, accountId } = await setup();
+    const service = t.app.get(DiagnosisService);
+    const result = await t.prisma.$transaction((tx) =>
+      service.completeInTx(
+        tx,
+        spaceId,
+        user.id,
+        {
+          goal: "home",
+          durationSeconds: 60,
+          accountId,
+          incomes: [],
+          fixedExpenses: [{ amount: 150_000, dayOfMonth: 31, description: "Aluguel" }],
+          debts: [],
+        },
+        "2027-04-10",
+      ),
+    );
+    const [rent] = result.recurrences;
+    expect(rent).toMatchObject({ startDate: "2027-04-30" });
+    const row = await t.prisma.recurrence.findUniqueOrThrow({ where: { id: rent!.id } });
+    expect(row.dayOfMonth).toBe(31);
+    const dates = (
+      await t.prisma.entry.findMany({ where: { recurrenceId: rent!.id }, orderBy: { date: "asc" } })
+    ).map((e) => e.date.toISOString().slice(0, 10));
+    expect(dates.slice(0, 2)).toEqual(["2027-04-30", "2027-05-31"]);
   });
 });
 

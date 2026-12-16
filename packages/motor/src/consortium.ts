@@ -80,7 +80,9 @@ export function consortiumWithBid(plan: Consortium, bid: ConsortiumBid): Consort
 
   let after: bigint[] = [];
   if (remaining > 0n && bid.mode === "reduce_installment") {
-    after = splitEvenly(remaining, plan.termMonths - months);
+    // Cada parcela precisa de pelo menos um centavo quando o lance quase quita o saldo.
+    const remainingMonths = Math.min(plan.termMonths - months, Number(remaining));
+    after = splitEvenly(remaining, remainingMonths);
   } else if (remaining > 0n) {
     // Mesma parcela por menos meses; a última leva o que sobra.
     const installment = schedule[schedule.length - 1]!;

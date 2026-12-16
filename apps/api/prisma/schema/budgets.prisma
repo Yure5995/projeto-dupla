@@ -1,0 +1,37 @@
+// Área: orçamento (M3-02, RF-ORC-01, RF-ORC-03, RF-ORC-04). As contas são do motor (M3-01, `budget.ts`).
+
+/// Orçamento de um mês do espaço. Só existe depois que a pessoa salva ou copia; sem ele, o valor livre
+/// sai sem limites e sem valor guardado.
+model Budget {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  spaceId   String   @map("space_id") @db.Uuid
+  /// AAAA-MM.
+  month     String   @db.Char(7)
+  /// Quanto a pessoa quer guardar no mês, em centavos, zero ou mais. Sai do valor livre.
+  reserve   BigInt   @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version   Int      @default(1)
+
+  space  Space         @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  limits BudgetLimit[]
+
+  @@unique([spaceId, month])
+  @@map("budgets")
+}
+
+/// Limite de gasto de uma categoria de gasto no mês (RF-ORC-03). O gasto da categoria inclui o das subcategorias.
+model BudgetLimit {
+  id         String @id @default(uuid(7)) @db.Uuid
+  budgetId   String @map("budget_id") @db.Uuid
+  categoryId String @map("category_id") @db.Uuid
+  /// Centavos, positivo.
+  amount     BigInt
+
+  budget   Budget   @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: NoAction)
+
+  @@unique([budgetId, categoryId])
+  @@index([categoryId])
+  @@map("budget_limits")
+}

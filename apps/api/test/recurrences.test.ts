@@ -226,6 +226,28 @@ describe("cadastrar conta recorrente (RF-LAN-06, RNF-DAD-08)", () => {
 });
 
 describe("agendador (RNF-DAD-13)", () => {
+  it("não gera quando a recorrência é pausada depois da seleção do agendador", async () => {
+    const { user, accountId } = await setup();
+    const res = await user.post("/v1/recurrences").send(rent(accountId));
+    const service = t.app.get(RecurrencesService) as unknown as {
+      generateOne(id: string, reference: string): Promise<boolean>;
+    };
+    const generate = service.generateOne.bind(service);
+    const pause = vi.spyOn(service, "generateOne").mockImplementation(async (id, reference) => {
+      if (id === res.body.id) {
+        await t.prisma.recurrence.update({ where: { id }, data: { pausedAt: new Date() } });
+      }
+      return generate(id, reference);
+    });
+    try {
+      await t.app.get(RecurrencesService).generateAll(addMonthsCivil(today, 1));
+      expect(pause).toHaveBeenCalledWith(res.body.id, addMonthsCivil(today, 1));
+      expect(await generated(res.body.id)).toHaveLength(4);
+    } finally {
+      pause.mockRestore();
+    }
+  });
+
   it("completa o horizonte com o passar do tempo e não gera em dobro", async () => {
     const { user, accountId } = await setup();
     const res = await user.post("/v1/recurrences").send(rent(accountId));

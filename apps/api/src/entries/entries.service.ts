@@ -534,8 +534,13 @@ export class EntriesService {
 
     await tx.$queryRaw`SELECT id FROM accounts WHERE id = ${accountId}::uuid AND space_id = ${spaceId}::uuid FOR UPDATE`;
     await this.checkAccount(tx, spaceId, accountId, EntryErrors.adjustmentOnCard);
+    const adjustmentDate = civilDateToDb(date);
     const sum = await tx.movement.aggregate({
-      where: { accountId, entry: { spaceId, paid: true, deletedAt: null } },
+      where: {
+        accountId,
+        cashDate: { lte: adjustmentDate },
+        entry: { spaceId, paid: true, deletedAt: null },
+      },
       _sum: { amount: true },
     });
     const current = sum._sum.amount ?? 0n;
@@ -547,11 +552,11 @@ export class EntriesService {
       data: {
         spaceId,
         kind: "adjustment",
-        date: civilDateToDb(date),
+        date: adjustmentDate,
         notesCiphertext: input.notes ? this.encryptNotes(spaceId, input.notes) : null,
         paid: true,
         createdByUserId: userId,
-        movements: { create: { accountId, amount: difference, cashDate: civilDateToDb(date) } },
+        movements: { create: { accountId, amount: difference, cashDate: adjustmentDate } },
       },
       include,
     });

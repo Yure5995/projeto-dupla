@@ -35,7 +35,7 @@ const schema = z
     AUTH_CODES_PER_DAY_TOTAL: z.coerce.number().int().positive().default(2000),
     // Chave que assina o token de acesso (base64, 32 bytes ou mais). Trocar a chave desconecta todo mundo em até 15 min.
     SESSION_TOKEN_KEY: z.string().min(1),
-    // Prefixo do caminho do cookie de renovação. Em desenvolvimento a web repassa /api/* para a API: use "/api".
+    // Prefixo do caminho do cookie de renovação. A web sempre repassa /api/* para a API (D-13): use "/api".
     AUTH_COOKIE_PATH_PREFIX: z
       .string()
       .regex(/^(\/[a-z0-9-]+)*$/)
