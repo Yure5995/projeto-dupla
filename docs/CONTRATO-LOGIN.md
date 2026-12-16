@@ -72,13 +72,15 @@ A web mostra o `message` direto. Para decidir o que fazer, olha só o `code`.
 
 | Cookie | Conteúdo | Atributos |
 |---|---|---|
-| `rumo_access` | Token de acesso (15 min) | `HttpOnly; Secure; SameSite=Lax; Path=/` |
+| `rumo_access` | Token de acesso (15 min) | `HttpOnly; Secure; SameSite=Lax; Path=/`; mesmo `Max-Age` do `rumo_refresh` |
 | `rumo_refresh` | Token de renovação | `HttpOnly; Secure; SameSite=Lax; Path=/v1/auth`; `Max-Age` de 30 dias se `rememberDevice`, senão cookie de sessão |
 
 - **Nada de token no `localStorage` (RNF-SEG-21).** A web nunca lê os tokens, porque eles nem chegam ao JavaScript.
 - Todo `fetch` usa `credentials: "include"`.
 - **Contra CSRF:** todo `POST`/`DELETE` leva o cabeçalho `X-Requested-With: rumo`. Sem ele, a API responde `403 forbidden`.
 - Em desenvolvimento (`http://localhost`), a API manda os cookies sem `Secure`.
+- Em desenvolvimento, com o proxy do Next (`/api/*`), a API usa `AUTH_COOKIE_PATH_PREFIX=/api`: o `rumo_refresh` vai com `Path=/api/v1/auth`.
+- Duas abas renovando juntas: a segunda recebe `204` **sem** cookies novos (a primeira já trocou os cookies do navegador). Basta repetir a chamada.
 
 ## 5. Aplicativo e WhatsApp (depois do MVP web, mas já previsto — RNF-API-06)
 
@@ -87,6 +89,8 @@ A web mostra o `message` direto. Para decidir o que fazer, olha só o `code`.
 - **Depois disso:**
   - as chamadas vão com `Authorization: Bearer <accessToken>`;
   - o refresh vai com corpo `{ refreshToken }`.
+- **Refresh repetido em até 10 s** (duas chamadas com o mesmo `refreshToken`): a segunda recebe `204` sem corpo.
+  O app guarda um refresh por vez; se receber `204`, espera a primeira chamada terminar e usa os tokens que ela trouxe.
 
 A web **não** usa isso.
 

@@ -21,6 +21,15 @@ export const VerifyCodeBody = z.strictObject({
   consent: Consent.optional(),
 });
 
+/** Só o aplicativo manda corpo no refresh e no logout; a web usa o cookie. */
+export const RefreshBody = z.preprocess(
+  // A web manda o POST sem corpo nenhum.
+  (value) => value ?? {},
+  z.strictObject({ refreshToken: z.string().min(1).max(256).optional() }),
+);
+
+export const SessionIdParam = z.strictObject({ id: z.uuid() });
+
 export class RequestCodeDto extends createZodDto(RequestCodeBody) {}
 export class VerifyCodeDto extends createZodDto(VerifyCodeBody) {}
 
@@ -29,3 +38,5 @@ export interface UserView {
   email: string;
   createdAt: string;
 }
+export class RefreshDto extends createZodDto(RefreshBody) {}
+export class SessionIdDto extends createZodDto(SessionIdParam) {}

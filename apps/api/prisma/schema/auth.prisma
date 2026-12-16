@@ -1,4 +1,4 @@
-// Área: login (M0-07). Sessões e tokens entram no M0-08.
+// Área: login (M0-07) e sessões (M0-08).
 
 /// Código de uso único enviado por e-mail (RNF-SEG-16). Só o hash fica guardado.
 /// Vale sempre o código mais novo de cada e-mail; pedir outro aposenta o anterior.
@@ -18,4 +18,42 @@ model LoginCode {
   @@index([ipHash, createdAt])
   @@index([createdAt])
   @@map("login_codes")
+}
+
+/// Um aparelho conectado (RF-CON-02, RNF-SEG-18). Sair marca `revokedAt`; a linha fica para o histórico.
+model Session {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  /// Nome curto do aparelho, ex.: "Chrome no Windows". O User-Agent inteiro não é guardado.
+  device         String    @db.VarChar(64)
+  rememberDevice Boolean   @map("remember_device")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt     DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  /// Acompanha a validade do token de renovação mais novo.
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
+  /// logout, logout_all, signed_out_elsewhere ou reuse_detected.
+  revokedReason  String?   @map("revoked_reason") @db.VarChar(32)
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([userId, revokedAt])
+  @@map("sessions")
+}
+
+/// Token de renovação (RNF-SEG-20). Trocado a cada uso; só o hash fica guardado.
+/// Um token já usado que aparece de novo indica roubo: a sessão inteira cai.
+model RefreshToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  sessionId String    @map("session_id") @db.Uuid
+  tokenHash Bytes     @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("refresh_tokens")
 }
