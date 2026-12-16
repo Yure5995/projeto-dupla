@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { budgetCopy } from "../../src/budgets/copy";
+import { categoriesCopy } from "../../src/categories/copy";
 import { cashFlowCopy } from "../../src/cash-flow/copy";
 import { Card, MoneyList } from "../../src/components";
 import { copy } from "../../src/copy";
@@ -15,6 +16,9 @@ export default function Control() {
       </Link>
       <Link className="auth-link" href="/orcamento">
         {budgetCopy.open}
+      </Link>
+      <Link className="auth-link" href="/categorias">
+        {categoriesCopy.open}
       </Link>
       <Link className="auth-link" href="/fluxo-de-caixa">
         {cashFlowCopy.open}
