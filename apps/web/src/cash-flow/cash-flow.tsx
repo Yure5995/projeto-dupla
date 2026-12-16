@@ -1,16 +1,18 @@
 "use client";
 
-import { formatBRL, todayInSaoPaulo } from "@rumo/motor";
-import { moneyCentsSchema } from "@rumo/tipos";
+import { formatBRL, simulateCashFlow, todayInSaoPaulo } from "@rumo/motor";
+import { civilDateSchema, moneyCentsSchema } from "@rumo/tipos";
 import { useEffect, useMemo, useState } from "react";
 import { Card, Money } from "../components";
 import { brDate } from "../entries/money";
 import { cashFlowClient, type CashFlowDay, type CashFlowView } from "./client";
 import { cashFlowCopy as text } from "./copy";
 import styles from "./cash-flow.module.css";
+import { WhatIfForm, type WhatIfChange } from "./what-if";
 
 // Tela do fluxo de caixa (M3-07): saldo previsto dia a dia nos próximos 30 dias (RF-FLX-01) e aviso
 // do dia em que o saldo fica negativo (RF-FLX-02). As contas vêm prontas da API (M3-06).
+// Simular "e se" (M3-08, RF-FLX-05): a conta é do motor (`simulateCashFlow`) e nada é salvo.
 
 const brl = (cents: number) => formatBRL(moneyCentsSchema.parse(cents));
 
@@ -19,6 +21,42 @@ const weekday = new Intl.DateTimeFormat("pt-BR", { weekday: "long", timeZone: "U
 /** "2026-12-26" → "sexta-feira, 26/12". */
 function dayLabel(date: string): string {
   return `${weekday.format(new Date(`${date}T00:00:00Z`))}, ${brDate(date).slice(0, 5)}`;
+}
+
+/** A previsão da API com a mudança do "e se" somada pelo motor. */
+function simulate(flow: CashFlowView, change: WhatIfChange): CashFlowView {
+  const cents = (value: number) => moneyCentsSchema.parse(value);
+  const civil = (value: string) => civilDateSchema.parse(value);
+  const result = simulateCashFlow(
+    {
+      opening: cents(flow.opening),
+      days: flow.days.map((day) => ({
+        date: civil(day.date),
+        inflow: cents(day.inflow),
+        outflow: cents(day.outflow),
+        balance: cents(day.balance),
+      })),
+      firstNegative: flow.firstNegative === null ? null : civil(flow.firstNegative),
+      lowest: { date: civil(flow.lowest.date), balance: cents(flow.lowest.balance) },
+    },
+    { date: civil(change.date), amount: cents(change.amount) },
+  );
+  return { ...flow, ...result };
+}
+
+/** O que a simulação mudou, numa frase para ler. */
+function effectOf(before: CashFlowView, after: CashFlowView): string {
+  const w = text.whatIf;
+  const lowest = w.lowest(brl(before.lowest.balance), brl(after.lowest.balance));
+  const negative =
+    after.firstNegative === null
+      ? before.firstNegative === null
+        ? ""
+        : w.noLongerNegative
+      : before.firstNegative === null
+        ? w.becameNegative(brDate(after.firstNegative))
+        : w.stillNegative(brDate(before.firstNegative), brDate(after.firstNegative));
+  return negative ? `${lowest} ${negative}` : lowest;
 }
 
 /** Dias corridos de `from` até `to`, as duas em "AAAA-MM-DD". */
@@ -137,6 +175,11 @@ export function CashFlow() {
   const client = useMemo(() => cashFlowClient(today), [today]);
   const [flow, setFlow] = useState<CashFlowView | null>(null);
   const [error, setError] = useState("");
+  const [change, setChange] = useState<WhatIfChange | null>(null);
+  const shown = useMemo(
+    () => (flow && change && flow.days.length > 0 ? simulate(flow, change) : flow),
+    [flow, change],
+  );
 
   useEffect(() => {
     void client.get(30).then((result) => {
@@ -152,7 +195,7 @@ export function CashFlow() {
       </p>
     );
   }
-  if (!flow) return <p className="muted">{text.loading}</p>;
+  if (!flow || !shown) return <p className="muted">{text.loading}</p>;
 
   return (
     <>
@@ -161,13 +204,22 @@ export function CashFlow() {
         <p>{text.noAccounts}</p>
       ) : (
         <div className={`grid ${styles.grid}`}>
-          <Card title={text.summary} variant="hero">
-            {flow.firstNegative ? (
+          <Card title={change ? text.whatIf.summary : text.summary} variant="hero">
+            {change && (
+              <p className={styles.simulated}>
+                {text.whatIf.active(
+                  change.amount < 0,
+                  brl(Math.abs(change.amount)),
+                  brDate(change.date),
+                )}
+              </p>
+            )}
+            {shown.firstNegative ? (
               <div className={styles.alert} role="alert">
                 <strong>
                   {text.negative(
-                    dayLabel(flow.firstNegative),
-                    daysBetween(flow.today, flow.firstNegative),
+                    dayLabel(shown.firstNegative),
+                    daysBetween(shown.today, shown.firstNegative),
                   )}
                 </strong>
                 <p>{text.negativeHint}</p>
@@ -179,30 +231,42 @@ export function CashFlow() {
               <div>
                 <dt>{text.now}</dt>
                 <dd>
-                  <Money cents={flow.opening} />
+                  <Money cents={shown.opening} />
                 </dd>
               </div>
               <div>
-                <dt>{text.lowest(brDate(flow.lowest.date))}</dt>
+                <dt>{text.lowest(brDate(shown.lowest.date))}</dt>
                 <dd>
                   {/* Sem vermelho aqui: no fundo azul do cartão não dá contraste. O aviso já diz. */}
-                  <Money cents={flow.lowest.balance} />
+                  <Money cents={shown.lowest.balance} />
                 </dd>
               </div>
               <div>
-                <dt>{text.end(brDate(flow.days[flow.days.length - 1]!.date))}</dt>
+                <dt>{text.end(brDate(shown.days[shown.days.length - 1]!.date))}</dt>
                 <dd>
-                  <Money cents={flow.days[flow.days.length - 1]!.balance} />
+                  <Money cents={shown.days[shown.days.length - 1]!.balance} />
                 </dd>
               </div>
             </dl>
           </Card>
           <Card title={text.chart} variant="full">
-            <Chart flow={flow} />
+            <Chart flow={shown} />
             <details className={styles.details}>
               <summary>{text.details}</summary>
-              <MovesTable days={flow.days} />
+              <MovesTable days={shown.days} />
             </details>
+          </Card>
+          <Card title={text.whatIf.title} variant="full">
+            <WhatIfForm
+              first={flow.days[0]!.date}
+              last={flow.days[flow.days.length - 1]!.date}
+              active={change !== null}
+              onSimulate={setChange}
+              onClear={() => setChange(null)}
+            />
+            <p className={styles.effect} role="status">
+              {change ? effectOf(flow, shown) : ""}
+            </p>
           </Card>
         </div>
       )}
