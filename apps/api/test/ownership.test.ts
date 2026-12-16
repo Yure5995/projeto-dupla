@@ -212,6 +212,43 @@ const cases: Record<string, Case> = {
     );
   },
 
+  "GET /v1/cards": async (ana, bia) => {
+    const created = await ana
+      .post("/v1/cards")
+      .send({ name: "Cartão da Ana", creditLimit: 300_000, closingDay: 22, dueDay: 8 });
+    expect(created.status).toBe(201);
+    const biaList = await bia.get("/v1/cards?includeArchived=true");
+    expect(biaList.status).toBe(200);
+    expect(biaList.body.items).toEqual([]);
+  },
+
+  "POST /v1/cards": async (ana, bia) => {
+    const created = await bia
+      .post("/v1/cards")
+      .send({ name: "Cartão da Bia", creditLimit: 100_000, closingDay: 5, dueDay: 15 });
+    expect(created.status).toBe(201);
+    const anaList = await ana.get("/v1/cards?includeArchived=true");
+    expect(anaList.body.items.map((c: { id: string }) => c.id)).not.toContain(created.body.id);
+  },
+
+  "PATCH /v1/cards/:id": async (ana, bia) => {
+    const created = await ana
+      .post("/v1/cards")
+      .send({ name: "Cartão", creditLimit: 200_000, closingDay: 10, dueDay: 20 });
+    const attempt = await bia
+      .patch(`/v1/cards/${created.body.id}`)
+      .send({ version: 1, creditLimit: 9_999_999, archived: true });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get("/v1/cards")).body.items).toContainEqual(
+      expect.objectContaining({
+        id: created.body.id,
+        creditLimit: 200_000,
+        archived: false,
+        version: 1,
+      }),
+    );
+  },
+
   "GET /v1/entries": async (ana, bia) => {
     const { entry } = await anaEntry(ana);
     const biaList = await bia.get("/v1/entries?trash=false");

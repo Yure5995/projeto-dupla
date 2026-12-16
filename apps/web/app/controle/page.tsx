@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { cardCopy } from "../../src/cards/copy";
 import { Card, MoneyList } from "../../src/components";
 import { copy } from "../../src/copy";
 
@@ -6,6 +8,9 @@ export default function Control() {
   return (
     <>
       <h1>{text.title}</h1>
+      <Link className="auth-link card-entry-link" href="/cartoes">
+        {cardCopy.open}
+      </Link>
       <div className="grid">
         <Card title={text.accounts}>
           <MoneyList
