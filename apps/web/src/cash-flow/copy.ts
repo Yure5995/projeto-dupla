@@ -29,4 +29,30 @@ export const cashFlowCopy = {
   inflow: "Entra",
   outflow: "Sai",
   balance: "Saldo no fim do dia",
+  // Simular "e se" (M3-08, RF-FLX-05)
+  whatIf: {
+    title: "E se…?",
+    hint: "Teste um gasto extra ou uma entrada a mais e veja o que acontece com o saldo. Nada é salvo.",
+    kind: "O que você quer testar",
+    kinds: { expense: "Um gasto extra", income: "Uma entrada a mais" },
+    value: "Valor (R$)",
+    date: "Em que dia",
+    simulate: "Simular",
+    clear: "Tirar a simulação",
+    badValue: "O valor não está certo. Use reais, por exemplo 450,00.",
+    badDate: "Escolha um dia dentro dos próximos 30 dias.",
+    summary: "Os próximos 30 dias, com a simulação",
+    active: (expense: boolean, value: string, date: string) =>
+      `Simulando ${expense ? "um gasto extra" : "uma entrada a mais"} de ${value} em ${date}. Nada foi salvo.`,
+    lowest: (before: string, after: string) =>
+      before === after
+        ? `O menor saldo continua em ${after}.`
+        : `O menor saldo vai de ${before} para ${after}.`,
+    becameNegative: (date: string) => `Com isso, o saldo fica negativo em ${date}.`,
+    noLongerNegative: "Com isso, o saldo não fica mais negativo.",
+    stillNegative: (before: string, after: string) =>
+      before === after
+        ? `O saldo continua ficando negativo em ${after}.`
+        : `O dia em que o saldo fica negativo muda de ${before} para ${after}.`,
+  },
 } as const;
