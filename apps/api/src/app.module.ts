@@ -27,6 +27,7 @@ import { MailModule } from "./mail/mail.module";
 import { RecurrencesModule } from "./recurrences/recurrences.module";
 import { RemindersModule } from "./reminders/reminders.module";
 import { SchedulerModule } from "./scheduler/scheduler.module";
+import { TagsModule } from "./tags/tags.module";
 
 const env = readEnv();
 
@@ -54,6 +55,7 @@ const env = readEnv();
     HomeModule,
     RemindersModule,
     ImportsModule,
+    TagsModule,
   ],
   controllers: [HealthController],
   providers: [
