@@ -6,8 +6,9 @@ import {
 } from "@rumo/tipos";
 
 // Cliente do login do docs/CONTRATO-LOGIN.md (M0-09).
-// Com NEXT_PUBLIC_AUTH_API=1 a web chama a API de verdade pelo próprio endereço (/api/*), que o Next repassa
-// para a API (ver next.config.ts). Sem isso, usa o mock da seção 7 do contrato, que não precisa de backend.
+// A web chama a API de verdade pelo próprio endereço (/api/*), que o Next repassa para a API (ver next.config.ts).
+// Em produção é sempre a API. Fora dela, sem NEXT_PUBLIC_AUTH_API=1, usa o mock da seção 7 do contrato,
+// que não precisa de backend (o mock aceita 000000 e não cria sessão, então nunca pode ir para produção).
 
 export type AuthFailure = {
   ok: false;
@@ -143,5 +144,6 @@ export function createMockAuthClient(): AuthClient {
 }
 
 export function authClient(): AuthClient {
-  return process.env.NEXT_PUBLIC_AUTH_API === "1" ? httpAuthClient : createMockAuthClient();
+  const usaApi = process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_AUTH_API === "1";
+  return usaApi ? httpAuthClient : createMockAuthClient();
 }
