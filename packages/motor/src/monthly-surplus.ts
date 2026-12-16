@@ -14,8 +14,9 @@ import { roundRatio } from "./rounding.js";
 // um aluguel que começou neste mês ainda não está na média, e uma assinatura cancelada ainda está.
 // Para cada recorrente, tira o quanto ela pesou, por mês, nos meses da média e põe o quanto vai pesar,
 // por mês, nos próximos 12 meses. Usar 12 meses espalha o que é anual (IPVA, seguro) em vez de cair
-// inteiro no mês do plano. Supõe que as ocorrências passadas viraram lançamento e por isso estão na
-// média, que é como as contas recorrentes funcionam no app (M2-07).
+// inteiro no mês do plano. Só pesou no passado o que virou lançamento: pela regra do M2-07, a conta
+// recorrente só gera a partir do mês em que foi criada (começo antigo não gera o passado). Por isso
+// cada recorrente diz desde quando gera (`generatedFrom`), e as ocorrências de antes não saem da média.
 
 export const surplusMonths = 3;
 const forwardMonths = 12;
@@ -24,6 +25,8 @@ export type SurplusRecurrence = {
   rule: RecurrenceRule;
   // Com sinal: positivo entra, negativo sai.
   amount: MoneyCents;
+  // Desde quando as ocorrências viram lançamento: o 1º dia do mês em que a recorrente foi criada (M2-07).
+  generatedFrom: CivilDate;
 };
 
 export type MonthlySurplusInput = {
@@ -63,12 +66,16 @@ function recurringTotal(
   recurrences: readonly SurplusRecurrence[],
   from: CivilDate,
   to: CivilDate,
+  onlyGenerated = false,
 ): bigint {
   let total = 0n;
-  for (const { rule, amount } of recurrences) {
+  for (const { rule, amount, generatedFrom } of recurrences) {
     if (!Number.isSafeInteger(amount))
       throw new RangeError("O valor da recorrente deve ser inteiro.");
-    total += BigInt(occurrencesBetween(rule, from, to).length) * BigInt(amount);
+    const start = onlyGenerated ? civilDateSchema.parse(generatedFrom) : from;
+    const first = start > from ? start : from;
+    if (first > to) continue;
+    total += BigInt(occurrencesBetween(rule, first, to).length) * BigInt(amount);
   }
   return total;
 }
@@ -99,7 +106,12 @@ export function monthlySurplus(input: MonthlySurplusInput): MonthlySurplus {
   const pastAverage =
     used > 0n
       ? roundRatio(
-          recurringTotal(recurrences, monthRange(months.at(-1)!).from, monthRange(months[0]!).to),
+          recurringTotal(
+            recurrences,
+            monthRange(months.at(-1)!).from,
+            monthRange(months[0]!).to,
+            true,
+          ),
           used,
         )
       : 0n;

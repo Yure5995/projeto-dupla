@@ -51,9 +51,15 @@ const monthly = (startDate: string, extra: Partial<RecurrenceRule> = {}): Recurr
   startDate: d(startDate),
   ...extra,
 });
-const recurring = (rule: RecurrenceRule, amount: number): SurplusRecurrence => ({
+/** Sem `generatedFrom`, a recorrente gera desde o começo: todo o passado virou lançamento. */
+const recurring = (
+  rule: RecurrenceRule,
+  amount: number,
+  generatedFrom: string = rule.startDate,
+): SurplusRecurrence => ({
   rule,
   amount: c(amount),
+  generatedFrom: d(generatedFrom),
 });
 
 describe("quanto sobra por mês (RF-CMP-03)", () => {
@@ -123,6 +129,25 @@ describe("as recorrentes corrigem a média", () => {
       recurringChange: -135_000, // -120.000 + 5.000 - 20.000
       available: 15_000,
     });
+  });
+
+  it("conta criada agora com começo no passado: o passado não está na média e a conta entra inteira", () => {
+    // Aluguel de R$ 2.000 desde janeiro, cadastrado em dezembro: só gera a partir de dezembro (M2-07).
+    const rent = recurring(monthly("2026-01-05"), -200_000, "2026-12-01");
+    expect(monthlySurplus({ entries: history, month: "2026-12", recurrences: [rent] })).toEqual({
+      months: ["2026-11", "2026-10", "2026-09"],
+      averageSurplus: 150_000,
+      recurringChange: -200_000,
+      available: -50_000,
+    });
+
+    // Criada em outubro: outubro e novembro estão na média, setembro não.
+    const october = recurring(monthly("2026-01-05"), -30_000, "2026-10-01");
+    // Média pesou 2 × R$ 300 / 3 = R$ 200; daqui para a frente pesa R$ 300: muda -R$ 100.
+    expect(
+      monthlySurplus({ entries: history, month: "2026-12", recurrences: [october] })
+        .recurringChange,
+    ).toBe(-10_000);
   });
 
   it("semanal tem 53 ocorrências nos próximos 12 meses e arredonda para o centavo", () => {
