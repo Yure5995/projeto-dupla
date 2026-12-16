@@ -7,6 +7,7 @@ import type { CivilDate, Entry, MoneyCents, RecurrenceRule } from "@rumo/tipos";
 import { CASH_ACCOUNT_KINDS } from "../accounts/accounts.schemas";
 import { addDaysCivil, civilDateToDb, dbToCivilDate, todayInSaoPaulo } from "../common/civil-date";
 import { PrismaService } from "../database/prisma.service";
+import { Prisma } from "../generated/prisma/client";
 import { SpacesService } from "../spaces/spaces.service";
 
 export interface CashFlowView extends CashFlow {
@@ -19,12 +20,15 @@ const cents = (value: bigint | number): MoneyCents => moneyCentsSchema.parse(Num
 const civil = (date: string): CivilDate => civilDateSchema.parse(date);
 const minDate = (a: string, b: string) => (a < b ? a : b);
 
+type Db = Prisma.TransactionClient;
+
 /**
  * Fluxo de caixa (M3-06): a previsão de saldo do `cashFlow` do motor (M3-05) com os dados da pessoa.
  * Entram as contas de dinheiro não arquivadas (as mesmas do saldo total), os lançamentos a pagar,
  * as datas das recorrências que o agendador ainda não gerou e as faturas de cartão não pagas.
  * O cartão entra só pela fatura, no vencimento: as parcelas futuras já estão nas faturas futuras.
- * Toda busca filtra pelo espaço da pessoa.
+ * Toda busca filtra pelo espaço da pessoa e todas leem o mesmo retrato do banco (uma transação
+ * REPEATABLE READ): um lançamento pago no meio da conta não é somado duas vezes nem fica de fora.
  */
 @Injectable()
 export class CashFlowService {
@@ -40,8 +44,19 @@ export class CashFlowService {
   ): Promise<CashFlowView> {
     const spaceId = await this.spaces.personalSpaceId(userId);
     const last = addDaysCivil(today, days);
+    return this.prisma.$transaction((db) => this.read(db, spaceId, days, today, last), {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+    });
+  }
 
-    const accounts = await this.prisma.account.findMany({
+  private async read(
+    db: Db,
+    spaceId: string,
+    days: number,
+    today: string,
+    last: string,
+  ): Promise<CashFlowView> {
+    const accounts = await db.account.findMany({
       where: { spaceId, kind: { in: [...CASH_ACCOUNT_KINDS] }, archivedAt: null },
       select: { id: true },
     });
@@ -58,12 +73,11 @@ export class CashFlowService {
       };
     }
 
-    const [opening, pending, recurrences, invoices] = await Promise.all([
-      this.openingEntries(spaceId, accountIds, today),
-      this.pendingEntries(spaceId, accountIds, last),
-      this.recurrences(spaceId, accountIds, today, last),
-      this.invoices(spaceId, last),
-    ]);
+    // Uma depois da outra: dentro da transação as buscas usam a mesma conexão.
+    const opening = await this.openingEntries(db, spaceId, accountIds, today);
+    const pending = await this.pendingEntries(db, spaceId, accountIds, last);
+    const recurrences = await this.recurrences(db, spaceId, accountIds, today, last);
+    const invoices = await this.invoices(db, spaceId, last);
 
     const result = cashFlow({
       today: civil(today),
@@ -81,11 +95,12 @@ export class CashFlowService {
    * como um lançamento pago por conta. Assim não é preciso carregar todo o histórico.
    */
   private async openingEntries(
+    db: Db,
     spaceId: string,
     accountIds: string[],
     today: string,
   ): Promise<Entry[]> {
-    const groups = await this.prisma.movement.groupBy({
+    const groups = await db.movement.groupBy({
       by: ["accountId"],
       where: { accountId: { in: accountIds }, entry: { spaceId, paid: true, deletedAt: null } },
       _sum: { amount: true },
@@ -109,12 +124,13 @@ export class CashFlowService {
    * põe os atrasados em hoje). A data que vale é a do vencimento; sem vencimento, a do lançamento.
    */
   private async pendingEntries(
+    db: Db,
     spaceId: string,
     accountIds: string[],
     last: string,
   ): Promise<Entry[]> {
     const lastDb = civilDateToDb(last);
-    const rows = await this.prisma.entry.findMany({
+    const rows = await db.entry.findMany({
       where: {
         spaceId,
         deletedAt: null,
@@ -143,12 +159,13 @@ export class CashFlowService {
    * datas vão no `skip` e só as datas depois disso entram pela regra.
    */
   private async recurrences(
+    db: Db,
     spaceId: string,
     accountIds: string[],
     today: string,
     last: string,
   ): Promise<ForecastRecurrence[]> {
-    const rows = await this.prisma.recurrence.findMany({
+    const rows = await db.recurrence.findMany({
       where: {
         spaceId,
         deletedAt: null,
@@ -197,8 +214,8 @@ export class CashFlowService {
    * ligados à fatura (compras e parcelas negativas, pagamentos positivos), com o sinal trocado.
    * Fatura com crédito (soma positiva) não tira nada da conta.
    */
-  private async invoices(spaceId: string, last: string): Promise<ForecastInvoice[]> {
-    const rows = await this.prisma.invoice.findMany({
+  private async invoices(db: Db, spaceId: string, last: string): Promise<ForecastInvoice[]> {
+    const rows = await db.invoice.findMany({
       where: {
         card: { spaceId },
         status: { not: "paid" },
@@ -207,7 +224,7 @@ export class CashFlowService {
       select: { id: true, dueOn: true },
     });
     if (rows.length === 0) return [];
-    const sums = await this.prisma.movement.groupBy({
+    const sums = await db.movement.groupBy({
       by: ["invoiceId"],
       where: { invoiceId: { in: rows.map((r) => r.id) }, entry: { spaceId, deletedAt: null } },
       _sum: { amount: true },
