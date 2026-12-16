@@ -35,6 +35,13 @@ export const entriesCopy = {
   receivedDone: "Pronto, marcado como recebido.",
   // Formulário
   add: "Novo lançamento",
+  quick: "Lançamento rápido",
+  listLink: "Ver lançamentos",
+  basicKinds: "Gasto ou entrada",
+  twoAccounts: "Cadastre duas contas para fazer uma transferência.",
+  distinctAccounts: "Escolha duas contas diferentes.",
+  fromAccount: "Conta de origem",
+  toAccount: "Conta de destino",
   editing: "Editar lançamento",
   kind: "Tipo",
   amount: "Valor (R$)",
