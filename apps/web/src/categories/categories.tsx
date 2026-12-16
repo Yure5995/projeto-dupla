@@ -47,6 +47,13 @@ export function Categories() {
     void load();
   }, [load]);
 
+  async function retry() {
+    setError("");
+    setBusy(true);
+    await load();
+    setBusy(false);
+  }
+
   function open(mode: FormMode) {
     setStatus("");
     setError("");
@@ -207,7 +214,12 @@ export function Categories() {
       <p className={styles.status} role="status">
         {status}
       </p>
-      {categories === null ? (
+      {categories === null && error ? (
+        // O primeiro carregamento falhou: sai o "Carregando…" e fica um jeito de tentar de novo.
+        <button type="button" className={styles.small} onClick={retry} disabled={busy}>
+          {text.retry}
+        </button>
+      ) : categories === null ? (
         <p className="muted">{text.loading}</p>
       ) : (
         <>

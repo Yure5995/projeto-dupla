@@ -6,6 +6,7 @@ export const categoriesCopy = {
     "As categorias separam para onde vai e de onde vem o seu dinheiro. Dá para criar, renomear, trocar ícone e cor, e ocultar as que você não usa.",
   mockNotice: "Prévia com dados de exemplo: o que você mudar aqui some ao recarregar a página.",
   loading: "Carregando…",
+  retry: "Tentar de novo",
   expense: "Gastos",
   income: "Entradas",
   empty: "Nenhuma categoria aqui ainda.",
