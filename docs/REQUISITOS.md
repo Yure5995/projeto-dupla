@@ -106,11 +106,11 @@ Todas funcionam em Mac, Windows e Linux. Conferir as versões atuais na hora de 
 - [ ] **RF-CON-09** Editar perfil: nome e cidade.
 
 ### 3.2 Diagnóstico
-- [ ] **RF-DIA-01** Fluxo guiado em etapas, começando pelas perguntas menos sensíveis (objetivo antes de renda e dívidas).
+- [x] **RF-DIA-01** Fluxo guiado em etapas, começando pelas perguntas menos sensíveis (objetivo antes de renda e dívidas).
 - [ ] **RF-DIA-02** Informar renda do mês (salário, extras).
 - [ ] **RF-DIA-03** Informar gastos fixos por categoria.
 - [ ] **RF-DIA-04** Informar dívidas: tipo, parcela, parcelas restantes e juros (quando a pessoa souber).
-- [ ] **RF-DIA-05** Informar o objetivo de compra: carro, moto ou imóvel.
+- [x] **RF-DIA-05** Informar o objetivo de compra: carro, moto ou imóvel.
 - [ ] **RF-DIA-06** Salvar no meio e continuar depois de onde parou.
 - [ ] **RF-DIA-07** Mostrar o "retrato do mês" no final: quanto entra, quanto sai, quanto sobra, quanto deve.
 - [ ] **RF-DIA-08** Registrar quanto tempo a pessoa levou para concluir (métrica da hipótese "Confiança").

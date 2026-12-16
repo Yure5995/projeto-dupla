@@ -148,6 +148,59 @@ small,
 .rows li:last-child {
   border-bottom: 0;
 }
+.guided-flow {
+  max-width: 540px;
+}
+.guided-flow fieldset {
+  display: grid;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 16px 0;
+}
+.guided-flow legend {
+  font-weight: 750;
+  margin-bottom: 8px;
+}
+.guided-flow label {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.guided-flow label:has(input:checked) {
+  border-color: var(--blue);
+  background: var(--pale);
+}
+.guided-buttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.guided-buttons button {
+  min-height: 48px;
+  border: 2px solid var(--blue);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--blue);
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.guided-buttons button[type="submit"] {
+  color: var(--paper);
+  background: var(--blue);
+}
+.guided-flow :is(button, label):focus-within {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
 .auth-preview {
   max-width: 540px;
 }
