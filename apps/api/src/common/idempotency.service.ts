@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { HttpStatus, Injectable } from "@nestjs/common";
 
 import { PrismaService } from "../database/prisma.service";
-import { Prisma } from "../generated/prisma/client";
+import type { Prisma } from "../generated/prisma/client";
 import { ApiError } from "./api-error";
 
 type Tx = Parameters<Parameters<PrismaService["$transaction"]>[0]>[0];
@@ -50,7 +50,8 @@ export class IdempotencyService {
     if (request.key === undefined) {
       return { status, body: await this.prisma.$transaction(work), replayed: false };
     }
-    if (!KEY_PATTERN.test(request.key)) {
+    const key = request.key;
+    if (!KEY_PATTERN.test(key)) {
       throw new ApiError(
         HttpStatus.BAD_REQUEST,
         "invalid_idempotency_key",
@@ -60,36 +61,32 @@ export class IdempotencyService {
     const requestHash = hashRequest(request);
 
     for (let attempt = 0; attempt < 2; attempt++) {
-      const stored = await this.findValid(request.userId, request.key);
+      const stored = await this.findValid(request.userId, key);
       if (stored) return this.replay<T>(stored, request, requestHash);
-      try {
-        const body = await this.prisma.$transaction(async (tx) => {
-          const row = await tx.idempotencyKey.create({
-            data: {
-              userId: request.userId,
-              key: request.key!,
-              method: request.method,
-              path: request.path,
-              requestHash,
-              expiresAt: new Date(Date.now() + KEY_TTL_MS),
-            },
-          });
-          const result = await work(tx);
-          await tx.idempotencyKey.update({
-            where: { id: row.id },
-            data: { statusCode: status, responseBody: result as Prisma.InputJsonValue },
-          });
-          return result;
+      const completed = await this.prisma.$transaction(async (tx) => {
+        const reservation = await tx.idempotencyKey.createMany({
+          skipDuplicates: true,
+          data: {
+            userId: request.userId,
+            key,
+            method: request.method,
+            path: request.path,
+            requestHash,
+            expiresAt: new Date(Date.now() + KEY_TTL_MS),
+          },
         });
-        return { status, body, replayed: false };
-      } catch (error) {
-        // Outra chamada com a mesma chave gravou primeiro: volta e repete a resposta dela.
-        if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")) {
-          throw error;
-        }
-      }
+        // Só a disputa pela reserva é tratada como repetição. Erros do trabalho sobem normalmente.
+        if (reservation.count === 0) return null;
+        const result = await work(tx);
+        await tx.idempotencyKey.update({
+          where: { userId_key: { userId: request.userId, key } },
+          data: { statusCode: status, responseBody: result as Prisma.InputJsonValue },
+        });
+        return { status, body: result, replayed: false };
+      });
+      if (completed) return completed;
     }
-    const stored = await this.findValid(request.userId, request.key);
+    const stored = await this.findValid(request.userId, key);
     if (!stored) throw new Error("Chave de idempotência sumiu entre duas leituras.");
     return this.replay<T>(stored, request, requestHash);
   }

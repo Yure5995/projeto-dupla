@@ -357,3 +357,151 @@ small,
     margin-top: 8px;
   }
 }
+
+.quick-entry {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  margin-left: auto;
+  border-radius: 16px;
+  background: var(--blue);
+  color: var(--paper);
+  font-size: 1.5rem;
+}
+
+.cards-grid {
+  margin-top: 16px;
+}
+.card-entry-link {
+  margin-bottom: 16px;
+}
+.card-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.card-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.card-list li:last-child {
+  border-bottom: 0;
+}
+.card-list li > div {
+  display: grid;
+  gap: 4px;
+}
+.card-list-side {
+  justify-items: end;
+}
+.card-list button,
+.card-form button {
+  min-height: 48px;
+  border: 2px solid var(--blue);
+  border-radius: 16px;
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 750;
+  background: var(--paper);
+  color: var(--blue);
+  cursor: pointer;
+}
+.card-form button[type="submit"] {
+  background: var(--blue);
+  color: var(--paper);
+  justify-self: start;
+}
+.card-list button:disabled,
+.card-form button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.card-list :is(button, input):focus-visible,
+.card-form :is(button, input):focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.card-form {
+  max-width: 540px;
+}
+.card-days {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.card-error {
+  color: #b3361f;
+  font-weight: 750;
+}
+.negative {
+  font-weight: 800;
+  color: #b3361f;
+}
+.invoice-limit {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.invoice-limit div {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+}
+.invoice-limit dt {
+  color: var(--muted);
+}
+.invoice-limit dd {
+  margin: 0;
+}
+.invoice-list {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.invoice {
+  padding: 12px 16px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+}
+.invoice-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.invoice-head > div {
+  display: grid;
+  gap: 4px;
+}
+.invoice-status {
+  font-weight: 750;
+  color: var(--muted);
+}
+.invoice-overdue {
+  border-color: #b3361f;
+}
+.invoice-overdue .invoice-status {
+  color: #b3361f;
+}
+.invoice-closed {
+  border-color: var(--blue);
+}
+@media (max-width: 560px) {
+  .invoice-limit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

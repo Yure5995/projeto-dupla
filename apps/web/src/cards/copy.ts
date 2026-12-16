@@ -1,0 +1,78 @@
+export const cardCopy = {
+  title: "Cartões",
+  open: "Ver e cadastrar cartões",
+  mockNotice:
+    "Modo de teste, sem servidor: os cartões ficam só nesta tela e somem ao recarregar a página.",
+  list: "Seus cartões",
+  empty: "Você ainda não cadastrou nenhum cartão.",
+  add: "Cadastrar cartão",
+  name: "Nome do cartão",
+  namePlaceholder: "Ex.: Cartão do dia a dia",
+  limit: "Limite em reais",
+  limitPlaceholder: "1200,50",
+  closing: "Dia do fechamento",
+  due: "Dia do vencimento",
+  daysHint: "Dia 29, 30 ou 31 em mês mais curto vira o último dia do mês.",
+  creditLimit: "Limite",
+  saving: "Salvando…",
+  saved: (name: string) => `Cartão ${name} cadastrado.`,
+  badLimit: "Informe o limite em reais. Exemplo: 1200,50.",
+  badName: "Dê um nome para o cartão.",
+  badDay: "Escolha um dia de 1 a 31.",
+  dates: (closing: number, due: number) => `Fecha todo dia ${closing} · vence todo dia ${due}`,
+  invoice: (closesOn: string, dueOn: string) =>
+    `Compra feita hoje entra na fatura que fecha em ${closesOn} e vence em ${dueOn}.`,
+  archive: "Arquivar",
+  archived: (name: string) => `Cartão ${name} arquivado.`,
+  showInvoices: "Ver faturas",
+  hideInvoices: "Fechar faturas",
+  invoicesOf: (name: string) => `Faturas do ${name}`,
+  loading: "Carregando faturas…",
+  used: "Em aberto",
+  available: "Limite disponível",
+  overLimit: "Você passou do limite deste cartão.",
+  invoiceTitle: (month: string) => `Fatura de ${monthName(month)}`,
+  invoiceDates: (closesOn: string, dueOn: string) => `Fecha em ${closesOn} · vence em ${dueOn}`,
+  status: {
+    open: "Aberta",
+    closed: "Fechada, a pagar",
+    overdue: "Vencida",
+    paid: "Paga",
+  } as Record<"open" | "closed" | "overdue" | "paid", string>,
+  noItems: "Nada nesta fatura ainda.",
+  noDescription: "Compra sem descrição",
+  installment: (number: number, count: number) => `parcela ${number} de ${count}`,
+  purchaseTitle: "Lançar compra neste cartão",
+  purchaseAmount: "Valor total em reais",
+  purchaseDate: "Data da compra",
+  purchaseInstallments: "Parcelas",
+  purchaseInstallmentsHint: "1 é à vista. Os centavos que sobram vão para a 1ª parcela.",
+  purchaseDescription: "Descrição (opcional)",
+  purchaseDescriptionPlaceholder: "Ex.: Farmácia",
+  purchaseSave: "Lançar compra",
+  purchaseSaved: "Compra lançada nas faturas.",
+  badAmount: "Informe o valor em reais. Exemplo: 89,90.",
+  badInstallments: "Escolha de 1 a 99 parcelas, com pelo menos 1 centavo cada.",
+  badDate: "Escolha a data da compra.",
+};
+
+const months = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+];
+
+/** "2026-12" → "dezembro de 2026". */
+function monthName(month: string): string {
+  const [year, m] = month.split("-").map(Number) as [number, number];
+  return `${months[m - 1]} de ${year}`;
+}

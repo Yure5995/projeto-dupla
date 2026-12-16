@@ -66,6 +66,18 @@ describe("data de hoje em São Paulo (RNF-DAD-05)", () => {
 });
 
 describe("cadastrar contas com saldo inicial (RF-CTA-01)", () => {
+  it("preserva a resposta de sucesso quando a métrica falha", async () => {
+    const user = await t.signIn("ana");
+    const track = vi.spyOn(t.app.get(UsageEventsService), "track");
+    track.mockRejectedValueOnce(new Error("Métrica indisponível"));
+    try {
+      const account = await create(user, { kind: "checking", name: "Conta", openingBalance: 0 });
+      expect((await list(user)).items.some(({ id }) => id === account.id)).toBe(true);
+    } finally {
+      track.mockRestore();
+    }
+  });
+
   it("cria os quatro tipos; o saldo inicial vira um lançamento de abertura com um movimento", async () => {
     const ana = await t.signIn("ana");
     const track = vi.spyOn(t.app.get(UsageEventsService), "track");

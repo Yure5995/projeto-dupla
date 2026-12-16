@@ -100,6 +100,11 @@ export interface EntryView {
   accountId: string;
   /** Só na transferência: a conta de destino. */
   toAccountId: string | null;
+  /**
+   * Conta recorrente que gerou o lançamento. Editar o lançamento muda "só esta"; "esta e as próximas" vai
+   * por `PATCH /v1/recurrences/:id`.
+   */
+  recurrenceId: string | null;
   movements: { accountId: string; amount: number }[];
   categoryId: string | null;
   description: string | null;

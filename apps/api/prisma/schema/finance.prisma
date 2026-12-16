@@ -6,8 +6,8 @@
 
 /// Os dados do controle pertencem a um espaço, não direto à pessoa. Hoje é um espaço por pessoa;
 /// prepara o "modo Casa" futuro (seção 2.2). Toda consulta filtra pelo espaço de quem está logado (RNF-SEG-13).
-/// Para apagar um espaço (RF-CON-08), numa transação: apague os lançamentos, as recorrências e as compras
-/// parceladas, e depois o espaço. As contas e categorias não deixam ser apagadas enquanto algo aponta para elas.
+/// Para apagar um espaço (RF-CON-08), numa transação: apague os lançamentos, as recorrências, as compras
+/// parceladas e as dívidas, e depois o espaço. As contas e categorias não deixam ser apagadas enquanto algo aponta para elas.
 model Space {
   id        String    @id @default(uuid(7)) @db.Uuid
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -21,6 +21,8 @@ model Space {
   recurrences          Recurrence[]
   installmentPurchases InstallmentPurchase[]
   auditLogs            AuditLog[]
+  debts                Debt[]
+  budgets              Budget[]
 
   @@map("spaces")
 }
@@ -156,11 +158,12 @@ model Category {
   updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
   version   Int          @default(1)
 
-  space       Space           @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  parent      Category?       @relation("CategoryTree", fields: [parentId], references: [id], onDelete: NoAction)
-  children    Category[]      @relation("CategoryTree")
-  lines       EntryCategory[]
-  recurrences Recurrence[]
+  space        Space           @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  parent       Category?       @relation("CategoryTree", fields: [parentId], references: [id], onDelete: NoAction)
+  children     Category[]      @relation("CategoryTree")
+  lines        EntryCategory[]
+  recurrences  Recurrence[]
+  budgetLimits BudgetLimit[]
 
   @@unique([spaceId, systemKey])
   @@index([spaceId, kind])
@@ -212,6 +215,7 @@ model Entry {
   installmentPurchase InstallmentPurchase? @relation(fields: [installmentPurchaseId], references: [id], onDelete: Cascade)
   movements           Movement[]
   categories          EntryCategory[]
+  billReminders       BillReminder[]
 
   /// A mesma ocorrência nunca é gerada duas vezes, nem depois de apagada.
   @@unique([recurrenceId, occurrenceDate])

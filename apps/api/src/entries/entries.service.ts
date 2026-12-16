@@ -5,6 +5,7 @@ import type { ApiError } from "../common/api-error";
 import { civilDateToDb, todayInSaoPaulo } from "../common/civil-date";
 import { FieldCipher } from "../common/crypto/field-cipher";
 import { PrismaService } from "../database/prisma.service";
+import type { Prisma } from "../generated/prisma/client";
 import { SpacesService } from "../spaces/spaces.service";
 import { EntryErrors } from "./entries.errors";
 import type { EntryKind, EntryView } from "./entries.schemas";
@@ -65,6 +66,16 @@ export interface NewAdjustment {
 /** Tipos que vão para a lixeira e voltam por `/v1/entries`. A abertura de conta não sai. */
 const TRASHABLE: EntryKind[] = ["income", "expense", "transfer", "adjustment"];
 
+/** Modelo que a conta recorrente usa para gerar os lançamentos. */
+export interface EntryTemplate {
+  recurrenceId: string;
+  kind: "income" | "expense";
+  amount: number;
+  accountId: string;
+  categoryId: string | null;
+  description: string | null;
+}
+
 export interface ListFilter {
   from?: string;
   to?: string;
@@ -75,12 +86,13 @@ export interface ListFilter {
 }
 
 const include = {
-  movements: { select: { accountId: true, amount: true }, orderBy: { id: "asc" } },
+  movements: { select: { accountId: true, amount: true, cashDate: true }, orderBy: { id: "asc" } },
   categories: { select: { categoryId: true }, orderBy: { id: "asc" }, take: 1 },
 } as const;
 
 type EntryRow = {
   id: string;
+  recurrenceId: string | null;
   kind: EntryKind;
   date: Date;
   description: string | null;
@@ -89,7 +101,7 @@ type EntryRow = {
   dueOn: Date | null;
   deletedAt: Date | null;
   version: number;
-  movements: { accountId: string; amount: bigint }[];
+  movements: { accountId: string; amount: bigint; cashDate: Date }[];
   categories: { categoryId: string }[];
 };
 
@@ -135,14 +147,19 @@ export class EntriesService {
 
   /**
    * Cria dentro de uma transação já aberta. Sem `invoiceId`, recusa cartão: compra no cartão precisa da
-   * fatura certa, que é a área do cartão (M2-09) que escolhe.
+   * fatura certa, que é a área do cartão (M2-09) que escolhe. Ela também passa a data de caixa (o
+   * vencimento da fatura) e, na compra parcelada, a compra e o número da parcela.
    */
   async createInTx(
     tx: Tx,
     spaceId: string,
     userId: string,
     input: NewEntry,
-    options: { invoiceId?: string } = {},
+    options: {
+      invoiceId?: string;
+      cashDate?: string;
+      installment?: { purchaseId: string; number: number };
+    } = {},
   ): Promise<EntryView> {
     await this.checkAccount(
       tx,
@@ -163,12 +180,16 @@ export class EntriesService {
         notesCiphertext: input.notes ? this.encryptNotes(spaceId, input.notes) : null,
         paid,
         dueOn: input.dueOn ? civilDateToDb(input.dueOn) : null,
+        installmentPurchaseId: options.installment?.purchaseId ?? null,
+        installmentNumber: options.installment?.number ?? null,
         createdByUserId: userId,
         movements: {
           create: {
             accountId: input.accountId,
             amount: signed,
-            cashDate: civilDateToDb(cashDate(input.date, paid, input.dueOn ?? null)),
+            cashDate: civilDateToDb(
+              options.cashDate ?? cashDate(input.date, paid, input.dueOn ?? null),
+            ),
             invoiceId: options.invoiceId ?? null,
           },
         },
@@ -181,6 +202,79 @@ export class EntriesService {
     const view = this.toView(spaceId, row);
     await this.audit(tx, spaceId, userId, row.id, "create", diff(null, snapshot(view)));
     return view;
+  }
+
+  /** Confere conta e categoria do modelo de uma conta recorrente, com as mesmas regras do lançamento. */
+  async checkTemplate(
+    db: Db,
+    spaceId: string,
+    template: { kind: "income" | "expense"; accountId: string; categoryId?: string | null },
+  ): Promise<void> {
+    await this.checkAccount(db, spaceId, template.accountId, EntryErrors.cardNeedsInvoice);
+    if (template.categoryId) {
+      await this.checkCategory(db, spaceId, template.categoryId, template.kind);
+    }
+  }
+
+  /**
+   * Gera os lançamentos de uma conta recorrente (RNF-DAD-08), um por data, todos "a pagar" com vencimento
+   * na própria data. Pula datas que a recorrência já tem: o índice único (recorrência, data) garante que
+   * nunca há dois. Quem chama trava a linha da recorrência. Devolve quantos criou.
+   */
+  async generateInTx(
+    tx: Tx,
+    spaceId: string,
+    template: EntryTemplate,
+    dates: string[],
+  ): Promise<number> {
+    if (dates.length === 0) return 0;
+    const existing = await tx.entry.findMany({
+      where: {
+        recurrenceId: template.recurrenceId,
+        occurrenceDate: { in: dates.map(civilDateToDb) },
+      },
+      select: { occurrenceDate: true },
+    });
+    const taken = new Set(existing.map((e) => dateOf(e.occurrenceDate!)));
+    let created = 0;
+    for (const date of dates) {
+      if (taken.has(date)) continue;
+      const day = civilDateToDb(date);
+      const row = await tx.entry.create({
+        data: {
+          spaceId,
+          kind: template.kind,
+          date: day,
+          description: template.description,
+          paid: false,
+          dueOn: day,
+          recurrenceId: template.recurrenceId,
+          occurrenceDate: day,
+          movements: {
+            create: {
+              accountId: template.accountId,
+              amount: signedAmount(template.kind, template.amount),
+              cashDate: day,
+            },
+          },
+          categories: template.categoryId
+            ? { create: { categoryId: template.categoryId, amount: BigInt(template.amount) } }
+            : undefined,
+        },
+        include,
+      });
+      // Sem pessoa: quem cria é o agendador (ou a criação da recorrência, que fica no histórico dela).
+      await this.audit(
+        tx,
+        spaceId,
+        null,
+        row.id,
+        "create",
+        diff(null, snapshot(this.toView(spaceId, row))),
+      );
+      created++;
+    }
+    return created;
   }
 
   /**
@@ -258,12 +352,82 @@ export class EntriesService {
     };
   }
 
-  async update(userId: string, id: string, changes: EntryChanges): Promise<EntryView> {
+  /** Contas do mês por vencimento. Compras e parcelas no cartão aparecem na fatura. */
+  async listCalendar(
+    userId: string,
+    query: { month: string; limit: number; cursor?: string | undefined },
+  ) {
     const spaceId = await this.spaceOf(userId);
+    const start = civilDateToDb(`${query.month}-01`);
+    const end = new Date(start);
+    end.setUTCMonth(end.getUTCMonth() + 1);
+    const cursor = query.cursor ? decodeCursor(query.cursor) : null;
+    const after = cursor ? civilDateToDb(cursor.date) : null;
+    if (
+      after &&
+      (!Number.isFinite(after.getTime()) ||
+        after < start ||
+        after >= end ||
+        dateOf(after) !== cursor?.date)
+    ) {
+      throw EntryErrors.invalidCursor();
+    }
+
+    const rows = await this.prisma.entry.findMany({
+      where: {
+        ...calendarFilter(spaceId),
+        dueOn: { gte: start, lt: end },
+        ...(cursor && after
+          ? { OR: [{ dueOn: { gt: after } }, { dueOn: after, id: { gt: cursor.id } }] }
+          : {}),
+      },
+      orderBy: [{ dueOn: "asc" }, { id: "asc" }],
+      take: query.limit + 1,
+      include,
+    });
+    const today = todayInSaoPaulo();
+    const items = rows.slice(0, query.limit).map((row) => {
+      const entry = this.toView(spaceId, row);
+      const dueOn = dateOf(row.dueOn!);
+      return {
+        id: entry.id,
+        kind: entry.kind,
+        description: entry.description,
+        amount: entry.amount,
+        dueOn,
+        status: entry.paid ? "paid" : dueOn < today ? "overdue" : "pending",
+        paidOn: entry.paid ? dateOf(row.movements[0]!.cashDate) : null,
+        version: entry.version,
+      };
+    });
+    const last = items.at(-1);
+    return {
+      items,
+      nextCursor: rows.length > query.limit && last ? encodeCursor(last.dueOn, last.id) : null,
+    };
+  }
+
+  async update(
+    userId: string,
+    id: string,
+    changes: EntryChanges,
+    settledOn?: string,
+  ): Promise<EntryView> {
+    const spaceId = await this.spaceOf(userId);
+    if (settledOn && settledOn > todayInSaoPaulo()) throw EntryErrors.dateInFuture();
     return this.prisma.$transaction(async (tx) => {
-      const current = await this.findLive(tx, spaceId, id, ["income", "expense"]);
+      const current = settledOn
+        ? await tx.entry.findFirst({ where: { ...calendarFilter(spaceId), id }, include })
+        : await this.findLive(tx, spaceId, id, ["income", "expense"]);
+      if (!current) throw EntryErrors.notFound();
+      if (settledOn && current.paid) throw EntryErrors.versionConflict();
       const before = this.toView(spaceId, current);
       const kind = current.kind as "income" | "expense";
+      // Compra no cartão: a data de caixa é o vencimento da fatura, que a edição daqui recalcularia errado.
+      const onInvoice = await tx.movement.count({
+        where: { entryId: id, invoiceId: { not: null } },
+      });
+      if (onInvoice > 0) throw EntryErrors.cardPurchaseNotEditable();
 
       if (changes.accountId !== undefined && changes.accountId !== before.accountId) {
         await this.checkAccount(tx, spaceId, changes.accountId, EntryErrors.cardNeedsInvoice);
@@ -280,7 +444,13 @@ export class EntriesService {
             ? null
             : this.encryptNotes(spaceId, changes.notes);
       const { count } = await tx.entry.updateMany({
-        where: { id, spaceId, version: changes.version, deletedAt: null },
+        where: {
+          id,
+          spaceId,
+          version: changes.version,
+          deletedAt: null,
+          ...(settledOn ? { paid: false } : {}),
+        },
         data: {
           date: changes.date === undefined ? undefined : civilDateToDb(changes.date),
           description: changes.description,
@@ -301,12 +471,15 @@ export class EntriesService {
       const date = changes.date ?? before.date;
       const paid = changes.paid ?? before.paid;
       const dueOn = changes.dueOn === undefined ? before.dueOn : changes.dueOn;
+      const previousCashDate = dateOf(current.movements[0]!.cashDate);
+      const paidDate =
+        settledOn ?? (before.paid && previousCashDate !== before.date ? previousCashDate : date);
       await tx.movement.updateMany({
         where: { entryId: id },
         data: {
           accountId: changes.accountId,
           amount: signedAmount(kind, amount),
-          cashDate: civilDateToDb(cashDate(date, paid, dueOn)),
+          cashDate: civilDateToDb(cashDate(paidDate, paid, dueOn)),
         },
       });
       const categoryId = changes.categoryId === undefined ? before.categoryId : changes.categoryId;
@@ -321,6 +494,7 @@ export class EntriesService {
       const after = this.toView(spaceId, row);
       const changed = diff(snapshot(before), snapshot(after));
       if (changes.notes !== undefined && changes.notes !== before.notes) changed.notes = "changed";
+      if (settledOn) changed.paidOn = [null, settledOn];
       await this.audit(tx, spaceId, userId, id, "update", changed);
       return after;
     });
@@ -450,8 +624,13 @@ export class EntriesService {
 
     await tx.$queryRaw`SELECT id FROM accounts WHERE id = ${accountId}::uuid AND space_id = ${spaceId}::uuid FOR UPDATE`;
     await this.checkAccount(tx, spaceId, accountId, EntryErrors.adjustmentOnCard);
+    const adjustmentDate = civilDateToDb(date);
     const sum = await tx.movement.aggregate({
-      where: { accountId, entry: { spaceId, paid: true, deletedAt: null } },
+      where: {
+        accountId,
+        cashDate: { lte: adjustmentDate },
+        entry: { spaceId, paid: true, deletedAt: null },
+      },
       _sum: { amount: true },
     });
     const current = sum._sum.amount ?? 0n;
@@ -463,11 +642,11 @@ export class EntriesService {
       data: {
         spaceId,
         kind: "adjustment",
-        date: civilDateToDb(date),
+        date: adjustmentDate,
         notesCiphertext: input.notes ? this.encryptNotes(spaceId, input.notes) : null,
         paid: true,
         createdByUserId: userId,
-        movements: { create: { accountId, amount: difference, cashDate: civilDateToDb(date) } },
+        movements: { create: { accountId, amount: difference, cashDate: adjustmentDate } },
       },
       include,
     });
@@ -535,7 +714,7 @@ export class EntriesService {
   private audit(
     tx: Tx,
     spaceId: string,
-    actorUserId: string,
+    actorUserId: string | null,
     entityId: string,
     action: "create" | "update" | "delete" | "restore",
     changes: Record<string, unknown>,
@@ -568,6 +747,7 @@ export class EntriesService {
       amount: Math.abs(toCents(first.amount)),
       accountId: first.accountId,
       toAccountId: destination?.accountId ?? null,
+      recurrenceId: row.recurrenceId,
       movements: row.movements.map((m) => ({ accountId: m.accountId, amount: toCents(m.amount) })),
       categoryId: row.categories[0]?.categoryId ?? null,
       description: row.description,
@@ -583,6 +763,16 @@ export class EntriesService {
 }
 
 const notesContext = (spaceId: string) => `entries.notes:${spaceId}`;
+
+function calendarFilter(spaceId: string): Prisma.EntryWhereInput {
+  return {
+    spaceId,
+    kind: { in: ["income", "expense"] },
+    deletedAt: null,
+    dueOn: { not: null },
+    movements: { some: { invoiceId: null, account: { spaceId, kind: { not: "credit_card" } } } },
+  };
+}
 
 function signedAmount(kind: "income" | "expense", amount: number): bigint {
   return kind === "expense" ? -BigInt(amount) : BigInt(amount);
