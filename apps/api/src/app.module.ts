@@ -17,6 +17,7 @@ import { readEnv } from "./config/env";
 import { DatabaseModule } from "./database/database.module";
 import { DiagnosisModule } from "./diagnosis/diagnosis.module";
 import { EntriesModule } from "./entries/entries.module";
+import { HomeModule } from "./home/home.module";
 import { HealthController } from "./health/health.controller";
 import { MailModule } from "./mail/mail.module";
 import { RecurrencesModule } from "./recurrences/recurrences.module";
@@ -42,6 +43,7 @@ const env = readEnv();
     DiagnosisModule,
     BudgetsModule,
     CardsModule,
+    HomeModule,
   ],
   controllers: [HealthController],
   providers: [

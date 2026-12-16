@@ -6,6 +6,7 @@ import { METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
 import { ModulesContainer } from "@nestjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { todayInSaoPaulo } from "../src/common/civil-date";
 import { IS_PUBLIC } from "../src/common/public.decorator";
 import { freshEmail, startTestApp } from "./support/test-app";
 import type { TestApp, TestUser } from "./support/test-app";
@@ -291,6 +292,30 @@ const cases: Record<string, Case> = {
     expect(attempt.status).toBe(404);
     expect(await t.prisma.invoice.count({ where: { cardAccountId: card.body.id } })).toBe(0);
     expect(await t.prisma.movement.count({ where: { accountId: card.body.id } })).toBe(0);
+  },
+
+  "GET /v1/home/summary": async (ana, bia) => {
+    const account = await ana.post("/v1/accounts").send({
+      kind: "checking",
+      name: "Conta do Início",
+      openingBalance: 60_000,
+    });
+    expect(account.status).toBe(201);
+    const today = todayInSaoPaulo();
+    const entry = await ana.post("/v1/entries").send({
+      kind: "expense",
+      amount: 3_000,
+      date: today,
+      accountId: account.body.id,
+      paid: false,
+    });
+    expect(entry.status).toBe(201);
+    const own = await ana.get("/v1/home/summary");
+    const other = await bia.get("/v1/home/summary");
+    expect(own.status).toBe(200);
+    expect(own.body).toMatchObject({ balance: 60_000, expense: 3_000, owed: 3_000 });
+    expect(other.status).toBe(200);
+    expect(other.body).toMatchObject({ balance: 0, expense: 0, owed: 0 });
   },
 
   "GET /v1/entries": async (ana, bia) => {
