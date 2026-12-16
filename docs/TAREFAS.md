@@ -136,7 +136,7 @@ Divisão do REQUISITOS.md: A em importação (e no que mexe na tabela de lançam
 | M4-04 | Salvar o plano escolhido com as premissas e a versão do motor que calculou; trocar de plano guarda o anterior, para medir quem muda de caminho (uma migração) | RF-CMP-08 | M4-03 | A |
 | M4-05 | Tela do comparador na aba Planejar: os 3 caminhos lado a lado, "cabe" ou "não cabe", premissas à vista, mudar e recalcular na hora, comissão por parceiro, aviso de que é simulação e não oferta de crédito, escolher o plano | RF-CMP-01..09 | M4-03, M4-04, M4-10 | A |
 | M4-06 | Mapa de dados em `docs/`: o que coleta, para quê, base legal, onde fica, quem recebe e por quanto tempo; consentimento só para o que depende dele (parceiros, WhatsApp), separado, não pré-marcado e revogável | RNF-SEG-31 | M4-12 | A (B revisa) |
-| M4-07 | Teste de ponta a ponta (Playwright): diagnóstico → meta → comparador → parceiro | RNF-QUA-04 | M0-13, M4-05, M4-13 | A |
+| M4-07 | Teste de ponta a ponta (Playwright): diagnóstico → meta → comparador → parceiro | RNF-QUA-04 | M0-13, M2-13, M2-14, M4-05, M4-13 | A |
 | M4-08 | Motor: progresso da meta — quanto já juntou, quanto falta, data prevista no ritmo dos aportes e aviso quando esse ritmo passa do prazo desejado | RF-MET-02, 04 | M0-03 | B |
 | M4-09 | Meta na API: uma meta principal (carro, moto ou imóvel, valor e prazo desejado), aportes e progresso (uma migração: meta e aporte) | RF-MET-01..03 | M4-08, M2-01 | B |
 | M4-10 | Tela da meta, primeira tela da aba Planejar: criar a meta, ver o progresso, registrar aporte e o aviso de ritmo | RF-MET-01..04 | M4-09 | B |
