@@ -1,6 +1,7 @@
 // Cliente dos cartões (M2-08, `GET/POST/PATCH /v1/cards`).
-// Com NEXT_PUBLIC_AUTH_API=1 a web usa a API de verdade pelo próprio endereço (/api/*, que o Next repassa
-// para a API, como no login do M0-09); a sessão vai no cookie. Sem isso, usa um mock em memória.
+// A web usa a API de verdade pelo próprio endereço (/api/*, que o Next repassa para a API, como no login
+// do M0-09); a sessão vai no cookie. Em produção é sempre a API; fora dela, sem NEXT_PUBLIC_AUTH_API=1,
+// usa um mock em memória.
 
 export interface CardView {
   id: string;
@@ -94,5 +95,6 @@ export function createMockCardsClient(): CardsClient {
 }
 
 export function cardsClient(): CardsClient {
-  return process.env.NEXT_PUBLIC_AUTH_API === "1" ? httpCardsClient : createMockCardsClient();
+  const useApi = process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_AUTH_API === "1";
+  return useApi ? httpCardsClient : createMockCardsClient();
 }
