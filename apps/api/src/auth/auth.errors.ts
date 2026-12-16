@@ -23,4 +23,8 @@ export const AuthErrors = {
   sessionExpired: () => unauthorized("session_expired", T.sessionExpired),
   sessionRevoked: () => unauthorized("session_revoked", T.sessionRevoked),
   sessionNotFound: () => new ApiError(HttpStatus.NOT_FOUND, "not_found", T.sessionNotFound),
+  sameEmail: () => bad("same_email", T.sameEmail),
+  emailChangePending: () =>
+    new ApiError(HttpStatus.CONFLICT, "email_change_pending", T.emailChangePending),
+  emailChangeNotFound: () => new ApiError(HttpStatus.NOT_FOUND, "not_found", T.emailChangeNotFound),
 };

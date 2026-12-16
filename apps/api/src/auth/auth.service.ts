@@ -7,15 +7,15 @@ import { PrismaService } from "../database/prisma.service";
 import type { User } from "../generated/prisma/client";
 import { Mailer } from "../mail/mailer";
 import { AUTH_LIMITS, type AuthLimits } from "./auth-limits";
+import { EMAIL_CONTEXT, MAX_ATTEMPTS } from "./auth.constants";
 import { AuthErrors } from "./auth.errors";
 import type { UserView, VerifyCodeDto } from "./auth.schemas";
+import { EmailChangeService } from "./email-change.service";
 
 export const CODE_TTL_SECONDS = 600;
 export const RESEND_SECONDS = 60;
-export const MAX_ATTEMPTS = 5;
 const DAY_MS = 86_400_000;
 
-const EMAIL_CONTEXT = "users.email";
 const IP_CONTEXT = "login_codes.ip";
 const CODE_CONTEXT = "login_codes.code";
 
@@ -29,6 +29,7 @@ export class AuthService {
     private readonly cipher: FieldCipher,
     private readonly mailer: Mailer,
     @Inject(AUTH_LIMITS) private readonly limits: AuthLimits,
+    private readonly emailChanges: EmailChangeService,
   ) {}
 
   /** Manda um código. A resposta é a mesma exista a conta ou não: a conta nem é consultada aqui. */
@@ -82,6 +83,8 @@ export class AuthService {
     const { email, code, consent } = body;
     const now = new Date();
     const emailHash = this.cipher.blindIndex(email, EMAIL_CONTEXT);
+    // Uma troca de e-mail deste endereço que venceu as 24 h vale antes de procurar a conta.
+    await this.emailChanges.applyDue({ emailHash });
 
     // Vale só o código mais novo deste e-mail.
     const latest = await this.prisma.loginCode.findFirst({
@@ -137,6 +140,7 @@ export class AuthService {
 
   /** Dados da conta para a tela. Conta apagada não aparece. */
   async findUser(id: string): Promise<UserView | null> {
+    await this.emailChanges.applyDue({ userId: id });
     const user = await this.prisma.user.findFirst({ where: { id, deletedAt: null } });
     return user ? this.toView(user) : null;
   }

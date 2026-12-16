@@ -39,6 +39,10 @@ antes da API ficar pronta. Mudou algo aqui? É por PR, com os dois de acordo, e 
 | `DELETE /v1/auth/sessions/:id` | — | `204` | `404 not_found` |
 | `DELETE /v1/auth/sessions` | — | `204`, sai de **todos** os aparelhos, este também | `401` |
 | `GET /v1/me` | — | `200 User` | `401 unauthenticated` |
+| `POST /v1/me/email-change` | `{ newEmail }` | `202 { expiresInSeconds: 600 }`, igual exista conta com o e-mail novo ou não | `400 same_email`, `409 email_change_pending`, `429 too_many_requests` |
+| `POST /v1/me/email-change/confirm` | `{ oldCode, newCode }` | `200 { effectiveAt }`: a troca fica marcada para 24 h depois | `400 invalid_code`, `400 code_expired`, `400 too_many_attempts`, `404 not_found` |
+| `GET /v1/me/email-change` | — | `200 { item: { newEmail, status: "awaiting_codes" \| "scheduled", effectiveAt } \| null }` | `401` |
+| `DELETE /v1/me/email-change` | — | `204`, cancela a troca | `404 not_found` |
 
 Regras:
 - **Código (RNF-SEG-16):** tem 6 dígitos e vale 10 minutos. Na 5ª tentativa errada ele é queimado (`too_many_attempts`), e a pessoa pede outro.
@@ -47,6 +51,14 @@ Regras:
   - `true`: a sessão dura até 30 dias de uso;
   - `false`: termina quando o navegador fecha.
 - **Refresh trocado a cada uso (RNF-SEG-20):** se alguém usar um refresh antigo, a sessão inteira cai, com `401 session_revoked`.
+- **Recuperar o acesso = trocar o e-mail (RF-CON-03, RNF-SEG-19, M0-10).** Só logada, e só com o e-mail antigo:
+  - a pessoa digita o e-mail novo e recebe um código em cada e-mail. Os dois juntos confirmam a troca;
+  - cada e-mail recebe um código próprio da troca, que diz para qual e-mail ela é e não serve para entrar;
+  - se o e-mail novo já é de outra conta, a resposta é a mesma (`202`), mas ele recebe só um aviso, sem código. Assim, ninguém descobre por aqui quem tem conta (RNF-SEG-17);
+  - a troca só vale **24 h depois**. Os dois e-mails recebem aviso, e qualquer aparelho logado pode cancelar nesse tempo;
+  - quando a troca acontece, os outros aparelhos saem da conta; o que confirmou a troca continua dentro;
+  - a tela "Minha conta" usa o `GET` para mostrar "Troca marcada para <data>" com o botão "Cancelar";
+  - quem perdeu o e-mail antigo não troca sozinho: fala com o suporte, até existir o segundo fator.
 
 ## 3. Formato dos erros
 
@@ -67,6 +79,7 @@ A web mostra o `message` direto. Para decidir o que fazer, olha só o `code`.
 | `session_expired` | Chama o refresh uma vez e repete a chamada. |
 | `session_revoked`, `unauthenticated` | Vai para a tela de e-mail. |
 | `too_many_requests` | Mostra a mensagem e respeita o `Retry-After`, em segundos. |
+| `same_email`, `email_change_pending` | Mostra a mensagem no campo do e-mail novo. |
 
 ## 4. Cookies e segurança (web)
 
@@ -146,6 +159,9 @@ export const AuthErrorCode = z.enum([
   "session_revoked",
   "unauthenticated",
   "too_many_requests",
+  "same_email",
+  "email_change_pending",
+  "not_found",
   "validation_failed",
 ]);
 ```

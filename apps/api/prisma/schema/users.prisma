@@ -13,6 +13,7 @@ model User {
 
   consents Consent[]
   sessions Session[]
+  emailChanges EmailChange[]
 
   @@map("users")
 }

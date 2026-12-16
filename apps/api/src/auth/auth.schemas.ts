@@ -30,6 +30,12 @@ export const RefreshBody = z.preprocess(
 
 export const SessionIdParam = z.strictObject({ id: z.uuid() });
 
+export const EmailChangeBody = z.strictObject({ newEmail: Email });
+export const ConfirmEmailChangeBody = z.strictObject({
+  oldCode: OneTimeCode,
+  newCode: OneTimeCode,
+});
+
 export class RequestCodeDto extends createZodDto(RequestCodeBody) {}
 export class VerifyCodeDto extends createZodDto(VerifyCodeBody) {}
 
@@ -40,3 +46,5 @@ export interface UserView {
 }
 export class RefreshDto extends createZodDto(RefreshBody) {}
 export class SessionIdDto extends createZodDto(SessionIdParam) {}
+export class EmailChangeDto extends createZodDto(EmailChangeBody) {}
+export class ConfirmEmailChangeDto extends createZodDto(ConfirmEmailChangeBody) {}
