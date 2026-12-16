@@ -11,6 +11,7 @@ import {
   Res,
 } from "@nestjs/common";
 import { ApiHeader, ApiTags } from "@nestjs/swagger";
+import { ZodValidationPipe } from "nestjs-zod";
 import type { Response } from "express";
 
 import { CurrentAuth } from "../auth/auth.guard";
@@ -25,6 +26,9 @@ import {
   CreatePurchaseDto,
   ListCardsDto,
   ListInvoicesDto,
+  InvoiceParamDto,
+  SettleInvoiceBody,
+  type InvoiceSettlement,
   UpdateCardDto,
 } from "./cards.schemas";
 import { CardsService } from "./cards.service";
@@ -67,6 +71,30 @@ export class CardsController {
     @Query() query: ListInvoicesDto,
   ) {
     return this.invoices.list(auth.userId, params.id, query.count ?? 3);
+  }
+
+  @Post(":id/invoices/:month/settlements")
+  @ApiHeader(idempotencyHeader)
+  async settleInvoice(
+    @CurrentAuth() auth: AuthContext,
+    @Param() params: InvoiceParamDto,
+    @Body(new ZodValidationPipe(SettleInvoiceBody)) body: InvoiceSettlement,
+    @Headers("idempotency-key") key: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const spaceId = await this.cards.spaceOf(auth.userId);
+    const result = await this.idempotency.run(
+      {
+        userId: auth.userId,
+        key,
+        method: "POST",
+        path: `/v1/cards/${params.id}/invoices/${params.month}/settlements`,
+        body,
+      },
+      201,
+      (tx) => this.invoices.settleInTx(tx, spaceId, auth.userId, params.id, params.month, body),
+    );
+    return respond(res, result);
   }
 
   /** Compra no cartão, à vista ou parcelada (M2-09). Mesma chave de idempotência, mesma compra. */

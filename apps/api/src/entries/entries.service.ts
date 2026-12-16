@@ -429,6 +429,7 @@ export class EntriesService {
     const spaceId = await this.spaceOf(userId);
     await this.prisma.$transaction(async (tx) => {
       await this.findLive(tx, spaceId, id, TRASHABLE);
+      await this.checkInvoiceMutation(tx, id);
       await tx.entry.update({
         where: { id },
         data: { deletedAt: new Date(), version: { increment: 1 } },
@@ -444,6 +445,7 @@ export class EntriesService {
       select: { id: true },
     });
     if (!current) throw EntryErrors.notFound();
+    await this.checkInvoiceMutation(tx, id);
     await tx.entry.update({ where: { id }, data: { deletedAt: null, version: { increment: 1 } } });
     await this.audit(tx, spaceId, userId, id, "restore", {});
     const row = await tx.entry.findFirstOrThrow({ where: { id, spaceId }, include });
@@ -460,9 +462,15 @@ export class EntriesService {
     spaceId: string,
     userId: string,
     input: NewTransfer,
+    invoiceId?: string,
   ): Promise<EntryView> {
-    await this.checkTransferAccounts(tx, spaceId, input.fromAccountId, input.toAccountId);
+    if (invoiceId) {
+      await this.checkAccount(tx, spaceId, input.fromAccountId, EntryErrors.transferNeedsCardArea);
+    } else {
+      await this.checkTransferAccounts(tx, spaceId, input.fromAccountId, input.toAccountId);
+    }
     const day = civilDateToDb(input.date);
+    const movements = transferMovements(input.fromAccountId, input.toAccountId, input.amount, day);
     const row = await tx.entry.create({
       data: {
         spaceId,
@@ -473,7 +481,10 @@ export class EntriesService {
         paid: true,
         createdByUserId: userId,
         movements: {
-          create: transferMovements(input.fromAccountId, input.toAccountId, input.amount, day),
+          create: movements.map((movement) => ({
+            ...movement,
+            ...(invoiceId && movement.accountId === input.toAccountId ? { invoiceId } : {}),
+          })),
         },
       },
       include,
@@ -487,6 +498,7 @@ export class EntriesService {
     const spaceId = await this.spaceOf(userId);
     return this.prisma.$transaction(async (tx) => {
       const before = this.toView(spaceId, await this.findLive(tx, spaceId, id, ["transfer"]));
+      await this.checkInvoiceMutation(tx, id);
       const from = changes.fromAccountId ?? before.accountId;
       const to = changes.toAccountId ?? before.toAccountId!;
       if (from !== before.accountId || to !== before.toAccountId) {
@@ -595,6 +607,19 @@ export class EntriesService {
     if (!row) throw EntryErrors.notFound();
     if (!kinds.includes(row.kind)) throw EntryErrors.notEditable();
     return row;
+  }
+
+  private async checkInvoiceMutation(tx: Tx, entryId: string) {
+    const movement = await tx.movement.findFirst({
+      where: { entryId, invoiceId: { not: null } },
+      select: { invoiceId: true, accountId: true, amount: true },
+    });
+    if (!movement) return;
+    await tx.$queryRaw`SELECT id FROM accounts WHERE id = ${movement.accountId}::uuid FOR UPDATE`;
+    const settlements = await tx.movement.count({
+      where: { invoiceId: movement.invoiceId, amount: { gt: 0n }, entry: { deletedAt: null } },
+    });
+    if (movement.amount > 0n || settlements > 0) throw EntryErrors.invoiceMutation();
   }
 
   private async checkTransferAccounts(tx: Tx, spaceId: string, from: string, to: string) {

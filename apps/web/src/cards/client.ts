@@ -30,6 +30,10 @@ export interface NewPurchase {
   description?: string;
 }
 
+export type Settlement = { amount: number; date: string } & (
+  { kind: "payment"; fromAccountId: string } | { kind: "credit"; description: string }
+);
+
 export interface InvoiceItem {
   entryId: string;
   date: string;
@@ -67,6 +71,12 @@ export interface CardsClient {
   archive(card: CardView): Promise<CardResult<CardView>>;
   invoices(card: CardView, count: number): Promise<CardResult<InvoicesView>>;
   purchase(card: CardView, input: NewPurchase): Promise<CardResult<unknown>>;
+  settle(
+    card: CardView,
+    month: string,
+    input: Settlement,
+    key: string,
+  ): Promise<CardResult<unknown>>;
 }
 
 const unexpected = "Não deu para falar com o servidor. Tente de novo em instantes.";
@@ -111,6 +121,10 @@ export const httpCardsClient: CardsClient = {
   archive: (card) =>
     call<CardView>("PATCH", `/cards/${card.id}`, { version: card.version, archived: true }),
   invoices: (card, count) => call<InvoicesView>("GET", `/cards/${card.id}/invoices?count=${count}`),
+  settle: (card, month, input, key) =>
+    call<unknown>("POST", `/cards/${card.id}/invoices/${month}/settlements`, input, {
+      "Idempotency-Key": key,
+    }),
   // A chave de idempotência evita lançar a compra duas vezes num clique duplo ou numa nova tentativa.
   purchase: (card, input) =>
     call<unknown>("POST", `/cards/${card.id}/purchases`, input, {
@@ -168,13 +182,37 @@ export function createMockCardsClient(): CardsClient {
             const inside = mine.filter((item) => item.month === month);
             return {
               ...invoiceForMonth(billing, month),
-              status: "open" as const,
+              status:
+                inside.length > 0 && inside.reduce((sum, item) => sum + item.amount, 0) === 0
+                  ? ("paid" as const)
+                  : ("open" as const),
               total: inside.reduce((sum, item) => sum + item.amount, 0),
               items: inside,
             };
           }),
         },
       };
+    },
+    async settle(card, month, input) {
+      const amountDue = items
+        .filter((item) => item.cardId === card.id && item.month === month)
+        .reduce((sum, item) => sum + item.amount, 0);
+      if (input.amount > amountDue)
+        return { ok: false, message: "Confira o valor em aberto da fatura." };
+      items = [
+        ...items,
+        {
+          cardId: card.id,
+          month,
+          entryId: `mock-${next++}`,
+          date: input.date,
+          amount: -input.amount,
+          description: input.kind === "credit" ? input.description : "Pagamento da fatura",
+          installmentNumber: null,
+          installmentCount: null,
+        },
+      ];
+      return { ok: true, value: null };
     },
     async purchase(card, input) {
       const plan = installmentPlan(
@@ -203,5 +241,7 @@ export function createMockCardsClient(): CardsClient {
 }
 
 export function cardsClient(): CardsClient {
-  return process.env.NEXT_PUBLIC_AUTH_API === "1" ? httpCardsClient : createMockCardsClient();
+  return process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_AUTH_API === "1"
+    ? httpCardsClient
+    : createMockCardsClient();
 }

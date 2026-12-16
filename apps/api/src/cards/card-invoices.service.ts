@@ -1,11 +1,13 @@
 import { Injectable } from "@nestjs/common";
 
-import { dbToCivilDate, todayInSaoPaulo } from "../common/civil-date";
+import { civilDateToDb, dbToCivilDate, todayInSaoPaulo } from "../common/civil-date";
+import type { Prisma } from "../generated/prisma/client";
+import { EntriesService } from "../entries/entries.service";
 import { PrismaService } from "../database/prisma.service";
 import { SpacesService } from "../spaces/spaces.service";
 import { invoiceForMonth, invoiceForPurchase } from "./card-billing";
 import { CardErrors } from "./cards.errors";
-import type { InvoicesView } from "./cards.schemas";
+import type { InvoicesView, InvoiceSettlement } from "./cards.schemas";
 
 type InvoiceDates = { month: string; opensOn: string; closesOn: string; dueOn: string };
 
@@ -22,7 +24,86 @@ export class CardInvoicesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly spaces: SpacesService,
+    private readonly entries: EntriesService,
   ) {}
+
+  async settleInTx(
+    tx: Prisma.TransactionClient,
+    spaceId: string,
+    userId: string,
+    cardId: string,
+    month: string,
+    input: InvoiceSettlement,
+  ) {
+    await tx.$queryRaw`SELECT id FROM accounts WHERE id = ${cardId}::uuid AND space_id = ${spaceId}::uuid AND kind = 'credit_card' FOR UPDATE`;
+    const invoice = await tx.invoice.findFirst({
+      where: { referenceMonth: month, cardAccountId: cardId, card: { spaceId } },
+      select: { id: true, status: true },
+    });
+    if (!invoice) throw CardErrors.notFound();
+    if (invoice.status === "paid") throw CardErrors.invoiceSettled();
+    const balance = await tx.movement.aggregate({
+      where: { invoiceId: invoice.id, entry: { spaceId, paid: true, deletedAt: null } },
+      _sum: { amount: true },
+    });
+    const outstanding = -(balance._sum.amount ?? 0n);
+    const amount = BigInt(input.amount);
+    if (amount > outstanding || input.date > todayInSaoPaulo())
+      throw CardErrors.invalidSettlement();
+
+    let entryId: string;
+    if (input.kind === "payment") {
+      const entry = await this.entries.createTransferInTx(
+        tx,
+        spaceId,
+        userId,
+        {
+          fromAccountId: input.fromAccountId,
+          toAccountId: cardId,
+          amount: input.amount,
+          date: input.date,
+          description: "Pagamento da fatura",
+        },
+        invoice.id,
+      );
+      entryId = entry.id;
+    } else {
+      const date = civilDateToDb(input.date);
+      const entry = await tx.entry.create({
+        data: {
+          spaceId,
+          kind: "adjustment",
+          date,
+          description: input.description,
+          paid: true,
+          createdByUserId: userId,
+          movements: {
+            create: { accountId: cardId, cashDate: date, amount, invoiceId: invoice.id },
+          },
+        },
+        select: { id: true },
+      });
+      entryId = entry.id;
+      await tx.auditLog.create({
+        data: {
+          spaceId,
+          actorUserId: userId,
+          entityType: "entry",
+          entityId: entryId,
+          action: "create",
+          changes: { kind: [null, "adjustment"], amount: [null, input.amount] },
+        },
+      });
+    }
+    const remaining = outstanding - amount;
+    if (remaining === 0n) {
+      await tx.invoice.update({
+        where: { id: invoice.id },
+        data: { status: "paid", version: { increment: 1 } },
+      });
+    }
+    return { entryId, remaining: toCents(remaining) };
+  }
 
   async list(userId: string, cardId: string, count: number): Promise<InvoicesView> {
     const spaceId = await this.spaces.personalSpaceId(userId);

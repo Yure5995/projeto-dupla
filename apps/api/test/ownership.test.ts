@@ -293,6 +293,43 @@ const cases: Record<string, Case> = {
     expect(await t.prisma.movement.count({ where: { accountId: card.body.id } })).toBe(0);
   },
 
+  "POST /v1/cards/:id/invoices/:month/settlements": async (ana, bia) => {
+    const card = await ana.post("/v1/cards").send({
+      name: "Cartão para pagar",
+      creditLimit: 100_000,
+      closingDay: 25,
+      dueDay: 5,
+    });
+    expect(card.status).toBe(201);
+    const date = "2026-12-10";
+    const purchase = await ana
+      .post(`/v1/cards/${card.body.id}/purchases`)
+      .send({ amount: 8_000, date });
+    expect(purchase.status).toBe(201);
+    const month = purchase.body.installments[0].invoiceMonth;
+    const url = `/v1/cards/${card.body.id}/invoices/${month}/settlements`;
+    const credit = { kind: "credit", amount: 2_000, date, description: "Estorno de compra" };
+    expect((await bia.post(url).send(credit)).status).toBe(404);
+    const credited = await ana.post(url).send(credit);
+    expect(credited.status).toBe(201);
+    expect(credited.body.remaining).toBe(6_000);
+    const account = await ana.post("/v1/accounts").send({
+      kind: "checking",
+      name: "Conta para pagar",
+      openingBalance: 40_000,
+    });
+    expect(account.status).toBe(201);
+    const payment = { kind: "payment", fromAccountId: account.body.id, amount: 6_000, date };
+    const paid = await ana.post(url).set("Idempotency-Key", "pay-invoice").send(payment);
+    expect(paid.status).toBe(201);
+    expect(paid.body.remaining).toBe(0);
+    expect((await ana.post(url).set("Idempotency-Key", "pay-invoice").send(payment)).body).toEqual(
+      paid.body,
+    );
+    expect((await ana.del(`/v1/entries/${paid.body.entryId}`)).status).toBe(409);
+    expect((await ana.post(url).send(payment)).status).toBe(409);
+  },
+
   "GET /v1/entries": async (ana, bia) => {
     const { entry } = await anaEntry(ana);
     const biaList = await bia.get("/v1/entries?trash=false");
