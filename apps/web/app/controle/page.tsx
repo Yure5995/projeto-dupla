@@ -1,0 +1,29 @@
+import { Card, MoneyList } from "../../src/components";
+import { copy } from "../../src/copy";
+
+export default function Control() {
+  const text = copy.control;
+  return (
+    <>
+      <h1>{text.title}</h1>
+      <div className="grid">
+        <Card title={text.accounts}>
+          <MoneyList
+            entries={[
+              { label: text.bank, cents: 210000 },
+              { label: text.wallet, cents: 35000 },
+            ]}
+          />
+        </Card>
+        <Card title={text.recent}>
+          <MoneyList
+            entries={[
+              { label: text.market, cents: -18240 },
+              { label: text.transport, cents: -3600 },
+            ]}
+          />
+        </Card>
+      </div>
+    </>
+  );
+}
