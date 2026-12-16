@@ -53,14 +53,15 @@ Só lê o GitHub: não muda branch, arquivo nem nada no repositório.
    - PRs do outro esperando a **sua** revisão (abertos, não rascunho, sem revisão sua).
 6. **Decisões novas:** `git log origin/main --since="$desde" -p --format= -- docs/DECISOES.md | grep '^+- '`.
    Mostre cada linha nova inteira. Decisão nova é coisa que você **precisa** saber antes de programar.
-7. **Monte o resumo** em português simples, nesta ordem, pulando seções vazias:
+7. **Ambiente individual.** Para o login `Yure5995`, confira a [tarefa #170](https://github.com/Yure5995/projeto-dupla/issues/170). Para `omanramalho42`, confira a [tarefa #171](https://github.com/Yure5995/projeto-dupla/issues/171). Use o login autenticado. Se o GitHub CLI estiver indisponível, use apenas o nome do Git quando a identidade estiver clara. Se a tarefa estiver aberta, inclua a primeira etapa pendente em **Para você**, mesmo quando não houver outras novidades. Abra [o guia de ambiente](../../../docs/AMBIENTE-LOCAL.md), explique a primeira ação concreta e conduza uma etapa por vez: banco individual no Neon, chaves locais, web e API, chave de envio no Resend e teste de recebimento. A pessoa entra nos painéis dos provedores e guarda as credenciais diretamente no arquivo local. Peça apenas a confirmação da etapa, sem solicitar valores ou capturas com credenciais.
+8. **Monte o resumo** em português simples, nesta ordem, pulando seções vazias:
    - 📣 **Para você** (comentários, revisões pedidas, PR seu aprovado ou com mudança pedida);
    - 📌 **Decisões novas**;
    - ✅ **Entrou na main**;
    - 🛠️ **O outro está mexendo em** (branch, resumo, arquivos; ⚠️ nos que cruzam com os seus);
    - 👉 **Sugestão do próximo passo** (ex.: "sincronize antes de continuar", "revise o PR #3", "combine com o outro sobre `X`").
    Se não houver nada: "Nada novo do outro desde <data>."
-8. **Só no fim, se tudo deu certo**, grave a data de agora para a próxima vez:
+9. **Só no fim, se tudo deu certo**, grave a data de agora para a próxima vez:
    `date -u +%Y-%m-%dT%H:%M:%SZ > "$arq"`.
 
 ## começar `<tarefa>`
