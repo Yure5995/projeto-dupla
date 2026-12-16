@@ -36,6 +36,11 @@ export interface NewRecurrence {
   startDate: string;
   endDate?: string;
   count?: number;
+  /**
+   * Dia de referência do mês, para quem cria pelo código (o diagnóstico). Começar em 30/04 com dia 31
+   * faz maio voltar para 31. A rota `POST /v1/recurrences` não recebe: lá vale o dia da primeira data.
+   */
+  dayOfMonth?: number;
 }
 
 export interface RecurrenceChanges {
@@ -122,6 +127,7 @@ export class RecurrencesService implements OnModuleInit {
       startDate: input.startDate,
       ...(input.endDate ? { endDate: input.endDate } : {}),
       ...(input.count ? { count: input.count } : {}),
+      ...(input.dayOfMonth !== undefined ? { dayOfMonth: input.dayOfMonth } : {}),
     });
     await this.entries.checkTemplate(tx, spaceId, input);
     const row = await tx.recurrence.create({
