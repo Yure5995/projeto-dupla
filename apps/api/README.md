@@ -15,6 +15,13 @@ pnpm db:deploy
 4. Uma vez por banco, no SQL Editor do Neon, cole o conteúdo de `prisma/sql/app-role.sql`. Depois defina a senha do `rumo_app` e use esse usuário em `DATABASE_URL`.
 5. `pnpm dev` e abra http://localhost:3333/docs
 
+### Login e sessões
+
+- Toda rota é **fechada por padrão**. Rota aberta leva `@Public()` (ex.: `/health`, `/v1/auth/code`).
+- Na rota fechada, quem está logado vem com `@CurrentAuth()`: `{ userId, sessionId }`. Sempre filtre os dados por `userId`.
+- Todo `POST`/`PUT`/`PATCH`/`DELETE` exige o cabeçalho `X-Requested-With: rumo` (contra CSRF). O aplicativo manda `X-Client: mobile`.
+- Tokens: o de acesso vale 15 min e é assinado com `SESSION_TOKEN_KEY`. O de renovação é trocado a cada uso, e só o hash dele fica no banco.
+
 ### Entrar sem e-mail de verdade
 
 Em desenvolvimento (`MAIL_TRANSPORT=console`), o código de login aparece **no terminal** do `pnpm dev`, numa linha `[e-mail de desenvolvimento]`.
