@@ -11,6 +11,7 @@ import { z } from "zod";
 
 import { AppModule } from "../src/app.module";
 import { REDACTED_PATHS } from "../src/common/logging";
+import { Public } from "../src/common/public.decorator";
 import { readEnv } from "../src/config/env";
 import { setupApp } from "../src/setup-app";
 
@@ -19,6 +20,7 @@ class ExampleDto extends createZodDto(
   z.strictObject({ name: z.string().min(2), amountCents: z.number().int() }),
 ) {}
 
+@Public()
 @Controller("test")
 class TestOnlyController {
   @Post("validation")
@@ -79,6 +81,7 @@ describe("API básica (M0-04)", () => {
   it("validação devolve os campos com problema", async () => {
     const r = await request(app.getHttpServer())
       .post("/v1/test/validation")
+      .set("X-Requested-With", "rumo")
       .send({ name: "a", amountCents: 10.5 });
     expect(r.status).toBe(400);
     expect(r.body.code).toBe("validation_failed");
@@ -91,6 +94,7 @@ describe("API básica (M0-04)", () => {
   it("campo que não está no schema é recusado", async () => {
     const r = await request(app.getHttpServer())
       .post("/v1/test/validation")
+      .set("X-Requested-With", "rumo")
       .send({ name: "Ana", amountCents: 100, ownerId: "outra-pessoa" });
     expect(r.status).toBe(400);
   });
@@ -98,6 +102,7 @@ describe("API básica (M0-04)", () => {
   it("dados certos passam", async () => {
     const r = await request(app.getHttpServer())
       .post("/v1/test/validation")
+      .set("X-Requested-With", "rumo")
       .send({ name: "Ana", amountCents: 100 });
     expect(r.status).toBe(201);
     expect(r.body).toEqual({ name: "Ana", amountCents: 100 });

@@ -1,4 +1,4 @@
-// Área: contas (M0-06). Login e sessões entram no M0-07/M0-08.
+// Área: contas (M0-06). Login e sessões ficam em auth.prisma (M0-07/M0-08).
 
 /// Pessoa com conta. O e-mail fica cifrado (RNF-SEG-02); a busca usa o índice cego `emailHash`.
 model User {
@@ -11,7 +11,11 @@ model User {
   /// Edição em dois aparelhos: quem salvar com versão antiga recebe 409 (RNF-DAD-09).
   version         Int       @default(1)
 
-  consents Consent[]
+  consents         Consent[]
+  sessions         Session[]
+  emailChanges     EmailChange[]
+  spaceMemberships SpaceMember[]
+  idempotencyKeys  IdempotencyKey[]
 
   @@map("users")
 }
