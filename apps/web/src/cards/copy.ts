@@ -1,0 +1,27 @@
+export const cardCopy = {
+  title: "Cartões",
+  open: "Ver e cadastrar cartões",
+  mockNotice:
+    "Modo de teste, sem servidor: os cartões ficam só nesta tela e somem ao recarregar a página.",
+  list: "Seus cartões",
+  empty: "Você ainda não cadastrou nenhum cartão.",
+  add: "Cadastrar cartão",
+  name: "Nome do cartão",
+  namePlaceholder: "Ex.: Cartão do dia a dia",
+  limit: "Limite em reais",
+  limitPlaceholder: "1200,50",
+  closing: "Dia do fechamento",
+  due: "Dia do vencimento",
+  daysHint: "Dia 29, 30 ou 31 em mês mais curto vira o último dia do mês.",
+  creditLimit: "Limite",
+  saving: "Salvando…",
+  saved: (name: string) => `Cartão ${name} cadastrado.`,
+  badLimit: "Informe o limite em reais. Exemplo: 1200,50.",
+  badName: "Dê um nome para o cartão.",
+  badDay: "Escolha um dia de 1 a 31.",
+  dates: (closing: number, due: number) => `Fecha todo dia ${closing} · vence todo dia ${due}`,
+  invoice: (closesOn: string, dueOn: string) =>
+    `Compra feita hoje entra na fatura que fecha em ${closesOn} e vence em ${dueOn}.`,
+  archive: "Arquivar",
+  archived: (name: string) => `Cartão ${name} arquivado.`,
+};
