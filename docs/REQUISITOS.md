@@ -361,7 +361,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [ ] **RNF-QUA-05** CI roda lint, verificação de tipos, testes e build em todo PR; PR só entra com tudo verde.
 - [ ] **RNF-QUA-06** Funciona em Mac, Windows e Linux (regras do `CLAUDE.md`).
 - [ ] **RNF-QUA-07** Versões de Node e do gerenciador de pacotes fixadas no projeto.
-- [ ] **RNF-QUA-08** Teste automático de acessibilidade (axe) nas telas principais.
+- [x] **RNF-QUA-08** Teste automático de acessibilidade (axe) nas telas principais.
 - [ ] **RNF-QUA-09** Ambiente local que roda igual no Mac e no Windows (ex.: banco de desenvolvimento na nuvem, um por pessoa, em vez de Docker).
 - [ ] **RNF-QUA-10** O CI roda também no Windows.
 
