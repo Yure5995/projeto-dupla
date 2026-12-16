@@ -8,6 +8,7 @@ import { PrismaService } from "../database/prisma.service";
 import type { Prisma } from "../generated/prisma/client";
 import { SpacesService } from "../spaces/spaces.service";
 import { TagsService } from "../tags/tags.service";
+import { entriesCsv, type ExportRow } from "./entries-export";
 import { EntryErrors } from "./entries.errors";
 import type { EntryKind, EntryView } from "./entries.schemas";
 
@@ -97,6 +98,11 @@ export interface ListFilter {
   limit: number;
   cursor?: string;
 }
+
+export type ExportFilter = Pick<ListFilter, "from" | "to" | "accountId">;
+
+/** Mais que isso num arquivo só pesa no servidor e na planilha: a pessoa escolhe um período menor. */
+export const MAX_EXPORT_ROWS = 50_000;
 
 const include = {
   movements: { select: { accountId: true, amount: true, cashDate: true }, orderBy: { id: "asc" } },
@@ -372,6 +378,58 @@ export class EntriesService {
       nextCursor:
         rows.length > filter.limit && last ? encodeCursor(dateOf(last.date), last.id) : null,
     };
+  }
+
+  /**
+   * CSV com os lançamentos do espaço (RF-LAN-12), do mais antigo para o mais novo, sem os da lixeira.
+   * Com `accountId`, só os que mexem nessa conta; conta de outro espaço não acha nada.
+   */
+  async exportCsv(userId: string, filter: ExportFilter): Promise<string> {
+    const spaceId = await this.spaceOf(userId);
+    const [rows, accounts, categories] = await Promise.all([
+      this.prisma.entry.findMany({
+        where: {
+          spaceId,
+          deletedAt: null,
+          ...(filter.from || filter.to
+            ? {
+                date: {
+                  ...(filter.from ? { gte: civilDateToDb(filter.from) } : {}),
+                  ...(filter.to ? { lte: civilDateToDb(filter.to) } : {}),
+                },
+              }
+            : {}),
+          ...(filter.accountId ? { movements: { some: { accountId: filter.accountId } } } : {}),
+        },
+        orderBy: [{ date: "asc" }, { id: "asc" }],
+        take: MAX_EXPORT_ROWS + 1,
+        include,
+      }),
+      this.prisma.account.findMany({ where: { spaceId }, select: { id: true, name: true } }),
+      this.prisma.category.findMany({ where: { spaceId }, select: { id: true, name: true } }),
+    ]);
+    if (rows.length > MAX_EXPORT_ROWS) throw EntryErrors.exportTooLarge();
+    const accountName = new Map(accounts.map((a) => [a.id, a.name]));
+    const categoryName = new Map(categories.map((c) => [c.id, c.name]));
+    const exportRows: ExportRow[] = rows.map((row) => {
+      const view = this.toView(spaceId, row);
+      const signed =
+        row.kind === "transfer"
+          ? view.amount
+          : view.movements.reduce((total, m) => total + m.amount, 0);
+      return {
+        date: view.date,
+        kind: view.kind,
+        amount: signed,
+        account: accountName.get(view.accountId) ?? "",
+        toAccount: view.toAccountId ? (accountName.get(view.toAccountId) ?? "") : null,
+        category: view.categoryId ? (categoryName.get(view.categoryId) ?? null) : null,
+        description: view.description,
+        paid: view.paid,
+        dueOn: view.dueOn,
+      };
+    });
+    return entriesCsv(exportRows);
   }
 
   /** Contas do mês por vencimento. Compras e parcelas no cartão aparecem na fatura. */

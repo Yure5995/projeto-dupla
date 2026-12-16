@@ -53,6 +53,13 @@ export const ListEntriesQuery = z.strictObject({
   cursor: z.string().max(200).optional(),
 });
 
+/** Exportar em CSV (RF-LAN-12): o mesmo filtro da lista, sem página. Sem período, vai tudo. */
+export const ExportEntriesQuery = z.strictObject({
+  from: z.iso.date().optional(),
+  to: z.iso.date().optional(),
+  accountId: z.uuid().optional(),
+});
+
 export const EntryIdParam = z.strictObject({ id: z.uuid() });
 
 /** Transferência entre contas próprias (RF-CTA-03): não é gasto nem entrada, só muda o dinheiro de lugar. */
@@ -91,6 +98,7 @@ export class CreateEntryDto extends createZodDto(CreateEntryBody) {}
 export class UpdateEntryDto extends createZodDto(UpdateEntryBody) {}
 export class ListEntriesDto extends createZodDto(ListEntriesQuery) {}
 export class EntryIdDto extends createZodDto(EntryIdParam) {}
+export class ExportEntriesDto extends createZodDto(ExportEntriesQuery) {}
 export class CreateTransferDto extends createZodDto(CreateTransferBody) {}
 export class UpdateTransferDto extends createZodDto(UpdateTransferBody) {}
 export class CreateAdjustmentDto extends createZodDto(CreateAdjustmentBody) {}
