@@ -114,7 +114,7 @@ Todas funcionam em Mac, Windows e Linux. Conferir as versões atuais na hora de 
 - [ ] **RF-DIA-06** Salvar no meio e continuar depois de onde parou.
 - [ ] **RF-DIA-07** Mostrar o "retrato do mês" no final: quanto entra, quanto sai, quanto sobra, quanto deve.
 - [ ] **RF-DIA-08** Registrar quanto tempo a pessoa levou para concluir (métrica da hipótese "Confiança").
-- [ ] **RF-DIA-09** O diagnóstico não guarda dados próprios: renda e gastos fixos viram contas recorrentes, e dívidas viram registros de dívida do controle financeiro.
+- [x] **RF-DIA-09** O diagnóstico não guarda dados próprios: renda e gastos fixos viram contas recorrentes, e dívidas viram registros de dívida do controle financeiro.
 
 ### 3.3 Controle financeiro — o centro do app
 
@@ -128,8 +128,8 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 **Contas e carteiras**
 - [x] **RF-CTA-01** Cadastrar contas: corrente, poupança, dinheiro vivo e carteira digital, com saldo inicial.
 - [x] **RF-CTA-02** Ver o saldo de cada conta e o saldo total.
-- [ ] **RF-CTA-03** Transferir entre contas próprias (não conta como gasto nem como entrada).
-- [ ] **RF-CTA-04** Ajustar o saldo quando o app estiver diferente do banco, registrando o ajuste.
+- [x] **RF-CTA-03** Transferir entre contas próprias (não conta como gasto nem como entrada).
+- [x] **RF-CTA-04** Ajustar o saldo quando o app estiver diferente do banco, registrando o ajuste.
 - [x] **RF-CTA-05** Arquivar uma conta sem perder o histórico.
 
 **Cartão de crédito**
@@ -141,13 +141,13 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [ ] **RF-CAR-06** Registrar estorno ou crédito na fatura.
 
 **Lançamentos**
-- [ ] **RF-LAN-01** Registrar gasto ou entrada à mão: valor, data, categoria, conta ou cartão e descrição.
-- [ ] **RF-LAN-02** Editar e apagar lançamentos.
+- [x] **RF-LAN-01** Registrar gasto ou entrada à mão: valor, data, categoria, conta ou cartão e descrição.
+- [x] **RF-LAN-02** Editar e apagar lançamentos.
 - [ ] **RF-LAN-03** Importar extrato enviado pela pessoa: arquivo OFX, ou CSV genérico em que a pessoa indica qual coluna é data, valor e descrição.
 - [ ] **RF-LAN-04** Sugerir a categoria de cada lançamento importado; a pessoa confirma ou corrige.
 - [ ] **RF-LAN-05** Evitar lançamento duplicado ao importar o mesmo extrato duas vezes.
-- [ ] **RF-LAN-06** Contas recorrentes (aluguel, luz, internet) cadastradas uma vez e lançadas todo mês.
-- [ ] **RF-LAN-07** Status de cada lançamento: pago ou a pagar (recebido ou a receber), com data de vencimento.
+- [x] **RF-LAN-06** Contas recorrentes (aluguel, luz, internet) cadastradas uma vez e lançadas todo mês.
+- [x] **RF-LAN-07** Status de cada lançamento: pago ou a pagar (recebido ou a receber), com data de vencimento.
 - [ ] **RF-LAN-08** ⏬ Anexar foto do comprovante ou da nota.
 - [ ] **RF-LAN-09** Tags livres, além da categoria (ex.: "viagem praia", "reforma").
 - [ ] **RF-LAN-10** ⏬ Dividir um lançamento em várias categorias (ex.: compra do mercado com comida e limpeza). O banco já nasce preparado; só a tela pode ficar para depois.
@@ -386,12 +386,12 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [ ] **RNF-DAD-05** Datas de lançamento, vencimento e fechamento são só datas (`AAAA-MM-DD`, sem hora). Horários de registro em UTC. Mês, fechamento e tarefas agendadas calculados no fuso de São Paulo. O motor recebe "hoje" de fora.
 - [ ] **RNF-DAD-06** Competência × caixa: orçamento e relatórios usam a data da compra; fluxo de caixa usa a data em que o dinheiro sai (no cartão, o vencimento da fatura).
 - [ ] **RNF-DAD-07** Todo POST que mexe em dinheiro aceita uma chave de idempotência (clique duplo e nova tentativa de rede não duplicam). Importação não duplica: FITID no OFX, código calculado no CSV, com índice único.
-- [ ] **RNF-DAD-08** Recorrência guarda a regra e gera as ocorrências até alguns meses à frente; ao editar, a pessoa escolhe "só esta" ou "esta e as próximas".
+- [x] **RNF-DAD-08** Recorrência guarda a regra e gera as ocorrências até alguns meses à frente; ao editar, a pessoa escolhe "só esta" ou "esta e as próximas".
 - [ ] **RNF-DAD-09** Edição simultânea em dois aparelhos: coluna de versão; quem salvou por último recebe aviso (409). Pagamento de fatura e conciliação numa transação só.
-- [ ] **RNF-DAD-10** Lançamento apagado vai para uma lixeira (exclusão lógica), e mudanças em valores ficam registradas (quem, quando, valor antigo e novo).
+- [x] **RNF-DAD-10** Lançamento apagado vai para uma lixeira (exclusão lógica), e mudanças em valores ficam registradas (quem, quando, valor antigo e novo).
 - [ ] **RNF-DAD-11** O motor no front só serve para pré-visualizar. O que é salvo (plano, orçamento sugerido) é recalculado na API com a versão do motor e as premissas.
 - [ ] **RNF-DAD-12** Migrações: no máximo uma por PR; antes de subir, trazer a `main` e gerar a migração de novo se a `main` tiver outra; só para frente; schema do banco dividido em um arquivo por área.
-- [ ] **RNF-DAD-13** Um agendador de tarefas único (recorrências, lembretes, avisos de orçamento, fechamento do mês), montado até o M2.
+- [x] **RNF-DAD-13** Um agendador de tarefas único (recorrências, lembretes, avisos de orçamento, fechamento do mês), montado até o M2.
 
 ---
 

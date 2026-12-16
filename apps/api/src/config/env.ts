@@ -40,6 +40,9 @@ const schema = z
       .string()
       .regex(/^(\/[a-z0-9-]+)*$/)
       .default(""),
+
+    // Agendador de tarefas (RNF-DAD-13). Sem valor, liga fora dos testes. "false" desliga.
+    SCHEDULER_ENABLED: z.enum(["true", "false"]).optional(),
   })
   .refine(
     (env) => env.NODE_ENV !== "production" || !["console", "memory"].includes(env.MAIL_TRANSPORT),
