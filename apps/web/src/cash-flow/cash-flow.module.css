@@ -16,8 +16,14 @@
   color: var(--ink);
 }
 .ok {
+  /* Caixa clara, como o alerta: texto verde direto no cartão azul não dá contraste. */
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  border: 2px solid #0e7a4e;
+  border-radius: 16px;
+  background: #e6f6ee;
+  color: #0b5f3c;
   font-weight: 700;
-  color: var(--green);
 }
 .numbers {
   display: grid;
