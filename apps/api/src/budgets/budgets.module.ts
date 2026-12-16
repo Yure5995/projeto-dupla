@@ -10,5 +10,6 @@ import { BudgetsService } from "./budgets.service";
   imports: [SpacesModule, AnalyticsModule],
   controllers: [BudgetsController],
   providers: [BudgetsService],
+  exports: [BudgetsService],
 })
 export class BudgetsModule {}
