@@ -75,14 +75,13 @@ export function Dashboard() {
     };
   }, [useApi]);
 
-  const loading = "Carregando…";
   return (
     <>
-      {!useApi && <p className="muted">Prévia com dados de exemplo.</p>}
+      {!useApi && <p className="muted">{text.preview}</p>}
       <div className="grid">
         <Card title={text.balance} variant="hero">
           {!summary ? (
-            <p role="status">{loading}</p>
+            <p role="status">{text.loading}</p>
           ) : summary.ok ? (
             <>
               <Money cents={summary.value.balance} className="total" />
@@ -94,20 +93,18 @@ export function Dashboard() {
         </Card>
         <Card title={text.bill}>
           {!bill ? (
-            <p role="status">{loading}</p>
+            <p role="status">{text.loading}</p>
           ) : bill.ok ? (
             bill.value ? (
               <>
                 <Money cents={bill.value.total} className="total" />
-                <p>
-                  {bill.value.name} · vence em {brDate(bill.value.dueOn)}
-                </p>
+                <p>{text.due(bill.value.name, brDate(bill.value.dueOn))}</p>
                 <Link className="auth-link" href="/cartoes">
-                  Ver cartões
+                  {text.viewCards}
                 </Link>
               </>
             ) : (
-              <p>Nenhuma fatura em aberto.</p>
+              <p>{text.noBill}</p>
             )
           ) : (
             <p role="alert">{bill.message}</p>
@@ -115,19 +112,19 @@ export function Dashboard() {
         </Card>
         <Card title={text.summary} variant="full">
           {!summary ? (
-            <p role="status">{loading}</p>
+            <p role="status">{text.loading}</p>
           ) : summary.ok ? (
             <MoneyList
               entries={[
                 { label: text.income, cents: summary.value.income, positive: true },
                 { label: text.expense, cents: summary.value.expense },
                 { label: text.remaining, cents: summary.value.surplus },
-                { label: "Quanto deve", cents: summary.value.owed },
+                { label: text.owed, cents: summary.value.owed },
               ]}
             />
           ) : (
             <Link className="auth-link" href="/entrar">
-              Entrar
+              {text.signIn}
             </Link>
           )}
         </Card>
