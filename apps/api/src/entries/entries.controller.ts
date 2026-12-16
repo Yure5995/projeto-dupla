@@ -11,14 +11,22 @@ import {
   Query,
   Res,
 } from "@nestjs/common";
-import { ApiHeader, ApiTags } from "@nestjs/swagger";
+import { ApiHeader, ApiProduces, ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
 
 import { CurrentAuth } from "../auth/auth.guard";
 import type { AuthContext } from "../auth/sessions.service";
+import { todayInSaoPaulo } from "../common/civil-date";
 import { IdempotencyService } from "../common/idempotency.service";
 import type { IdempotentResult } from "../common/idempotency.service";
-import { CreateEntryDto, EntryIdDto, ListEntriesDto, UpdateEntryDto } from "./entries.schemas";
+import {
+  CreateEntryDto,
+  EntryIdDto,
+  ExportEntriesDto,
+  ListEntriesDto,
+  UpdateEntryDto,
+} from "./entries.schemas";
+import { ENTRY_EXPORT_TEXTS } from "./entries.texts";
 import { EntriesService } from "./entries.service";
 
 export const idempotencyHeader = {
@@ -45,6 +53,22 @@ export class EntriesController {
       limit: query.limit ?? 50,
       cursor: query.cursor,
     });
+  }
+
+  /** CSV para abrir na planilha (RF-LAN-12). Vem antes de `:id` para "export" não ser lido como id. */
+  @Get("export")
+  @ApiProduces("text/csv")
+  async export(
+    @CurrentAuth() auth: AuthContext,
+    @Query() query: ExportEntriesDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<string> {
+    const csv = await this.entries.exportCsv(auth.userId, query);
+    const name = `${ENTRY_EXPORT_TEXTS.fileName}-${todayInSaoPaulo()}.csv`;
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${name}"`);
+    res.setHeader("Cache-Control", "no-store");
+    return csv;
   }
 
   @Get(":id")
