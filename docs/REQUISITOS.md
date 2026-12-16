@@ -123,7 +123,7 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 **Navegação**
 - [ ] **RF-NAV-01** Menu de baixo com 5 abas: **Início · Controle · Planejar · Assistente · Mais**.
 - [x] **RF-NAV-02** Botão "+" visível em todas as telas para lançar um gasto, uma entrada ou uma transferência em poucos toques.
-- [ ] **RF-NAV-03** Início mostra: saldo total, quanto ainda pode gastar no mês, próximas contas, fatura do cartão e um alerta, se houver.
+- [x] **RF-NAV-03** Início mostra: saldo total, quanto ainda pode gastar no mês, próximas contas, fatura do cartão e um alerta, se houver.
 
 **Contas e carteiras**
 - [x] **RF-CTA-01** Cadastrar contas: corrente, poupança, dinheiro vivo e carteira digital, com saldo inicial.

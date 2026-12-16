@@ -5,9 +5,25 @@ import { civilDateSchema, moneyCentsSchema } from "@rumo/tipos";
 import { AccountsService } from "../accounts/accounts.service";
 import { CurrentAuth } from "../auth/auth.guard";
 import type { AuthContext } from "../auth/sessions.service";
-import { civilDateToDb, dbToCivilDate, todayInSaoPaulo } from "../common/civil-date";
+import { addDaysCivil, civilDateToDb, dbToCivilDate, todayInSaoPaulo } from "../common/civil-date";
 import { PrismaService } from "../database/prisma.service";
 import { SpacesService } from "../spaces/spaces.service";
+
+/** Quantos dias à frente o Início mostra nas próximas contas (as atrasadas aparecem sempre). */
+const UPCOMING_DAYS = 7;
+/** No máximo quantas contas o Início lista; o resto fica no calendário. */
+const UPCOMING_LIMIT = 5;
+
+export interface UpcomingBill {
+  id: string;
+  kind: "income" | "expense";
+  description: string | null;
+  /** Vencimento; sem vencimento, a data do lançamento. */
+  dueOn: string;
+  /** Centavos, sempre positivo. */
+  amount: number;
+  overdue: boolean;
+}
 
 @Controller("home")
 export class HomeController {
@@ -20,9 +36,10 @@ export class HomeController {
   @Get("summary")
   async summary(@CurrentAuth() auth: AuthContext) {
     const spaceId = await this.spaces.personalSpaceId(auth.userId);
-    const month = todayInSaoPaulo().slice(0, 7);
+    const today = todayInSaoPaulo();
+    const month = today.slice(0, 7);
     const { from, to } = monthRange(month);
-    const [accounts, entries] = await Promise.all([
+    const [accounts, entries, upcoming] = await Promise.all([
       this.accounts.list(auth.userId, false),
       this.prisma.entry.findMany({
         where: {
@@ -39,6 +56,7 @@ export class HomeController {
           movements: { select: { accountId: true, amount: true } },
         },
       }),
+      this.upcoming(spaceId, today),
     ]);
     const summary = monthSummary(
       entries.map((entry) => ({
@@ -52,6 +70,47 @@ export class HomeController {
       })),
       month,
     );
-    return { ...summary, balance: accounts.total };
+    return { ...summary, balance: accounts.total, upcoming };
+  }
+
+  /**
+   * Próximas contas (M3-13): a pagar e a receber até 7 dias à frente, mais as atrasadas, do vencimento
+   * mais antigo para o mais novo. Compra no cartão fica de fora: entra pela fatura.
+   */
+  private async upcoming(spaceId: string, today: string): Promise<UpcomingBill[]> {
+    const until = civilDateToDb(addDaysCivil(today, UPCOMING_DAYS));
+    const rows = await this.prisma.entry.findMany({
+      where: {
+        spaceId,
+        deletedAt: null,
+        paid: false,
+        kind: { in: ["income", "expense"] },
+        movements: { every: { invoiceId: null } },
+        OR: [{ dueOn: { lte: until } }, { dueOn: null, date: { lte: until } }],
+      },
+      select: {
+        id: true,
+        kind: true,
+        description: true,
+        date: true,
+        dueOn: true,
+        movements: { select: { amount: true } },
+      },
+    });
+    return rows
+      .map((row) => {
+        const dueOn = dbToCivilDate(row.dueOn ?? row.date);
+        const amount = row.movements.reduce((sum, m) => sum + Math.abs(Number(m.amount)), 0);
+        return {
+          id: row.id,
+          kind: row.kind as UpcomingBill["kind"],
+          description: row.description,
+          dueOn,
+          amount,
+          overdue: dueOn < today,
+        };
+      })
+      .sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.id.localeCompare(b.id))
+      .slice(0, UPCOMING_LIMIT);
   }
 }
