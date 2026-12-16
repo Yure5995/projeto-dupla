@@ -51,6 +51,10 @@ export class CardsService {
     private readonly spaces: SpacesService,
   ) {}
 
+  spaceOf(userId: string): Promise<string> {
+    return this.spaces.personalSpaceId(userId);
+  }
+
   async list(userId: string, includeArchived: boolean): Promise<{ items: CardView[] }> {
     const spaceId = await this.spaces.personalSpaceId(userId);
     const rows = await this.prisma.account.findMany({

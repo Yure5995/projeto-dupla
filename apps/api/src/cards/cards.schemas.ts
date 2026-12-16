@@ -1,6 +1,9 @@
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 
+import type { EntryView } from "../entries/entries.schemas";
+import { maxInstallments } from "./card-billing";
+
 /** Limite em centavos, de zero a R$ 9.999.999.999,99 (o banco recusa negativo). */
 const Limit = z.int().min(0).max(999_999_999_999);
 const Name = z.string().trim().min(1, "Dê um nome para o cartão").max(80);
@@ -32,10 +35,32 @@ export const ListCardsQuery = z.strictObject({
 
 export const CardIdParam = z.strictObject({ id: z.uuid() });
 
+/**
+ * Compra no cartão (RF-CAR-02, 03): o valor total da compra e em quantas vezes. Cada parcela vira um gasto
+ * na fatura do mês dela, com o vencimento da fatura como data de caixa (RNF-DAD-06).
+ */
+export const CreatePurchaseBody = z
+  .strictObject({
+    /** Valor total em centavos. */
+    amount: z.int().min(1, "O valor tem que ser maior que zero").max(999_999_999_999),
+    /** Data da compra (`AAAA-MM-DD`): escolhe a fatura pelo dia do fechamento. */
+    date: z.iso.date(),
+    /** Sem `installments`, é à vista (1 parcela). */
+    installments: z.int().min(1).max(maxInstallments).optional(),
+    categoryId: z.uuid().optional(),
+    description: z.string().trim().min(1).max(140).optional(),
+    notes: z.string().trim().min(1).max(1000).optional(),
+  })
+  .refine((body) => body.amount >= (body.installments ?? 1), {
+    message: "O valor tem que dar pelo menos 1 centavo por parcela.",
+    path: ["amount"],
+  });
+
 export class CreateCardDto extends createZodDto(CreateCardBody) {}
 export class UpdateCardDto extends createZodDto(UpdateCardBody) {}
 export class ListCardsDto extends createZodDto(ListCardsQuery) {}
 export class CardIdDto extends createZodDto(CardIdParam) {}
+export class CreatePurchaseDto extends createZodDto(CreatePurchaseBody) {}
 
 export interface CardView {
   /** O id da conta do cartão: é ele que a compra no cartão (M2-09) e a fatura usam. */
@@ -47,4 +72,18 @@ export interface CardView {
   dueDay: number;
   archived: boolean;
   version: number;
+}
+
+export interface PurchaseView {
+  /** A compra parcelada que liga as parcelas. `null` na compra à vista, que é um lançamento só. */
+  installmentPurchaseId: string | null;
+  installments: {
+    number: number;
+    amount: number;
+    /** Mês da fatura (AAAA-MM) e o vencimento dela, que é quando o dinheiro sai. */
+    invoiceMonth: string;
+    dueOn: string;
+    /** O gasto da parcela: muda e apaga por `/v1/entries`. */
+    entry: EntryView;
+  }[];
 }

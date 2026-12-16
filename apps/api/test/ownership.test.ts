@@ -249,6 +249,19 @@ const cases: Record<string, Case> = {
     );
   },
 
+  "POST /v1/cards/:id/purchases": async (ana, bia, t) => {
+    const card = await ana
+      .post("/v1/cards")
+      .send({ name: "Cartão de compras", creditLimit: 200_000, closingDay: 10, dueDay: 20 });
+    expect(card.status).toBe(201);
+    const attempt = await bia
+      .post(`/v1/cards/${card.body.id}/purchases`)
+      .send({ amount: 50_000, date: "2026-12-01", installments: 2 });
+    expect(attempt.status).toBe(404);
+    expect(await t.prisma.invoice.count({ where: { cardAccountId: card.body.id } })).toBe(0);
+    expect(await t.prisma.movement.count({ where: { accountId: card.body.id } })).toBe(0);
+  },
+
   "GET /v1/entries": async (ana, bia) => {
     const { entry } = await anaEntry(ana);
     const biaList = await bia.get("/v1/entries?trash=false");
