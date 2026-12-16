@@ -304,6 +304,19 @@ const cases: Record<string, Case> = {
     );
   },
 
+  "GET /v1/cards/:id/invoices": async (ana, bia) => {
+    const card = await ana
+      .post("/v1/cards")
+      .send({ name: "Cartão com fatura", creditLimit: 200_000, closingDay: 10, dueDay: 20 });
+    const bought = await ana
+      .post(`/v1/cards/${card.body.id}/purchases`)
+      .send({ amount: 12_345, date: "2026-12-01", description: "Segredo da Ana" });
+    expect(bought.status).toBe(201);
+    const attempt = await bia.get(`/v1/cards/${card.body.id}/invoices`);
+    expect(attempt.status).toBe(404);
+    expect(JSON.stringify(attempt.body)).not.toContain("Segredo da Ana");
+  },
+
   "POST /v1/cards/:id/purchases": async (ana, bia, t) => {
     const card = await ana
       .post("/v1/cards")
