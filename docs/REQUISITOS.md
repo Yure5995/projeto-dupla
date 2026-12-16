@@ -190,8 +190,8 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [ ] **RF-BUS-01** Buscar lançamentos por texto ou por valor.
 
 **Contas e dívidas — "quanto devo e o que pagar primeiro?"**
-- [ ] **RF-DIV-01** Lista de dívidas com juros por mês, parcelas restantes e peso de cada uma na renda.
-- [ ] **RF-DIV-02** Indicar qual dívida custa mais caro (sem simulação de quitação no MVP).
+- [x] **RF-DIV-01** Lista de dívidas com juros por mês, parcelas restantes e peso de cada uma na renda.
+- [x] **RF-DIV-02** Indicar qual dívida custa mais caro (sem simulação de quitação no MVP).
 
 **Patrimônio — "quanto tenho de verdade?"**
 - [ ] **RF-PAT-01** O que tem menos o que deve, numa tela só.
