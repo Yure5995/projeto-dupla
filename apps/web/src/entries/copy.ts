@@ -10,6 +10,9 @@ export const entriesCopy = {
   empty: "Nenhum lançamento neste mês.",
   more: "Mostrar mais",
   loading: "Carregando…",
+  exportMonth: "Baixar o mês em planilha (CSV)",
+  exporting: "Preparando o arquivo…",
+  exported: "Arquivo baixado. Ele abre no Excel e no Google Planilhas.",
   kinds: {
     expense: "Gasto",
     income: "Entrada",

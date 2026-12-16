@@ -8,14 +8,34 @@ const Amount = z.int().min(1, "O valor tem que ser maior que zero").max(999_999_
 const Description = z.string().trim().min(1).max(140);
 const Notes = z.string().trim().min(1).max(1000);
 
+/**
+ * Divisão em categorias (RF-LAN-10): "R$ 80 de mercado e R$ 20 de limpeza". A soma tem que dar o valor do
+ * lançamento (o serviço confere). Sem repetir categoria; até 20 linhas.
+ */
+const CategorySplit = z
+  .array(z.strictObject({ categoryId: z.uuid(), amount: Amount }))
+  .min(1, "Mande pelo menos uma categoria")
+  .max(20, "Use até 20 categorias")
+  .refine(
+    (lines) => new Set(lines.map((l) => l.categoryId)).size === lines.length,
+    "A mesma categoria apareceu duas vezes",
+  );
+
+const oneCategoryField = {
+  message: "Mande `categoryId` ou `categories`, não os dois",
+  path: ["categories"],
+};
+
 /** Registrar gasto ou entrada à mão (RF-LAN-01), pago ou a pagar com vencimento (RF-LAN-07). */
-export const CreateEntryBody = z.strictObject({
+const CreateEntryFields = z.strictObject({
   kind: z.enum(["income", "expense"]),
   amount: Amount,
   /** Data de competência (`AAAA-MM-DD`). */
   date: z.iso.date(),
   accountId: z.uuid(),
   categoryId: z.uuid().optional(),
+  /** Divisão em várias categorias, no lugar de `categoryId`. */
+  categories: CategorySplit.optional(),
   description: Description.optional(),
   /** Observação, guardada cifrada (RNF-SEG-02). */
   notes: Notes.optional(),
@@ -25,14 +45,21 @@ export const CreateEntryBody = z.strictObject({
   /** Tags livres (RF-LAN-09), criadas antes em `/v1/tags`. */
   tagIds: EntryTagIds.optional(),
 });
+export const CreateEntryBody = CreateEntryFields.refine(
+  (body) => body.categoryId === undefined || body.categories === undefined,
+  oneCategoryField,
+);
 
 /** Editar (RF-LAN-02). `version` evita sobrescrever outro aparelho (RNF-DAD-09). `null` limpa o campo. */
-export const UpdateEntryBody = z.strictObject({
+const UpdateEntryFields = z.strictObject({
   version: z.int().min(1),
   amount: Amount.optional(),
   date: z.iso.date().optional(),
   accountId: z.uuid().optional(),
+  /** Uma categoria só (troca a divisão inteira); `null` tira a categoria. */
   categoryId: z.uuid().nullable().optional(),
+  /** Troca a divisão inteira. Com o valor dividido, mudar `amount` pede a divisão nova junto. */
+  categories: CategorySplit.optional(),
   description: Description.nullable().optional(),
   notes: Notes.nullable().optional(),
   paid: z.boolean().optional(),
@@ -40,6 +67,10 @@ export const UpdateEntryBody = z.strictObject({
   /** Troca todas as tags do lançamento; `[]` tira todas. */
   tagIds: EntryTagIds.optional(),
 });
+export const UpdateEntryBody = UpdateEntryFields.refine(
+  (body) => body.categoryId === undefined || body.categories === undefined,
+  oneCategoryField,
+);
 
 /** Lista paginada (RNF-API-08), do mais novo para o mais antigo. `trash=true` mostra a lixeira. */
 export const ListEntriesQuery = z.strictObject({
@@ -122,7 +153,10 @@ export interface EntryView {
    */
   recurrenceId: string | null;
   movements: { accountId: string; amount: number }[];
+  /** A primeira linha da divisão (a única, quando não está dividido). */
   categoryId: string | null;
+  /** Divisão em categorias com o valor de cada uma, que somam `amount` (RF-LAN-10). Vazia sem categoria. */
+  categories: { categoryId: string; amount: number }[];
   /** Tags livres (RF-LAN-09), em ordem de id. */
   tagIds: string[];
   description: string | null;
