@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 // Ponta a ponta do dia a dia (RNF-QUA-04, primeiro pedaço): registrar um gasto e ver na lista do mês.
-// Usa os dados de exemplo da web. O cadastro e o saldo no Início entram quando o login (M0-09) estiver na main.
+// Usa os dados de exemplo da web. O login está no login.spec.ts; o saldo no Início entra com o M3-13,
+// quando o Início passar a ler os dados de verdade.
 test("registrar um gasto e ver na lista do mês", async ({ page }) => {
   await page.goto("/lancamentos");
   await expect(page.getByRole("heading", { level: 1, name: "Lançamentos" })).toBeVisible();

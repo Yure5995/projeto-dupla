@@ -9,6 +9,8 @@ export abstract class Mailer {
   abstract sendAccountNotice(to: string, message: string): Promise<void>;
   /** Código para trocar o e-mail. Diz para qual e-mail é a troca, para não ser confundido com o de entrada. */
   abstract sendEmailChangeCode(to: string, code: string, newEmail: string): Promise<void>;
+  /** Lembrete de conta a vencer (M3-14). Só quantas contas: sem valor nem descrição. */
+  abstract sendBillReminder(to: string, count: number): Promise<void>;
 }
 
 /**
@@ -35,6 +37,12 @@ export class ConsoleMailer extends Mailer {
       `\n[e-mail de desenvolvimento] para ${to}: código ${code} para trocar o e-mail da conta para ${newEmail}\n\n`,
     );
   }
+
+  async sendBillReminder(to: string, count: number): Promise<void> {
+    process.stdout.write(
+      `\n[e-mail de desenvolvimento] para ${to}: ${T.billReminder.text(count)}\n\n`,
+    );
+  }
 }
 
 /** Testes: guarda os e-mails na memória. */
@@ -43,6 +51,7 @@ export class MemoryMailer extends Mailer {
   readonly notices: { to: string; device: string }[] = [];
   readonly accountNotices: { to: string; message: string }[] = [];
   readonly changeCodes: { to: string; code: string; newEmail: string }[] = [];
+  readonly billReminders: { to: string; count: number }[] = [];
 
   async sendLoginCode(to: string, code: string): Promise<void> {
     this.sent.push({ to, code });
@@ -58,6 +67,10 @@ export class MemoryMailer extends Mailer {
 
   async sendEmailChangeCode(to: string, code: string, newEmail: string): Promise<void> {
     this.changeCodes.push({ to, code, newEmail });
+  }
+
+  async sendBillReminder(to: string, count: number): Promise<void> {
+    this.billReminders.push({ to, count });
   }
 
   lastChangeCodeFor(to: string): string | undefined {
@@ -111,6 +124,10 @@ export class ResendMailer extends Mailer {
 
   async sendEmailChangeCode(to: string, code: string, newEmail: string): Promise<void> {
     await this.send(to, T.emailChangeCode.subject, T.emailChangeCode.text(code, newEmail));
+  }
+
+  async sendBillReminder(to: string, count: number): Promise<void> {
+    await this.send(to, T.billReminder.subject, T.billReminder.text(count));
   }
 
   private async send(to: string, subject: string, text: string): Promise<void> {
