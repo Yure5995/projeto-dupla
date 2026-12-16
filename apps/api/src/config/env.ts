@@ -27,15 +27,26 @@ const schema = z
     BLIND_INDEX_KEY: z.string().min(1),
     // Quantos proxies há na frente da API (Render = 1), para o IP certo nos limites. 0 em desenvolvimento.
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
-    // Envio do código de login. "console" e "memory" são só para desenvolvimento e testes (D-14 em aberto).
-    MAIL_TRANSPORT: z.enum(["console", "memory"]).default("console"),
+    // Envio dos e-mails (D-14). "resend" em produção; "console" (código no terminal) e "memory" (testes)
+    // são só para desenvolvimento.
+    MAIL_TRANSPORT: z.enum(["console", "memory", "resend"]).default("console"),
+    // Chave da API do Resend e remetente (ex.: "Rumo <codigo@seudominio.com>"). Obrigatórios com "resend".
+    // Vazio (como no .env.example) conta como não preenchido.
+    RESEND_API_KEY: z
+      .string()
+      .optional()
+      .transform((v) => v || undefined),
+    EMAIL_FROM: z
+      .string()
+      .optional()
+      .transform((v) => v || undefined),
     // Limites de envio de código em 24 h (RNF-SEG-17). O total é o teto de gasto.
     AUTH_CODES_PER_EMAIL_PER_DAY: z.coerce.number().int().positive().default(10),
     AUTH_CODES_PER_IP_PER_DAY: z.coerce.number().int().positive().default(30),
     AUTH_CODES_PER_DAY_TOTAL: z.coerce.number().int().positive().default(2000),
     // Chave que assina o token de acesso (base64, 32 bytes ou mais). Trocar a chave desconecta todo mundo em até 15 min.
     SESSION_TOKEN_KEY: z.string().min(1),
-    // Prefixo do caminho do cookie de renovação. Em desenvolvimento a web repassa /api/* para a API: use "/api".
+    // Prefixo do caminho do cookie de renovação. A web sempre repassa /api/* para a API (D-13): use "/api".
     AUTH_COOKIE_PATH_PREFIX: z
       .string()
       .regex(/^(\/[a-z0-9-]+)*$/)
@@ -54,7 +65,11 @@ const schema = z
       message: "Em produção o código precisa ir por um serviço de e-mail de verdade (D-14).",
       path: ["MAIL_TRANSPORT"],
     },
-  );
+  )
+  .refine((env) => env.MAIL_TRANSPORT !== "resend" || (env.RESEND_API_KEY && env.EMAIL_FROM), {
+    message: "Com MAIL_TRANSPORT=resend, preencha RESEND_API_KEY e EMAIL_FROM (D-14).",
+    path: ["RESEND_API_KEY"],
+  });
 
 export type Env = z.infer<typeof schema>;
 

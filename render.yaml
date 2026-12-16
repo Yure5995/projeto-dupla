@@ -11,7 +11,7 @@ services:
     branch: main
     autoDeploy: true
     # Só a API e o que ela usa; a web vai para a Vercel.
-    buildCommand: corepack enable && pnpm install --frozen-lockfile --filter @rumo/api... && pnpm --filter @rumo/api build
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --filter @rumo/api... && pnpm --filter @rumo/api... build
     # As migrações rodam antes de subir, com o dono do banco (MIGRATION_DATABASE_URL). O plano grátis não
     # tem "pre-deploy"; o `prisma migrate deploy` trava o banco, então duas instâncias não migram juntas.
     startCommand: pnpm --filter @rumo/api db:deploy && node apps/api/dist/main.js
@@ -65,7 +65,7 @@ services:
     region: virginia
     branch: main
     autoDeploy: false
-    buildCommand: corepack enable && pnpm install --frozen-lockfile --filter @rumo/api... && pnpm --filter @rumo/api build
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --filter @rumo/api... && pnpm --filter @rumo/api... build
     startCommand: pnpm --filter @rumo/api db:deploy && node apps/api/dist/main.js
     healthCheckPath: /health
     envVars:

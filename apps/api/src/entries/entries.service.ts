@@ -146,14 +146,19 @@ export class EntriesService {
 
   /**
    * Cria dentro de uma transação já aberta. Sem `invoiceId`, recusa cartão: compra no cartão precisa da
-   * fatura certa, que é a área do cartão (M2-09) que escolhe.
+   * fatura certa, que é a área do cartão (M2-09) que escolhe. Ela também passa a data de caixa (o
+   * vencimento da fatura) e, na compra parcelada, a compra e o número da parcela.
    */
   async createInTx(
     tx: Tx,
     spaceId: string,
     userId: string,
     input: NewEntry,
-    options: { invoiceId?: string } = {},
+    options: {
+      invoiceId?: string;
+      cashDate?: string;
+      installment?: { purchaseId: string; number: number };
+    } = {},
   ): Promise<EntryView> {
     await this.checkAccount(
       tx,
@@ -174,12 +179,16 @@ export class EntriesService {
         notesCiphertext: input.notes ? this.encryptNotes(spaceId, input.notes) : null,
         paid,
         dueOn: input.dueOn ? civilDateToDb(input.dueOn) : null,
+        installmentPurchaseId: options.installment?.purchaseId ?? null,
+        installmentNumber: options.installment?.number ?? null,
         createdByUserId: userId,
         movements: {
           create: {
             accountId: input.accountId,
             amount: signed,
-            cashDate: civilDateToDb(cashDate(input.date, paid, input.dueOn ?? null)),
+            cashDate: civilDateToDb(
+              options.cashDate ?? cashDate(input.date, paid, input.dueOn ?? null),
+            ),
             invoiceId: options.invoiceId ?? null,
           },
         },
@@ -348,6 +357,11 @@ export class EntriesService {
       const current = await this.findLive(tx, spaceId, id, ["income", "expense"]);
       const before = this.toView(spaceId, current);
       const kind = current.kind as "income" | "expense";
+      // Compra no cartão: a data de caixa é o vencimento da fatura, que a edição daqui recalcularia errado.
+      const onInvoice = await tx.movement.count({
+        where: { entryId: id, invoiceId: { not: null } },
+      });
+      if (onInvoice > 0) throw EntryErrors.cardPurchaseNotEditable();
 
       if (changes.accountId !== undefined && changes.accountId !== before.accountId) {
         await this.checkAccount(tx, spaceId, changes.accountId, EntryErrors.cardNeedsInvoice);
@@ -534,8 +548,13 @@ export class EntriesService {
 
     await tx.$queryRaw`SELECT id FROM accounts WHERE id = ${accountId}::uuid AND space_id = ${spaceId}::uuid FOR UPDATE`;
     await this.checkAccount(tx, spaceId, accountId, EntryErrors.adjustmentOnCard);
+    const adjustmentDate = civilDateToDb(date);
     const sum = await tx.movement.aggregate({
-      where: { accountId, entry: { spaceId, paid: true, deletedAt: null } },
+      where: {
+        accountId,
+        cashDate: { lte: adjustmentDate },
+        entry: { spaceId, paid: true, deletedAt: null },
+      },
       _sum: { amount: true },
     });
     const current = sum._sum.amount ?? 0n;
@@ -547,11 +566,11 @@ export class EntriesService {
       data: {
         spaceId,
         kind: "adjustment",
-        date: civilDateToDb(date),
+        date: adjustmentDate,
         notesCiphertext: input.notes ? this.encryptNotes(spaceId, input.notes) : null,
         paid: true,
         createdByUserId: userId,
-        movements: { create: { accountId, amount: difference, cashDate: civilDateToDb(date) } },
+        movements: { create: { accountId, amount: difference, cashDate: adjustmentDate } },
       },
       include,
     });

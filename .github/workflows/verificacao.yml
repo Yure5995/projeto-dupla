@@ -67,6 +67,36 @@ jobs:
         run: pnpm verificar
 
   # M0-02: procura chaves, tokens e senhas commitados por engano.
+  # M0-13: testes de ponta a ponta e de acessibilidade (axe) da web, com os dados de exemplo.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Instalar dependências (lockfile congelado)
+        run: pnpm install --frozen-lockfile
+
+      - name: Instalar o Chromium do Playwright
+        run: pnpm --filter @rumo/web exec playwright install --with-deps chromium
+
+      - name: Testes de ponta a ponta e acessibilidade
+        run: pnpm --filter @rumo/web e2e
+
+      - name: Guardar o relatório se falhar
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: relatorio-e2e
+          path: apps/web/playwright-report/
+          retention-days: 7
+
   segredos:
     runs-on: ubuntu-latest
     permissions:

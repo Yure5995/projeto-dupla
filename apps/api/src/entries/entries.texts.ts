@@ -4,6 +4,8 @@ export const ENTRY_TEXTS = {
   accountNotFound: "Não encontramos essa conta.",
   accountArchived: "Essa conta está arquivada. Desarquive para lançar nela.",
   cardNeedsInvoice: "Compra no cartão entra pela área do cartão, para cair na fatura certa.",
+  cardPurchaseNotEditable:
+    "Compra no cartão ainda não se muda por aqui. Apague e lance de novo pela área do cartão.",
   categoryNotFound: "Não encontramos essa categoria.",
   categoryKindMismatch:
     "Escolha uma categoria do mesmo tipo: gasto com categoria de gasto, entrada com de entrada.",

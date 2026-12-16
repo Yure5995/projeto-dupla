@@ -72,7 +72,7 @@ o que serve para testar e não para gente de verdade.
    como montar (`turbo run build --filter=@rumo/web`, que monta antes os pacotes `motor` e `tipos`).
 3. **Environment Variables** (Production e Preview):
    - `API_ORIGIN`: `https://rumo-api-homolog.onrender.com`
-   - `NEXT_PUBLIC_AUTH_API`: `1` (liga o login de verdade, #110; sem ela, a web usa o mock)
+   - `NEXT_PUBLIC_AUTH_API`: `1` (ativa a API em desenvolvimento. O login usa a API em builds de produção.)
    - `ERROR_REPORT_URL`: opcional, o mesmo da API.
 4. **Deploy**. Depois, volte no Render e coloque o endereço final da Vercel em `CORS_ORIGINS`.
 5. A Vercel publica a `main` sozinha a cada merge (homologação) e gera uma prévia por PR.

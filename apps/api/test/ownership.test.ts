@@ -66,6 +66,24 @@ async function anaEntry(ana: TestUser) {
   };
 }
 
+/** Ana com uma categoria de gasto, um gasto de R$ 50,00 nela e limite de R$ 300,00 no mês. */
+async function anaBudget(ana: TestUser, month: string) {
+  const { accountId } = await anaEntry(ana);
+  const category = await ana
+    .post("/v1/categories")
+    .send({ name: `Mercado ${Date.now()}`, kind: "expense" });
+  const categoryId = category.body.id as string;
+  const entry = await ana
+    .post("/v1/entries")
+    .send({ kind: "expense", amount: 5_000, date: `${month}-10`, accountId, categoryId });
+  expect(entry.status).toBe(201);
+  const budget = await ana
+    .put(`/v1/budgets/${month}`)
+    .send({ limits: [{ categoryId, amount: 30_000 }] });
+  expect(budget.status).toBe(200);
+  return { categoryId };
+}
+
 /** Ana com uma assinatura de R$ 99,00 por mês, começando hoje. */
 async function anaRecurrence(ana: TestUser) {
   const { accountId } = await anaEntry(ana);
@@ -210,6 +228,56 @@ const cases: Record<string, Case> = {
         version: 1,
       }),
     );
+  },
+
+  "GET /v1/cards": async (ana, bia) => {
+    const created = await ana
+      .post("/v1/cards")
+      .send({ name: "Cartão da Ana", creditLimit: 300_000, closingDay: 22, dueDay: 8 });
+    expect(created.status).toBe(201);
+    const biaList = await bia.get("/v1/cards?includeArchived=true");
+    expect(biaList.status).toBe(200);
+    expect(biaList.body.items).toEqual([]);
+  },
+
+  "POST /v1/cards": async (ana, bia) => {
+    const created = await bia
+      .post("/v1/cards")
+      .send({ name: "Cartão da Bia", creditLimit: 100_000, closingDay: 5, dueDay: 15 });
+    expect(created.status).toBe(201);
+    const anaList = await ana.get("/v1/cards?includeArchived=true");
+    expect(anaList.body.items.map((c: { id: string }) => c.id)).not.toContain(created.body.id);
+  },
+
+  "PATCH /v1/cards/:id": async (ana, bia) => {
+    const created = await ana
+      .post("/v1/cards")
+      .send({ name: "Cartão", creditLimit: 200_000, closingDay: 10, dueDay: 20 });
+    const attempt = await bia
+      .patch(`/v1/cards/${created.body.id}`)
+      .send({ version: 1, creditLimit: 9_999_999, archived: true });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get("/v1/cards")).body.items).toContainEqual(
+      expect.objectContaining({
+        id: created.body.id,
+        creditLimit: 200_000,
+        archived: false,
+        version: 1,
+      }),
+    );
+  },
+
+  "POST /v1/cards/:id/purchases": async (ana, bia, t) => {
+    const card = await ana
+      .post("/v1/cards")
+      .send({ name: "Cartão de compras", creditLimit: 200_000, closingDay: 10, dueDay: 20 });
+    expect(card.status).toBe(201);
+    const attempt = await bia
+      .post(`/v1/cards/${card.body.id}/purchases`)
+      .send({ amount: 50_000, date: "2026-12-01", installments: 2 });
+    expect(attempt.status).toBe(404);
+    expect(await t.prisma.invoice.count({ where: { cardAccountId: card.body.id } })).toBe(0);
+    expect(await t.prisma.movement.count({ where: { accountId: card.body.id } })).toBe(0);
   },
 
   "GET /v1/entries": async (ana, bia) => {
@@ -376,6 +444,60 @@ const cases: Record<string, Case> = {
     });
     expect(attempt.status).toBe(404);
     expect((await ana.get("/v1/recurrences")).body.items).toHaveLength(before.body.items.length);
+  },
+
+  "GET /v1/budgets/:month": async (ana, bia) => {
+    await anaBudget(ana, "2026-06");
+    const attempt = await bia.get("/v1/budgets/2026-06");
+    expect(attempt.status).toBe(200);
+    expect(attempt.body).toMatchObject({ exists: false, categories: [] });
+    expect(attempt.body.free.committed).toBe(0);
+  },
+
+  "PUT /v1/budgets/:month": async (ana, bia) => {
+    const { categoryId } = await anaBudget(ana, "2026-06");
+    const attempt = await bia
+      .put("/v1/budgets/2026-06")
+      .send({ limits: [{ categoryId, amount: 1 }] });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get("/v1/budgets/2026-06")).body.categories[0].limit).toBe(30_000);
+  },
+
+  "POST /v1/budgets/:month/copy": async (ana, bia) => {
+    await anaBudget(ana, "2026-06");
+    expect((await bia.post("/v1/budgets/2026-07/copy")).status).toBe(404);
+    expect((await ana.get("/v1/budgets/2026-07")).body.exists).toBe(false);
+  },
+
+  "GET /v1/budgets/:month/suggestion": async (ana, bia) => {
+    await anaBudget(ana, "2026-06");
+    const attempt = await bia.get("/v1/budgets/2026-07/suggestion");
+    expect(attempt.status).toBe(200);
+    expect(attempt.body.categories).toEqual([]);
+    expect((await ana.get("/v1/budgets/2026-07/suggestion")).body.categories).toHaveLength(1);
+  },
+
+  "GET /v1/cash-flow": async (ana, bia) => {
+    const { accountId } = await anaEntry(ana);
+    const attempt = await bia.get("/v1/cash-flow");
+    expect(attempt.status).toBe(200);
+    expect(attempt.body).toMatchObject({ accountIds: [], days: [], opening: 0 });
+    expect((await ana.get("/v1/cash-flow")).body.accountIds).toContain(accountId);
+  },
+
+  "GET /v1/alerts": async (ana, bia) => {
+    const { accountId } = await anaEntry(ana);
+    const spend = await ana.post("/v1/entries").send({
+      kind: "expense",
+      amount: 500_000,
+      date: new Date().toISOString().slice(0, 10),
+      accountId,
+    });
+    expect(spend.status).toBe(201);
+    expect((await ana.get("/v1/alerts")).body.items[0].kind).toBe("negative_balance");
+    const attempt = await bia.get("/v1/alerts");
+    expect(attempt.status).toBe(200);
+    expect(attempt.body.items).toEqual([]);
   },
 };
 
