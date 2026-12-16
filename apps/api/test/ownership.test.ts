@@ -99,6 +99,21 @@ async function anaRecurrence(ana: TestUser) {
   return { accountId, recurrence: recurrence.body as { id: string; startDate: string } };
 }
 
+const IMPORT_CSV = "Data;Valor\n01/12/2026;-10,00\n";
+
+/** Ana com a prévia de um extrato CSV, ainda sem confirmar. */
+async function anaImport(ana: TestUser): Promise<string> {
+  const { accountId } = await anaEntry(ana);
+  const preview = await ana
+    .post("/v1/imports")
+    .field("accountId", accountId)
+    .field("dateColumn", "0")
+    .field("amountColumn", "1")
+    .attach("file", Buffer.from(IMPORT_CSV), "extrato.csv");
+  expect(preview.status).toBe(201);
+  return preview.body.id as string;
+}
+
 const cases: Record<string, Case> = {
   "GET /v1/me": async (ana, bia) => {
     const me = await bia.get("/v1/me");
@@ -498,6 +513,27 @@ const cases: Record<string, Case> = {
     const attempt = await bia.get("/v1/alerts");
     expect(attempt.status).toBe(200);
     expect(attempt.body.items).toEqual([]);
+  },
+
+  "POST /v1/imports": async (ana, bia) => {
+    const { accountId } = await anaEntry(ana);
+    const attempt = await bia
+      .post("/v1/imports")
+      .field("accountId", accountId)
+      .attach("file", Buffer.from(IMPORT_CSV), "extrato.csv");
+    expect(attempt.status).toBe(404);
+  },
+
+  "GET /v1/imports/:id": async (ana, bia) => {
+    const id = await anaImport(ana);
+    expect((await bia.get(`/v1/imports/${id}`)).status).toBe(404);
+    expect((await ana.get(`/v1/imports/${id}`)).status).toBe(200);
+  },
+
+  "POST /v1/imports/:id/confirm": async (ana, bia) => {
+    const id = await anaImport(ana);
+    expect((await bia.post(`/v1/imports/${id}/confirm`).send({ version: 1 })).status).toBe(404);
+    expect((await ana.get(`/v1/imports/${id}`)).body.status).toBe("preview");
   },
 };
 

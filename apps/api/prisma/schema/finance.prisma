@@ -23,6 +23,7 @@ model Space {
   auditLogs            AuditLog[]
   debts                Debt[]
   budgets              Budget[]
+  statementImports     StatementImport[]
 
   @@map("spaces")
 }
@@ -81,6 +82,8 @@ model Account {
   movements            Movement[]
   recurrences          Recurrence[]
   installmentPurchases InstallmentPurchase[]
+  statementImports     StatementImport[]
+  importedItems        ImportedItem[]
 
   @@index([spaceId, archivedAt])
   @@map("accounts")
@@ -215,6 +218,7 @@ model Entry {
   installmentPurchase InstallmentPurchase? @relation(fields: [installmentPurchaseId], references: [id], onDelete: Cascade)
   movements           Movement[]
   categories          EntryCategory[]
+  importedItem        ImportedItem?
 
   /// A mesma ocorrência nunca é gerada duas vezes, nem depois de apagada.
   @@unique([recurrenceId, occurrenceDate])
