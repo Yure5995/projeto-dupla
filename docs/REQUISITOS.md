@@ -237,7 +237,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [ ] **RF-EDU-03** Marcar lição como concluída.
 
 ### 3.10 Lembretes
-- [ ] **RF-LEM-01** Lembrete de conta a vencer.
+- [x] **RF-LEM-01** Lembrete de conta a vencer.
 - [ ] **RF-LEM-02** Lembrete de aporte da meta.
 - [ ] **RF-LEM-03** A pessoa escolhe o canal e o horário, e pode desligar. Começa por e-mail; notificação no iPhone só funciona com o app instalado; WhatsApp 🟡.
 
