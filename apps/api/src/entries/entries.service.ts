@@ -7,6 +7,8 @@ import { FieldCipher } from "../common/crypto/field-cipher";
 import { PrismaService } from "../database/prisma.service";
 import type { Prisma } from "../generated/prisma/client";
 import { SpacesService } from "../spaces/spaces.service";
+import { TagsService } from "../tags/tags.service";
+import { entriesCsv, type ExportRow } from "./entries-export";
 import { EntryErrors } from "./entries.errors";
 import type { EntryKind, EntryView } from "./entries.schemas";
 
@@ -23,6 +25,7 @@ export interface NewEntry {
   notes?: string;
   paid?: boolean;
   dueOn?: string;
+  tagIds?: string[];
 }
 
 export interface EntryChanges {
@@ -35,6 +38,7 @@ export interface EntryChanges {
   notes?: string | null;
   paid?: boolean;
   dueOn?: string | null;
+  tagIds?: string[];
 }
 
 export interface NewTransfer {
@@ -89,14 +93,21 @@ export interface ListFilter {
   from?: string;
   to?: string;
   accountId?: string;
+  tagId?: string;
   trash: boolean;
   limit: number;
   cursor?: string;
 }
 
+export type ExportFilter = Pick<ListFilter, "from" | "to" | "accountId">;
+
+/** Mais que isso num arquivo só pesa no servidor e na planilha: a pessoa escolhe um período menor. */
+export const MAX_EXPORT_ROWS = 50_000;
+
 const include = {
   movements: { select: { accountId: true, amount: true, cashDate: true }, orderBy: { id: "asc" } },
   categories: { select: { categoryId: true }, orderBy: { id: "asc" }, take: 1 },
+  tags: { select: { tagId: true }, orderBy: { tagId: "asc" } },
 } as const;
 
 type EntryRow = {
@@ -112,6 +123,7 @@ type EntryRow = {
   version: number;
   movements: { accountId: string; amount: bigint; cashDate: Date }[];
   categories: { categoryId: string }[];
+  tags: { tagId: string }[];
 };
 
 /** Campos da transferência que entram no histórico de mudanças. */
@@ -148,6 +160,7 @@ export class EntriesService {
     private readonly spaces: SpacesService,
     private readonly cipher: FieldCipher,
     private readonly usage: UsageEventsService,
+    private readonly tags: TagsService,
   ) {}
 
   spaceOf(userId: string): Promise<string> {
@@ -177,6 +190,8 @@ export class EntriesService {
       options.invoiceId !== undefined ? "allowed" : EntryErrors.cardNeedsInvoice,
     );
     if (input.categoryId) await this.checkCategory(tx, spaceId, input.categoryId, input.kind);
+    const tagIds = input.tagIds ?? [];
+    await this.tags.checkIds(tx, spaceId, tagIds);
 
     const paid = input.paid ?? true;
     const signed = signedAmount(input.kind, input.amount);
@@ -205,11 +220,14 @@ export class EntriesService {
         categories: input.categoryId
           ? { create: { categoryId: input.categoryId, amount: BigInt(input.amount) } }
           : undefined,
+        tags: tagIds.length > 0 ? { create: tagIds.map((tagId) => ({ tagId })) } : undefined,
       },
       include,
     });
     const view = this.toView(spaceId, row);
-    await this.audit(tx, spaceId, userId, row.id, "create", diff(null, snapshot(view)));
+    const created = diff(null, snapshot(view));
+    if (view.tagIds.length > 0) created.tagIds = [null, view.tagIds];
+    await this.audit(tx, spaceId, userId, row.id, "create", created);
     return view;
   }
 
@@ -339,6 +357,7 @@ export class EntriesService {
             }
           : {}),
         ...(filter.accountId ? { movements: { some: { accountId: filter.accountId } } } : {}),
+        ...(filter.tagId ? { tags: { some: { tagId: filter.tagId } } } : {}),
         ...(after
           ? {
               OR: [
@@ -359,6 +378,58 @@ export class EntriesService {
       nextCursor:
         rows.length > filter.limit && last ? encodeCursor(dateOf(last.date), last.id) : null,
     };
+  }
+
+  /**
+   * CSV com os lançamentos do espaço (RF-LAN-12), do mais antigo para o mais novo, sem os da lixeira.
+   * Com `accountId`, só os que mexem nessa conta; conta de outro espaço não acha nada.
+   */
+  async exportCsv(userId: string, filter: ExportFilter): Promise<string> {
+    const spaceId = await this.spaceOf(userId);
+    const [rows, accounts, categories] = await Promise.all([
+      this.prisma.entry.findMany({
+        where: {
+          spaceId,
+          deletedAt: null,
+          ...(filter.from || filter.to
+            ? {
+                date: {
+                  ...(filter.from ? { gte: civilDateToDb(filter.from) } : {}),
+                  ...(filter.to ? { lte: civilDateToDb(filter.to) } : {}),
+                },
+              }
+            : {}),
+          ...(filter.accountId ? { movements: { some: { accountId: filter.accountId } } } : {}),
+        },
+        orderBy: [{ date: "asc" }, { id: "asc" }],
+        take: MAX_EXPORT_ROWS + 1,
+        include,
+      }),
+      this.prisma.account.findMany({ where: { spaceId }, select: { id: true, name: true } }),
+      this.prisma.category.findMany({ where: { spaceId }, select: { id: true, name: true } }),
+    ]);
+    if (rows.length > MAX_EXPORT_ROWS) throw EntryErrors.exportTooLarge();
+    const accountName = new Map(accounts.map((a) => [a.id, a.name]));
+    const categoryName = new Map(categories.map((c) => [c.id, c.name]));
+    const exportRows: ExportRow[] = rows.map((row) => {
+      const view = this.toView(spaceId, row);
+      const signed =
+        row.kind === "transfer"
+          ? view.amount
+          : view.movements.reduce((total, m) => total + m.amount, 0);
+      return {
+        date: view.date,
+        kind: view.kind,
+        amount: signed,
+        account: accountName.get(view.accountId) ?? "",
+        toAccount: view.toAccountId ? (accountName.get(view.toAccountId) ?? "") : null,
+        category: view.categoryId ? (categoryName.get(view.categoryId) ?? null) : null,
+        description: view.description,
+        paid: view.paid,
+        dueOn: view.dueOn,
+      };
+    });
+    return entriesCsv(exportRows);
   }
 
   /** Contas do mês por vencimento. Compras e parcelas no cartão aparecem na fatura. */
@@ -444,6 +515,7 @@ export class EntriesService {
       if (changes.categoryId && changes.categoryId !== before.categoryId) {
         await this.checkCategory(tx, spaceId, changes.categoryId, kind);
       }
+      if (changes.tagIds !== undefined) await this.tags.checkIds(tx, spaceId, changes.tagIds);
 
       // Só grava se ninguém mudou o lançamento desde que a pessoa abriu a tela (RNF-DAD-09).
       const notes =
@@ -498,11 +570,19 @@ export class EntriesService {
           data: { entryId: id, categoryId, amount: BigInt(amount) },
         });
       }
+      if (changes.tagIds !== undefined) {
+        await tx.entryTag.deleteMany({ where: { entryId: id } });
+        await tx.entryTag.createMany({
+          data: changes.tagIds.map((tagId) => ({ entryId: id, tagId })),
+        });
+      }
 
       const row = await tx.entry.findFirstOrThrow({ where: { id, spaceId }, include });
       const after = this.toView(spaceId, row);
       const changed = diff(snapshot(before), snapshot(after));
       if (changes.notes !== undefined && changes.notes !== before.notes) changed.notes = "changed";
+      if (before.tagIds.join() !== after.tagIds.join())
+        changed.tagIds = [before.tagIds, after.tagIds];
       if (settledOn) changed.paidOn = [null, settledOn];
       await this.audit(tx, spaceId, userId, id, "update", changed);
       return after;
@@ -826,6 +906,7 @@ export class EntriesService {
       recurrenceId: row.recurrenceId,
       movements: row.movements.map((m) => ({ accountId: m.accountId, amount: toCents(m.amount) })),
       categoryId: row.categories[0]?.categoryId ?? null,
+      tagIds: row.tags.map((t) => t.tagId),
       description: row.description,
       notes: row.notesCiphertext
         ? this.cipher.decrypt(row.notesCiphertext, notesContext(spaceId))

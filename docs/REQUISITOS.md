@@ -294,7 +294,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [ ] **RNF-SEG-12** Backup diário do banco, com teste de restauração.
 
 **Cada um só vê o que é seu**
-- [ ] **RNF-SEG-13** Toda rota de dados exige login e filtra pelo dono, que vem do token (nunca do corpo ou da URL). Recurso de outra pessoa responde 404.
+- [x] **RNF-SEG-13** Toda rota de dados exige login e filtra pelo dono, que vem do token (nunca do corpo ou da URL). Recurso de outra pessoa responde 404.
 - [x] **RNF-SEG-14** Cada endpoint tem teste automático tentando acessar dado de outro usuário, e o teste precisa falhar. IDs são UUID, nunca sequenciais.
 - [ ] **RNF-SEG-15** Banco: se for Supabase, acesso público (Data API/chave `anon`) desligado, porque só a API fala com o banco; a chave de administrador nunca vai para o front nem para o git; a API usa um usuário de banco com o mínimo de permissão.
 
@@ -356,7 +356,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 ### 4.6 Qualidade e fluxo da dupla
 - [ ] **RNF-QUA-01** TypeScript em modo estrito em todos os pacotes.
 - [ ] **RNF-QUA-02** Lint e formatação iguais para os dois (mesma configuração, rodando no CI).
-- [ ] **RNF-QUA-03** Testes de integração da API com banco de teste real, para todo endpoint que mexe em dinheiro ou em dados pessoais.
+- [x] **RNF-QUA-03** Testes de integração da API com banco de teste real, para todo endpoint que mexe em dinheiro ou em dados pessoais.
 - [ ] **RNF-QUA-04** Testes de ponta a ponta (Playwright): cadastro → conta → lançamento → saldo no Início; e, a partir do M4, diagnóstico → meta → comparador → parceiro.
 - [ ] **RNF-QUA-05** CI roda lint, verificação de tipos, testes e build em todo PR; PR só entra com tudo verde.
 - [ ] **RNF-QUA-06** Funciona em Mac, Windows e Linux (regras do `CLAUDE.md`).
@@ -446,6 +446,7 @@ durante o M4, nomear o encarregado de dados (RNF-SEG-08), e a verificação da e
 - [x] **D-15** (2026-12-15) Nomes no código em inglês; comentários, commits, PRs e textos das telas em português.
 - [x] **D-16** (2026-12-15) Metas de cada métrica para o novo foco: tabela da seção 8.
 - [ ] **D-17** (antes do M4) CPF: proposta é não coletar no MVP, e só pedir no encaminhamento se o parceiro exigir.
+- [ ] **D-18** (antes do M5) Provedor de IA e de transcrição (sem treino com os dados, retenção mínima, custo) e a lista do que pode e do que não pode ir para a IA (RNF-SEG-26, 27). Tarefa M5-01.
 
 ---
 

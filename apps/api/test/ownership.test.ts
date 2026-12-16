@@ -68,6 +68,22 @@ async function anaEntry(ana: TestUser) {
   };
 }
 
+/** Ana com uma tag e um gasto marcado com ela. */
+async function anaTag(ana: TestUser) {
+  const { accountId } = await anaEntry(ana);
+  const tag = await ana.post("/v1/tags").send({ name: `Viagem ${Date.now()}` });
+  expect(tag.status).toBe(201);
+  const entry = await ana.post("/v1/entries").send({
+    kind: "expense",
+    amount: 2_000,
+    date: "2026-12-02",
+    accountId,
+    tagIds: [tag.body.id],
+  });
+  expect(entry.status).toBe(201);
+  return { tag: tag.body as { id: string; name: string; version: number }, entryId: entry.body.id };
+}
+
 /** Ana com uma categoria de gasto, um gasto de R$ 50,00 nela e limite de R$ 300,00 no mês. */
 async function anaBudget(ana: TestUser, month: string) {
   const { accountId } = await anaEntry(ana);
@@ -254,6 +270,54 @@ const cases: Record<string, Case> = {
     });
   },
 
+  "GET /v1/tags": async (ana, bia) => {
+    const { tag, entryId } = await anaTag(ana);
+    const biaTags = await bia.get("/v1/tags");
+    expect(biaTags.status).toBe(200);
+    expect(biaTags.body.items.map((x: { id: string }) => x.id)).not.toContain(tag.id);
+    // Filtrar pela tag da Ana não mostra o lançamento dela.
+    const filtered = await bia.get(`/v1/entries?tagId=${tag.id}`);
+    expect(filtered.status).toBe(200);
+    expect(filtered.body.items.map((e: { id: string }) => e.id)).not.toContain(entryId);
+  },
+
+  "POST /v1/tags": async (ana, bia) => {
+    const { tag } = await anaTag(ana);
+    // O mesmo nome na Bia é outra tag: o nome só é único dentro do espaço.
+    const same = await bia.post("/v1/tags").send({ name: tag.name });
+    expect(same.status).toBe(201);
+    expect(same.body.id).not.toBe(tag.id);
+    // A Bia não marca o lançamento dela com a tag da Ana.
+    const biaAccount = await bia
+      .post("/v1/accounts")
+      .send({ kind: "cash", name: "Da Bia", openingBalance: 0 });
+    const attempt = await bia.post("/v1/entries").send({
+      kind: "expense",
+      amount: 1,
+      date: "2026-12-01",
+      accountId: biaAccount.body.id,
+      tagIds: [tag.id],
+    });
+    expect(attempt.status).toBe(404);
+    expect(attempt.body.code).toBe("tag_not_found");
+  },
+
+  "PATCH /v1/tags/:id": async (ana, bia) => {
+    const { tag } = await anaTag(ana);
+    const attempt = await bia
+      .patch(`/v1/tags/${tag.id}`)
+      .send({ version: tag.version, name: "Mudada pela Bia" });
+    expect(attempt.status).toBe(404);
+    const anaTags = (await ana.get("/v1/tags")).body.items as { id: string; name: string }[];
+    expect(anaTags.find((x) => x.id === tag.id)?.name).toBe(tag.name);
+  },
+
+  "DELETE /v1/tags/:id": async (ana, bia) => {
+    const { tag, entryId } = await anaTag(ana);
+    expect((await bia.del(`/v1/tags/${tag.id}`)).status).toBe(404);
+    expect((await ana.get(`/v1/entries/${entryId}`)).body.tagIds).toEqual([tag.id]);
+  },
+
   "GET /v1/accounts": async (ana, bia) => {
     const created = await ana
       .post("/v1/accounts")
@@ -424,6 +488,16 @@ const cases: Record<string, Case> = {
     expect(biaList.body.items.map((e: { id: string }) => e.id)).not.toContain(entry.id);
     const biaTrash = await bia.get("/v1/entries?trash=true");
     expect(biaTrash.body.items).toEqual([]);
+  },
+
+  "GET /v1/entries/export": async (ana, bia) => {
+    const { accountId } = await anaEntry(ana);
+    const all = await bia.get("/v1/entries/export");
+    expect(all.status).toBe(200);
+    expect(all.text).not.toMatch(/Conta \d+/);
+    const byAnaAccount = await bia.get(`/v1/entries/export?accountId=${accountId}`);
+    expect(byAnaAccount.status).toBe(200);
+    expect(byAnaAccount.text.trim().split("\r\n")).toHaveLength(1);
   },
 
   "GET /v1/entries/:id": async (ana, bia) => {

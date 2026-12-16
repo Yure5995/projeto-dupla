@@ -23,6 +23,7 @@ model Space {
   auditLogs            AuditLog[]
   debts                Debt[]
   budgets              Budget[]
+  tags                 Tag[]
   statementImports     StatementImport[]
   categoryRules        CategoryRule[]
 
@@ -220,6 +221,7 @@ model Entry {
   installmentPurchase InstallmentPurchase? @relation(fields: [installmentPurchaseId], references: [id], onDelete: Cascade)
   movements           Movement[]
   categories          EntryCategory[]
+  tags                EntryTag[]
   importedItem        ImportedItem?
   billReminders       BillReminder[]
 
@@ -268,6 +270,37 @@ model EntryCategory {
   @@index([entryId])
   @@index([categoryId])
   @@map("entry_categories")
+}
+
+/// Tag livre do espaço (RF-LAN-09), além da categoria: "viagem praia", "reforma". Um lançamento tem várias.
+/// Apagar a tag tira ela dos lançamentos; os lançamentos ficam.
+model Tag {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  spaceId   String   @map("space_id") @db.Uuid
+  name      String   @db.VarChar(40)
+  /// O nome em minúsculas e com espaços simples: "Viagem  Praia" e "viagem praia" são a mesma tag.
+  nameKey   String   @map("name_key") @db.VarChar(80)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version   Int      @default(1)
+
+  space   Space      @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  entries EntryTag[]
+
+  @@unique([spaceId, nameKey])
+  @@map("tags")
+}
+
+model EntryTag {
+  entryId String @map("entry_id") @db.Uuid
+  tagId   String @map("tag_id") @db.Uuid
+
+  entry Entry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  tag   Tag   @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([entryId, tagId])
+  @@index([tagId])
+  @@map("entry_tags")
 }
 
 /// Compra parcelada no cartão (RF-CAR-03). Cada parcela é um lançamento ligado a esta compra,
