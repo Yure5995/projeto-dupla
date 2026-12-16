@@ -203,5 +203,7 @@ export function createMockCardsClient(): CardsClient {
 }
 
 export function cardsClient(): CardsClient {
-  return process.env.NEXT_PUBLIC_AUTH_API === "1" ? httpCardsClient : createMockCardsClient();
+  return process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_AUTH_API === "1"
+    ? httpCardsClient
+    : createMockCardsClient();
 }
