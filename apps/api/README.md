@@ -4,16 +4,7 @@ NestJS + Prisma + Postgres (Neon). Dona: pessoa **A** (D-09).
 
 ## Rodar no teu computador
 
-1. Copie `.env.example` para `.env` e preencha. As chaves de criptografia são geradas com o comando que está no próprio arquivo.
-2. Banco: crie o teu banco no Neon (D-06, um por pessoa) e uma branch `shadow` para o `migrate dev`.
-3. Rode, nesta pasta:
-
-```bash
-pnpm db:deploy
-```
-
-4. Uma vez por banco, no SQL Editor do Neon, cole o conteúdo de `prisma/sql/app-role.sql`. Depois defina a senha do `rumo_app` e use esse usuário em `DATABASE_URL`.
-5. `pnpm dev` e abra http://localhost:3333/docs
+Siga o [guia de ambiente local](../../docs/AMBIENTE-LOCAL.md) para criar o banco individual, gerar as chaves e validar o login.
 
 ### Login e sessões
 
@@ -25,7 +16,7 @@ pnpm db:deploy
 ### Entrar sem e-mail de verdade
 
 Em desenvolvimento (`MAIL_TRANSPORT=console`), o código de login aparece **no terminal** do `pnpm dev`, numa linha `[e-mail de desenvolvimento]`.
-Ele nunca vai para os logs. O serviço de e-mail de verdade entra quando a D-14 for decidida. Até lá a API **não sobe em produção**, de propósito.
+Para testar a entrega, siga a etapa do Resend no guia de ambiente.
 
 ## Mudar o banco
 
