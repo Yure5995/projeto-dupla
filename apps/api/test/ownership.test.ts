@@ -114,6 +114,15 @@ async function anaImport(ana: TestUser): Promise<string> {
   return preview.body.id as string;
 }
 
+/** Ana com uma regra "mercado" numa categoria de gasto dela. */
+async function anaRule(ana: TestUser) {
+  const category = await ana.post("/v1/categories").send({ name: "Mercado", kind: "expense" });
+  const categoryId = category.body.id as string;
+  const rule = await ana.post("/v1/category-rules").send({ pattern: "Mercado", categoryId });
+  expect(rule.status).toBe(201);
+  return { id: rule.body.id as string, categoryId };
+}
+
 const cases: Record<string, Case> = {
   "GET /v1/me": async (ana, bia) => {
     const me = await bia.get("/v1/me");
@@ -534,6 +543,30 @@ const cases: Record<string, Case> = {
     const id = await anaImport(ana);
     expect((await bia.post(`/v1/imports/${id}/confirm`).send({ version: 1 })).status).toBe(404);
     expect((await ana.get(`/v1/imports/${id}`)).body.status).toBe("preview");
+  },
+
+  "GET /v1/category-rules": async (ana, bia) => {
+    await anaRule(ana);
+    expect((await bia.get("/v1/category-rules")).body.items).toEqual([]);
+  },
+
+  "POST /v1/category-rules": async (ana, bia) => {
+    const { categoryId } = await anaRule(ana);
+    const attempt = await bia.post("/v1/category-rules").send({ pattern: "outra", categoryId });
+    expect(attempt.status).toBe(404);
+  },
+
+  "PATCH /v1/category-rules/:id": async (ana, bia) => {
+    const { id } = await anaRule(ana);
+    const attempt = await bia.patch(`/v1/category-rules/${id}`).send({ version: 1, pattern: "zz" });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get("/v1/category-rules")).body.items[0].pattern).toBe("mercado");
+  },
+
+  "DELETE /v1/category-rules/:id": async (ana, bia) => {
+    const { id } = await anaRule(ana);
+    expect((await bia.del(`/v1/category-rules/${id}`)).status).toBe(404);
+    expect((await ana.get("/v1/category-rules")).body.items).toHaveLength(1);
   },
 };
 

@@ -12,6 +12,7 @@ import { BudgetsModule } from "./budgets/budgets.module";
 import { CardsModule } from "./cards/cards.module";
 import { CashFlowModule } from "./cash-flow/cash-flow.module";
 import { CategoriesModule } from "./categories/categories.module";
+import { CategoryRulesModule } from "./category-rules/category-rules.module";
 import { CsrfGuard } from "./common/csrf.guard";
 import { AllErrorsFilter } from "./common/error.filter";
 import { buildLoggerParams } from "./common/logging";
@@ -48,6 +49,7 @@ const env = readEnv();
     CashFlowModule,
     AlertsModule,
     ImportsModule,
+    CategoryRulesModule,
   ],
   controllers: [HealthController],
   providers: [
