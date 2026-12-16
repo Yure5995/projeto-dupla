@@ -249,26 +249,25 @@ export class RecurrencesService implements OnModuleInit {
     let touched = 0;
     for (const { id } of due) {
       try {
-        await this.generateOne(id, today);
-        touched++;
-      } catch (error) {
-        // Só o id e a pilha, nunca dado de pessoa (RNF-SEG-39). A próxima rodada tenta de novo.
-        this.logger.error(
-          `Recorrência ${id} não gerou: ${error instanceof Error ? error.stack : String(error)}`,
-        );
+        if (await this.generateOne(id, today)) touched++;
+      } catch {
+        // Só o id (um uuid, não é dado de pessoa) e sem a pilha (RNF-SEG-39). A próxima rodada tenta de novo.
+        this.logger.error(`Não foi possível gerar a recorrência agendada ${id}.`);
       }
     }
     return touched;
   }
 
-  private async generateOne(id: string, today: string): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
+  private async generateOne(id: string, today: string): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<{ id: string }[]>`
         SELECT id FROM recurrences WHERE id = ${id}::uuid AND deleted_at IS NULL
+          AND paused_at IS NULL
         FOR UPDATE SKIP LOCKED`;
-      if (locked.length === 0) return;
+      if (locked.length === 0) return false;
       const row = await tx.recurrence.findUniqueOrThrow({ where: { id } });
       await this.generate(tx, row, today);
+      return true;
     });
   }
 

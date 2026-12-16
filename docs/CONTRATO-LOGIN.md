@@ -7,9 +7,10 @@ antes da API ficar pronta. Mudou algo aqui? É por PR, com os dois de acordo, e 
 - Base: `/v1`. Todo corpo é JSON.
 - Quando o `packages/tipos` existir (M0-03), os schemas da seção 6 vão para lá
   (`packages/tipos/src/auth.ts`), e a API e a web passam a usar o mesmo arquivo (RNF-API-07).
-- 🟡 **Depende da D-13** (domínios): o `Domain` dos cookies só fecha quando decidirmos os endereços da web e da API.
-  Até lá, em desenvolvimento, a web chama a API pelo proxy do Next (`/api/* → http://localhost:3333/*`), e os cookies ficam
-  no mesmo endereço da web.
+- **Domínios (D-13):** a web (Vercel) chama a API (Render) pelo servidor do Next, em todos os ambientes:
+  `/api/* → API_ORIGIN/*`, com `API_ORIGIN=http://127.0.0.1:3333` no computador de cada um e a URL HTTPS do Render em homologação
+  e produção. O navegador nunca fala com a API direto. Os cookies ficam no endereço da web, **sem `Domain`**.
+  🟡 Ainda falta registrar aqui os endereços definitivos e, se a web adotar o Better Auth, como fica a sessão.
 
 ## 1. Fluxo
 
@@ -92,7 +93,7 @@ A web mostra o `message` direto. Para decidir o que fazer, olha só o `code`.
 - Todo `fetch` usa `credentials: "include"`.
 - **Contra CSRF:** todo `POST`/`DELETE` leva o cabeçalho `X-Requested-With: rumo`. Sem ele, a API responde `403 forbidden`.
 - Em desenvolvimento (`http://localhost`), a API manda os cookies sem `Secure`.
-- Em desenvolvimento, com o proxy do Next (`/api/*`), a API usa `AUTH_COOKIE_PATH_PREFIX=/api`: o `rumo_refresh` vai com `Path=/api/v1/auth`.
+- Como a web sempre repassa por `/api/*` (D-13), a API usa `AUTH_COOKIE_PATH_PREFIX=/api` em todos os ambientes: o `rumo_refresh` vai com `Path=/api/v1/auth`.
 - Duas abas renovando juntas: a segunda recebe `204` **sem** cookies novos (a primeira já trocou os cookies do navegador). Basta repetir a chamada.
 
 ## 5. Aplicativo e WhatsApp (depois do MVP web, mas já previsto — RNF-API-06)
