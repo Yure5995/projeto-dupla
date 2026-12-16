@@ -442,7 +442,7 @@ durante o M4, nomear o encarregado de dados (RNF-SEG-08), e a verificação da e
 - [ ] **D-09** (antes do M0) Quem é A e quem é B (seção 5 e `docs/TAREFAS.md`).
 - [ ] **D-12** (antes do M0) Ferramentas do monorepo (proposta na seção 2.1).
 - [ ] **D-13** (antes do M0) Domínios da web e da API. O cookie seguro só funciona bem se os dois estiverem no mesmo domínio principal (ex.: `app.` e `api.` do mesmo site) ou se a web repassar as chamadas para a API.
-- [ ] **D-14** (antes do M0) Serviço de envio do código de login (e-mail primeiro, por custo e segurança), monitoramento de erros e agendador de tarefas.
+- [x] **D-14** (antes do M0) Serviço de envio do código de login (e-mail primeiro, por custo e segurança), monitoramento de erros e agendador de tarefas.
 - [ ] **D-15** (antes do M0) Idioma dos nomes no código (português ou inglês). Os textos das telas são sempre em português.
 - [ ] **D-16** (antes do M0) Metas de cada métrica para o novo foco (seção 8), escritas antes de começar.
 - [ ] **D-17** (antes do M4) CPF: proposta é não coletar no MVP, e só pedir no encaminhamento se o parceiro exigir.
