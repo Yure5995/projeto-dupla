@@ -1,0 +1,34 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+// Acessibilidade básica nas telas principais (RNF-QUA-08): nenhuma falha de WCAG 2.1 A e AA que o axe
+// consegue achar sozinho. Tela nova importante entra nesta lista.
+const pages = [
+  { path: "/", name: "Início" },
+  { path: "/controle", name: "Controle" },
+  { path: "/lancamentos", name: "Lançamentos" },
+  { path: "/orcamento", name: "Orçamento" },
+  { path: "/planejar", name: "Planejar" },
+  { path: "/diagnostico", name: "Diagnóstico" },
+  { path: "/mais", name: "Mais" },
+  { path: "/entrar", name: "Entrar" },
+];
+
+for (const { path, name } of pages) {
+  test(`${name} (${path}) não tem falha de acessibilidade`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // Espera os dados de exemplo carregarem, para o axe ver a tela pronta.
+    await expect(page.getByText("Carregando…")).toHaveCount(0);
+
+    const result = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    const problems = result.violations.map((v) => ({
+      regra: v.id,
+      problema: v.help,
+      onde: v.nodes.map((node) => node.target.join(" ")),
+    }));
+    expect(problems).toEqual([]);
+  });
+}

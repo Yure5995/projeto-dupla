@@ -79,6 +79,7 @@ Cada conta do motor fica em arquivo próprio. O único arquivo em comum é o `in
 | M2-13 | Diagnóstico, parte 1: etapas, objetivo primeiro, salvar e continuar, tempo de conclusão | RF-DIA-01, 05, 06, 08 | M2-01 | B |
 | M2-14 | Diagnóstico, parte 2: renda, gastos fixos e dívidas viram dados do controle | RF-DIA-02..04, 09 | M2-13, M2-07 | A |
 | M2-15 | Retrato do mês e Início parcial (saldo total, fatura, espaço para alertas) | RF-DIA-07, NAV-03 (parcial) | M1-06, M2-03, M2-10 | B |
+| M2-16 | Tela de categorias: lista de gasto e de entrada com subcategorias, criar, renomear, trocar ícone e cor, ocultar e mostrar de novo (combinado no #83) | RF-CAT-01..03 | M2-02 | A |
 
 Enquanto o M2-01 não entra, B pode adiantar o M1-09/10 ou as telas de cartão com mock, sem tocar no banco.
 
@@ -114,7 +115,7 @@ Divisão do REQUISITOS.md: A em orçamento e fluxo de caixa, B em contas a pagar
 | M3-19 | Tags livres no lançamento: API, campo no formulário e filtro na lista (uma migração) | RF-LAN-09 | M2-04, M2-05 | A |
 | M3-20 | Exportar os lançamentos em CSV, protegido contra fórmula maliciosa (célula começando com `=`, `+`, `-`, `@`) | RF-LAN-12, RNF-SEG-24 | M2-04 | A |
 | M3-21 | ⏬ Anexar foto ou PDF do comprovante: armazenamento privado, link de até 5 minutos, nome trocado por UUID e sem dados de localização (uma migração). Precisa decidir onde guardar os arquivos | RF-LAN-08, RNF-SEG-23, 25 | M2-04 | A |
-| M3-22 | ⏬ Tela para dividir um lançamento em várias categorias (o banco já guarda a divisão) | RF-LAN-10 | M2-05 | A |
+| M3-22 | ⏬ Dividir um lançamento em várias categorias, na API e na tela: o banco já guarda a divisão, mas hoje a API recebe e devolve um único `categoryId`. Trocar o contrato para uma lista de categorias com valor e recusar quando a soma não bate com o total do lançamento | RF-LAN-10 | M2-05 | A |
 | M3-23 | Motor: relatórios do mês — gastos por categoria, entradas e saídas dos últimos 12 meses, comparação com a média dos meses anteriores e maiores gastos | RF-REL-01..04 | M1-06 | B |
 | M3-24 | Relatórios na API, com filtro por período, conta, cartão, categoria e tag | RF-REL-01..04, 06 | M3-23, M3-19, M2-09 | B |
 | M3-25 | Tela de relatórios: gráficos e filtros | RF-REL-01..04, 06 | M3-24 | B |
@@ -136,7 +137,7 @@ Divisão do REQUISITOS.md: A em importação (e no que mexe na tabela de lançam
 | M4-04 | Salvar o plano escolhido com as premissas e a versão do motor que calculou; trocar de plano guarda o anterior, para medir quem muda de caminho (uma migração) | RF-CMP-08 | M4-03 | A |
 | M4-05 | Tela do comparador na aba Planejar: os 3 caminhos lado a lado, "cabe" ou "não cabe", premissas à vista, mudar e recalcular na hora, comissão por parceiro, aviso de que é simulação e não oferta de crédito, escolher o plano | RF-CMP-01..09 | M4-03, M4-04, M4-10 | A |
 | M4-06 | Mapa de dados em `docs/`: o que coleta, para quê, base legal, onde fica, quem recebe e por quanto tempo; consentimento só para o que depende dele (parceiros, WhatsApp), separado, não pré-marcado e revogável | RNF-SEG-31 | M4-12 | A (B revisa) |
-| M4-07 | Teste de ponta a ponta (Playwright): diagnóstico → meta → comparador → parceiro | RNF-QUA-04 | M0-13, M4-05, M4-13 | A |
+| M4-07 | Teste de ponta a ponta (Playwright): diagnóstico → meta → comparador → parceiro | RNF-QUA-04 | M0-13, M2-13, M2-14, M4-05, M4-13 | A |
 | M4-08 | Motor: progresso da meta — quanto já juntou, quanto falta, data prevista no ritmo dos aportes e aviso quando esse ritmo passa do prazo desejado | RF-MET-02, 04 | M0-03 | B |
 | M4-09 | Meta na API: uma meta principal (carro, moto ou imóvel, valor e prazo desejado), aportes e progresso (uma migração: meta e aporte) | RF-MET-01..03 | M4-08, M2-01 | B |
 | M4-10 | Tela da meta, primeira tela da aba Planejar: criar a meta, ver o progresso, registrar aporte e o aviso de ritmo | RF-MET-01..04 | M4-09 | B |
