@@ -1,6 +1,8 @@
 import { civilDateSchema } from "@rumo/tipos";
 import type { CivilDate, MoneyCents } from "@rumo/tipos";
 
+export * from "./card-invoice.js";
+
 export const saoPauloTimeZone = "America/Sao_Paulo";
 const saoPauloDate = new Intl.DateTimeFormat("en-US", {
   timeZone: saoPauloTimeZone,
