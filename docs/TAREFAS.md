@@ -171,6 +171,24 @@ O [planejamento de Oman para M4 a M7](PLANEJAMENTO-OMAN-M4-M7.md) detalha entreg
 
 Divisão do REQUISITOS.md: A na IA no app, B no WhatsApp, cada um de ponta a ponta. Para B não ficar sem tarefa se o WhatsApp sair do MVP, o gasto por mensagem (M5-07 e M5-08) é de B: é o que o WhatsApp mais usa, e o app ganha a mesma coisa. B só acrescenta a ferramenta na lista do assistente (como as tarefas do agendador) e o cartão de confirmação fica na pasta de B, sem mexer na conversa de A. Antes de começar: a **D-18** (M5-01) decide o provedor de IA e de transcrição e o que pode ir para a IA; a **D-04** decide se o WhatsApp entra, e as tarefas 🟡 (M5-09 a M5-13) só começam com ela fechada e a verificação da empresa na Meta pronta. O lembrete pelo WhatsApp fica no M6 (RF-LEM-02, 03), que usa o canal do M5-10. Nenhuma métrica da seção 8 mede o assistente; o gasto confirmado por mensagem conta como lançamento à mão (a pessoa conferiu e confirmou), com a origem `assistant` no evento, para dar para separar depois. As migrações do M5-04, M5-09 e M5-10 vão em PRs separados (uma por PR).
 
+## M6 Educação, lembretes, índice e Premium
+
+| ID | Tarefa | Requisitos | Depende de | Dono |
+|---|---|---|---|---|
+| M6-01 | Fechar a **D-19**: preço do Premium que o botão mostra e o que ele promete (só para medir o interesse, sem cobrança), numa linha do `docs/DECISOES.md` | RF-PRE-01 | — | Os dois |
+| M6-02 | Texto das 5 lições (juros, consórcio, lance, financiamento e entrada), curtas e em linguagem simples, com exemplos que dão os mesmos números do motor (M1-07 a M1-10); revisado pelos dois antes de gravar o áudio; o texto fica no arquivo de textos e serve também de transcrição do áudio | RF-EDU-01, RNF-ACE-07 | M1-07..M1-10 | Os dois |
+| M6-03 | Tela das lições: lista com o que já foi concluído e a lição em texto com o áudio ao lado (só toca quando a pessoa aperta, com pausa e velocidade; arquivos de áudio servidos pela web), usável por teclado e leitor de tela; tela nova na lista do axe | RF-EDU-01, RNF-ACE-01, 04 | M6-02, M6-04 | B |
+| M6-04 | Lição concluída na API: marcar e desmarcar, a conclusão vale em outro aparelho, evento de uso `lesson_completed`; teste de outro usuário (uma migração: lição concluída) | RF-EDU-03 | M2-01 | A |
+| M6-05 | Preferências de lembrete na API e na tela (aba Mais): para cada lembrete (conta a vencer do M3-14 e aporte da meta), ligado ou desligado, canal e horário; desligado nunca liga sozinho; começa só com e-mail, e o WhatsApp aparece só quando o M5-10 estiver pronto; o M3-14 passa a ler daqui; teste de outro usuário (uma migração: preferência de lembrete) | RF-LEM-03 | M3-14 | B |
+| M6-06 | Lembrete de aporte pelo agendador: no horário e no canal das preferências, para a meta com aporte pendente no mês (M4-09); usa o envio do M3-14 e o registro dele para não mandar duas vezes; o e-mail não leva valores, só o convite para abrir o app; falha de envio fica registrada e aparece nas preferências | RF-LEM-02, 03 | M6-05, M4-09, M3-14 | A |
+| M6-07 | 🟡 Lembretes pelo WhatsApp: os dois lembretes pelo canal do M5-10, com o modelo de mensagem aprovado na Meta | RF-LEM-02, 03, RF-IA-06 | M6-06, M5-10, D-04 | B |
+| M6-08 | Motor: Índice Rumo, nota de 0 a 100 com os fatores de organização (lançou nas últimas semanas, ficou dentro do orçamento, pagou as contas em dia, saldo previsto não fica negativo) e o progresso da meta (M4-08); cada fator com peso, valor e "como melhorar"; sem dados suficientes, um estado próprio em vez de nota; pesos e regras numa linha do `docs/DECISOES.md` no mesmo PR | RF-IND-01 | M1-06, M3-01, M3-05, M4-08 | A |
+| M6-09 | Índice na API: `GET /v1/index` com os dados reais e o período usado, sem guardar a nota; teste de outro usuário | RF-IND-01 | M6-08, M3-02, M3-06, M4-09 | A |
+| M6-10 | Tela do Índice: a nota, cada fator com a explicação e a ação para melhorar, o período, e o estado "ainda não dá para calcular"; aparece no Início (M3-13) e tem a tela própria; tela nova na lista do axe | RF-IND-01 | M6-09, M3-13 | B |
+| M6-11 | Botão "Quero o Premium" com o preço da D-19: registra a intenção (evento de uso `premium_interest`, contado uma vez por pessoa no mês) e agradece; sem pedir cartão, sem checkout e sem cobrança | RF-PRE-01 | M6-01 | B |
+
+Divisão do REQUISITOS.md ("um item para cada"), com os donos que o Oman propôs no [planejamento do M4 ao M7](PLANEJAMENTO-OMAN-M4-M7.md), com um ajuste combinado entre os dois: B na tela das lições, nas preferências, nas telas do Índice e no Premium; A na lição concluída na API (M6-04), no envio do lembrete de aporte e no cálculo do Índice. A tela das lições (M6-03) só lê e marca pela rota do M6-04. O lembrete de aporte (M6-06) só lê as preferências (M6-05) e chama o envio do M3-14, sem mexer na tabela deles. A tela do Índice (M6-10) só lê a rota do M6-09. Antes de começar: a **D-19** (M6-01) dá o preço do Premium; a **D-14** (serviço de e-mail) precisa estar fechada para os lembretes, como no M3-14; e a **D-04** decide se o M6-07 entra. Os números das lições vêm do motor e não de conta à mão, para a lição e o comparador nunca discordarem. O Índice não é nota de crédito nem vai para parceiro: aparece só para a própria pessoa. Eventos de uso da seção 8: clique no Premium (M6-11) e lição concluída (M6-04). As migrações do M6-04 e do M6-05 vão em PRs separados (uma por PR).
+
 ## Onde os dois podem se atropelar
 
 | Ponto | Como evitar |
@@ -182,6 +200,7 @@ Divisão do REQUISITOS.md: A na IA no app, B no WhatsApp, cada um de ponta a pon
 | Lançamentos × cartão | A é dono da tabela e do serviço de lançamentos; B só chama o serviço |
 | Diagnóstico × controle | B monta o fluxo (M2-13); A converte em dados reais (M2-14) |
 | Assistente × gasto por mensagem | A é dono da conversa e da lista de ferramentas; B só acrescenta a ferramenta de propor lançamento (M5-07) e o cartão de confirmação (M5-08) |
+| Lembretes × preferências | B é dono das preferências (M6-05) e do envio do M3-14; o lembrete de aporte de A (M6-06) só lê as preferências e chama o envio |
 | Lint e formatação | Fechados no M0-01; o formatador roda só nos arquivos alterados |
 | M0 na raiz do repositório | O M0-01 é de uma pessoa só; a outra trabalha fora do repositório até ele entrar |
 
