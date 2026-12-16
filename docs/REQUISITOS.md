@@ -441,10 +441,10 @@ durante o M4, nomear o encarregado de dados (RNF-SEG-08), e a verificação da e
 - [ ] **D-08** (antes do M4) A Fase 0 (teste manual com 30 pessoas) vai acontecer antes, junto ou não vai acontecer? Atenção: ela foi pensada para o produto antigo (WhatsApp + comparador) e não valida um app centrado em controle.
 - [ ] **D-09** (antes do M0) Quem é A e quem é B (seção 5 e `docs/TAREFAS.md`).
 - [ ] **D-12** (antes do M0) Ferramentas do monorepo (proposta na seção 2.1).
-- [ ] **D-13** (antes do M0) Domínios da web e da API. O cookie seguro só funciona bem se os dois estiverem no mesmo domínio principal (ex.: `app.` e `api.` do mesmo site) ou se a web repassar as chamadas para a API.
+- [x] **D-13** (2026-12-15) Domínios da web e da API: web na Vercel e API no Render, e a web repassa as chamadas para a API pelo servidor do Next (`API_URL`). Os cookies ficam no endereço da web. Detalhes em `docs/DECISOES.md`.
 - [ ] **D-14** (antes do M0) Serviço de envio do código de login (e-mail primeiro, por custo e segurança), monitoramento de erros e agendador de tarefas.
-- [ ] **D-15** (antes do M0) Idioma dos nomes no código (português ou inglês). Os textos das telas são sempre em português.
-- [ ] **D-16** (antes do M0) Metas de cada métrica para o novo foco (seção 8), escritas antes de começar.
+- [x] **D-15** (2026-12-15) Nomes no código em inglês; comentários, commits, PRs e textos das telas em português.
+- [x] **D-16** (2026-12-15) Metas de cada métrica para o novo foco: tabela da seção 8.
 - [ ] **D-17** (antes do M4) CPF: proposta é não coletar no MVP, e só pedir no encaminhamento se o parceiro exigir.
 
 ---
@@ -476,19 +476,23 @@ Requisitos já pensados:
 
 ---
 
-## 8. Métricas das hipóteses com o novo foco 🟡 (D-16)
+## 8. Métricas das hipóteses com o novo foco (D-16)
 
 O plano original media um app de planejamento de compra. Com o controle financeiro no centro (D-11),
-as métricas mudam assim. Os números-alvo de cada uma são decididos na D-16, antes do M0.
+as métricas mudam assim. Os números-alvo foram decididos na D-16 (2026-12-15).
 
-| Hipótese | O que medir agora |
-|---|---|
-| **Confiança** | % que conclui o diagnóstico · % que cadastra 1 conta e 1 cartão · % que importa extrato · tempo até o 1º lançamento |
-| **Valor do controle** (nova) | % que lança gastos em pelo menos 3 semanas do mês · avisos de saldo negativo ou orçamento estourado vistos |
-| **Valor do plano** | entre quem gerou um plano, % que mudou de caminho · % dos ativos que criam uma meta |
-| **Volta** | atividade geral na semana 4 **e**, separada, volta à aba Planejar na semana 4 |
-| **Conversão** | contratos ÷ planos gerados **e** contratos ÷ usuários ativos |
-| **Premium** | cliques no Premium e, se der, teste de preço |
+| Hipótese | O que medir agora | Meta (D-16) |
+|---|---|---|
+| **Confiança** | % que conclui o diagnóstico · % que cadastra 1 conta e 1 cartão · % que importa extrato · tempo até o 1º lançamento | 60% dos cadastrados concluem o diagnóstico em 7 dias · 50% cadastram 1 conta e 1 cartão em 7 dias · 20% importam um extrato em 30 dias · metade faz o 1º lançamento à mão em até 10 min depois do cadastro |
+| **Valor do controle** (nova) | % que lança gastos em pelo menos 3 semanas do mês · avisos de saldo negativo ou orçamento estourado vistos | 35% dos ativos no mês lançam gastos à mão em 3 semanas ou mais · 60% dos avisos são vistos em até 48 h |
+| **Valor do plano** | entre quem gerou um plano, % que mudou de caminho · % dos ativos que criam uma meta | 25% de quem gerou um plano muda de caminho · 30% dos ativos criam uma meta |
+| **Volta** | atividade geral na semana 4 **e**, separada, volta à aba Planejar na semana 4 | 25% da turma ativos na semana 4 · 10% da turma voltam à aba Planejar na semana 4 |
+| **Conversão** | contratos ÷ planos gerados **e** contratos ÷ usuários ativos | 2% dos planos gerados viram contrato · 0,5% dos ativos no mês contratam |
+| **Premium** | cliques no Premium e, se der, teste de preço | 5% dos ativos no mês clicam no Premium |
+
+Como medir: por turma da semana do cadastro, a partir de 30 pessoas na turma. "Ativo" = abriu o app e fez pelo menos uma ação
+(lançar, editar, ver um aviso, gerar um plano) no período. Lançamento gerado por recorrência ou pelo diagnóstico não conta
+como lançamento à mão. As metas são revistas depois das 4 primeiras turmas, com uma linha nova no `docs/DECISOES.md`.
 
 Atenção: o controle financeiro é uma área com muita concorrência (Mobills, Organizze). O diferencial neutro do Rumo
 continua sendo o comparador de caminhos. O prazo do plano original (8 semanas, 1 pessoa, escopo enxuto) precisa ser refeito.
