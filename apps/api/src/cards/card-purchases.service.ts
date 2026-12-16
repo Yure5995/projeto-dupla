@@ -111,8 +111,9 @@ export class CardPurchasesService {
       where: {
         cardAccountId_referenceMonth: { cardAccountId: cardId, referenceMonth: planned.month },
       },
-      select: { id: true, dueOn: true },
+      select: { id: true, dueOn: true, status: true },
     });
+    if (existing?.status === "paid") throw CardErrors.invoiceSettled();
     if (existing) return { id: existing.id, dueOn: dbToCivilDate(existing.dueOn) };
     const created = await tx.invoice.create({
       data: {

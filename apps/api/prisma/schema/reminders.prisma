@@ -1,0 +1,15 @@
+// Área: lembretes (M3-14, RF-LEM-01). Só registra o que já foi lembrado, para não mandar duas vezes.
+
+/// Um lembrete de conta a vencer já mandado: uma linha por lançamento e vencimento. Se o vencimento
+/// mudar, a conta pode ser lembrada de novo. Quem grava primeiro manda; a outra instância pula.
+model BillReminder {
+  id      String   @id @default(uuid(7)) @db.Uuid
+  entryId String   @map("entry_id") @db.Uuid
+  dueOn   DateTime @map("due_on") @db.Date
+  sentAt  DateTime @default(now()) @map("sent_at") @db.Timestamptz(3)
+
+  entry Entry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@unique([entryId, dueOn])
+  @@map("bill_reminders")
+}

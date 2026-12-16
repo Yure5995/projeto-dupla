@@ -5,6 +5,7 @@ import type { ApiError } from "../common/api-error";
 import { civilDateToDb, todayInSaoPaulo } from "../common/civil-date";
 import { FieldCipher } from "../common/crypto/field-cipher";
 import { PrismaService } from "../database/prisma.service";
+import type { Prisma } from "../generated/prisma/client";
 import { SpacesService } from "../spaces/spaces.service";
 import { entriesCsv, type ExportRow } from "./entries-export";
 import { EntryErrors } from "./entries.errors";
@@ -44,6 +45,15 @@ export interface NewTransfer {
   date: string;
   description?: string;
   notes?: string;
+}
+
+/** Estorno ou crédito na fatura do cartão (M2-11, RF-CAR-06), em centavos e positivo. */
+export interface NewInvoiceCredit {
+  cardId: string;
+  invoiceId: string;
+  amount: number;
+  date: string;
+  description: string;
 }
 
 export interface TransferChanges {
@@ -91,7 +101,7 @@ export type ExportFilter = Pick<ListFilter, "from" | "to" | "accountId">;
 export const MAX_EXPORT_ROWS = 50_000;
 
 const include = {
-  movements: { select: { accountId: true, amount: true }, orderBy: { id: "asc" } },
+  movements: { select: { accountId: true, amount: true, cashDate: true }, orderBy: { id: "asc" } },
   categories: { select: { categoryId: true }, orderBy: { id: "asc" }, take: 1 },
 } as const;
 
@@ -106,7 +116,7 @@ type EntryRow = {
   dueOn: Date | null;
   deletedAt: Date | null;
   version: number;
-  movements: { accountId: string; amount: bigint }[];
+  movements: { accountId: string; amount: bigint; cashDate: Date }[];
   categories: { categoryId: string }[];
 };
 
@@ -409,10 +419,75 @@ export class EntriesService {
     return entriesCsv(exportRows);
   }
 
-  async update(userId: string, id: string, changes: EntryChanges): Promise<EntryView> {
+  /** Contas do mês por vencimento. Compras e parcelas no cartão aparecem na fatura. */
+  async listCalendar(
+    userId: string,
+    query: { month: string; limit: number; cursor?: string | undefined },
+  ) {
     const spaceId = await this.spaceOf(userId);
+    const start = civilDateToDb(`${query.month}-01`);
+    const end = new Date(start);
+    end.setUTCMonth(end.getUTCMonth() + 1);
+    const cursor = query.cursor ? decodeCursor(query.cursor) : null;
+    const after = cursor ? civilDateToDb(cursor.date) : null;
+    if (
+      after &&
+      (!Number.isFinite(after.getTime()) ||
+        after < start ||
+        after >= end ||
+        dateOf(after) !== cursor?.date)
+    ) {
+      throw EntryErrors.invalidCursor();
+    }
+
+    const rows = await this.prisma.entry.findMany({
+      where: {
+        ...calendarFilter(spaceId),
+        dueOn: { gte: start, lt: end },
+        ...(cursor && after
+          ? { OR: [{ dueOn: { gt: after } }, { dueOn: after, id: { gt: cursor.id } }] }
+          : {}),
+      },
+      orderBy: [{ dueOn: "asc" }, { id: "asc" }],
+      take: query.limit + 1,
+      include,
+    });
+    const today = todayInSaoPaulo();
+    const items = rows.slice(0, query.limit).map((row) => {
+      const entry = this.toView(spaceId, row);
+      const dueOn = dateOf(row.dueOn!);
+      return {
+        id: entry.id,
+        kind: entry.kind,
+        description: entry.description,
+        amount: entry.amount,
+        dueOn,
+        status: entry.paid ? "paid" : dueOn < today ? "overdue" : "pending",
+        paidOn: entry.paid ? dateOf(row.movements[0]!.cashDate) : null,
+        version: entry.version,
+      };
+    });
+    const last = items.at(-1);
+    return {
+      items,
+      nextCursor: rows.length > query.limit && last ? encodeCursor(last.dueOn, last.id) : null,
+    };
+  }
+
+  async update(
+    userId: string,
+    id: string,
+    changes: EntryChanges,
+    settledOn?: string,
+  ): Promise<EntryView> {
+    const spaceId = await this.spaceOf(userId);
+    if (settledOn && settledOn > todayInSaoPaulo()) throw EntryErrors.dateInFuture();
     return this.prisma.$transaction(async (tx) => {
-      const current = await this.findLive(tx, spaceId, id, ["income", "expense"]);
+      const current = settledOn
+        ? await tx.entry.findFirst({ where: { ...calendarFilter(spaceId), id }, include })
+        : await this.findLive(tx, spaceId, id, ["income", "expense"]);
+      if (!current) throw EntryErrors.notFound();
+      if (settledOn && current.paid) throw EntryErrors.versionConflict();
       const before = this.toView(spaceId, current);
       const kind = current.kind as "income" | "expense";
       // Compra no cartão: a data de caixa é o vencimento da fatura, que a edição daqui recalcularia errado.
@@ -436,7 +511,13 @@ export class EntriesService {
             ? null
             : this.encryptNotes(spaceId, changes.notes);
       const { count } = await tx.entry.updateMany({
-        where: { id, spaceId, version: changes.version, deletedAt: null },
+        where: {
+          id,
+          spaceId,
+          version: changes.version,
+          deletedAt: null,
+          ...(settledOn ? { paid: false } : {}),
+        },
         data: {
           date: changes.date === undefined ? undefined : civilDateToDb(changes.date),
           description: changes.description,
@@ -457,12 +538,15 @@ export class EntriesService {
       const date = changes.date ?? before.date;
       const paid = changes.paid ?? before.paid;
       const dueOn = changes.dueOn === undefined ? before.dueOn : changes.dueOn;
+      const previousCashDate = dateOf(current.movements[0]!.cashDate);
+      const paidDate =
+        settledOn ?? (before.paid && previousCashDate !== before.date ? previousCashDate : date);
       await tx.movement.updateMany({
         where: { entryId: id },
         data: {
           accountId: changes.accountId,
           amount: signedAmount(kind, amount),
-          cashDate: civilDateToDb(cashDate(date, paid, dueOn)),
+          cashDate: civilDateToDb(cashDate(paidDate, paid, dueOn)),
         },
       });
       const categoryId = changes.categoryId === undefined ? before.categoryId : changes.categoryId;
@@ -477,6 +561,7 @@ export class EntriesService {
       const after = this.toView(spaceId, row);
       const changed = diff(snapshot(before), snapshot(after));
       if (changes.notes !== undefined && changes.notes !== before.notes) changed.notes = "changed";
+      if (settledOn) changed.paidOn = [null, settledOn];
       await this.audit(tx, spaceId, userId, id, "update", changed);
       return after;
     });
@@ -487,6 +572,7 @@ export class EntriesService {
     const spaceId = await this.spaceOf(userId);
     await this.prisma.$transaction(async (tx) => {
       await this.findLive(tx, spaceId, id, TRASHABLE);
+      await this.checkInvoiceMutation(tx, id);
       await tx.entry.update({
         where: { id },
         data: { deletedAt: new Date(), version: { increment: 1 } },
@@ -502,6 +588,7 @@ export class EntriesService {
       select: { id: true },
     });
     if (!current) throw EntryErrors.notFound();
+    await this.checkInvoiceMutation(tx, id);
     await tx.entry.update({ where: { id }, data: { deletedAt: null, version: { increment: 1 } } });
     await this.audit(tx, spaceId, userId, id, "restore", {});
     const row = await tx.entry.findFirstOrThrow({ where: { id, spaceId }, include });
@@ -518,9 +605,15 @@ export class EntriesService {
     spaceId: string,
     userId: string,
     input: NewTransfer,
+    invoiceId?: string,
   ): Promise<EntryView> {
-    await this.checkTransferAccounts(tx, spaceId, input.fromAccountId, input.toAccountId);
+    if (invoiceId) {
+      await this.checkAccount(tx, spaceId, input.fromAccountId, EntryErrors.transferNeedsCardArea);
+    } else {
+      await this.checkTransferAccounts(tx, spaceId, input.fromAccountId, input.toAccountId);
+    }
     const day = civilDateToDb(input.date);
+    const movements = transferMovements(input.fromAccountId, input.toAccountId, input.amount, day);
     const row = await tx.entry.create({
       data: {
         spaceId,
@@ -531,7 +624,10 @@ export class EntriesService {
         paid: true,
         createdByUserId: userId,
         movements: {
-          create: transferMovements(input.fromAccountId, input.toAccountId, input.amount, day),
+          create: movements.map((movement) => ({
+            ...movement,
+            ...(invoiceId && movement.accountId === input.toAccountId ? { invoiceId } : {}),
+          })),
         },
       },
       include,
@@ -545,6 +641,7 @@ export class EntriesService {
     const spaceId = await this.spaceOf(userId);
     return this.prisma.$transaction(async (tx) => {
       const before = this.toView(spaceId, await this.findLive(tx, spaceId, id, ["transfer"]));
+      await this.checkInvoiceMutation(tx, id);
       const from = changes.fromAccountId ?? before.accountId;
       const to = changes.toAccountId ?? before.toAccountId!;
       if (from !== before.accountId || to !== before.toAccountId) {
@@ -642,6 +739,48 @@ export class EntriesService {
     return view;
   }
 
+  /**
+   * Estorno ou crédito na fatura do cartão (M2-11, RF-CAR-06): um lançamento `adjustment` com um movimento
+   * positivo no cartão, ligado à fatura, que abate o que está em aberto. É a exceção à regra do M2-06 de que
+   * o ajuste não vale para cartão. Quem chama (a área do cartão) trava o cartão e confere o valor e a data.
+   */
+  async createInvoiceCreditInTx(
+    tx: Tx,
+    spaceId: string,
+    userId: string,
+    input: NewInvoiceCredit,
+  ): Promise<EntryView> {
+    await this.checkAccount(tx, spaceId, input.cardId, "allowed");
+    const day = civilDateToDb(input.date);
+    const row = await tx.entry.create({
+      data: {
+        spaceId,
+        kind: "adjustment",
+        date: day,
+        description: input.description,
+        paid: true,
+        createdByUserId: userId,
+        movements: {
+          create: {
+            accountId: input.cardId,
+            amount: BigInt(input.amount),
+            cashDate: day,
+            invoiceId: input.invoiceId,
+          },
+        },
+      },
+      include,
+    });
+    const view = this.toView(spaceId, row);
+    await this.audit(tx, spaceId, userId, row.id, "create", {
+      accountId: [null, input.cardId],
+      date: [null, input.date],
+      amount: [null, input.amount],
+      description: [null, input.description],
+    });
+    return view;
+  }
+
   /** Lançamento fora da lixeira, de um dos tipos que a rota aceita. */
   private async findLive(
     tx: Tx,
@@ -653,6 +792,19 @@ export class EntriesService {
     if (!row) throw EntryErrors.notFound();
     if (!kinds.includes(row.kind)) throw EntryErrors.notEditable();
     return row;
+  }
+
+  private async checkInvoiceMutation(tx: Tx, entryId: string) {
+    const movement = await tx.movement.findFirst({
+      where: { entryId, invoiceId: { not: null } },
+      select: { invoiceId: true, accountId: true, amount: true },
+    });
+    if (!movement) return;
+    await tx.$queryRaw`SELECT id FROM accounts WHERE id = ${movement.accountId}::uuid FOR UPDATE`;
+    const settlements = await tx.movement.count({
+      where: { invoiceId: movement.invoiceId, amount: { gt: 0n }, entry: { deletedAt: null } },
+    });
+    if (movement.amount > 0n || settlements > 0) throw EntryErrors.invoiceMutation();
   }
 
   private async checkTransferAccounts(tx: Tx, spaceId: string, from: string, to: string) {
@@ -745,6 +897,16 @@ export class EntriesService {
 }
 
 const notesContext = (spaceId: string) => `entries.notes:${spaceId}`;
+
+function calendarFilter(spaceId: string): Prisma.EntryWhereInput {
+  return {
+    spaceId,
+    kind: { in: ["income", "expense"] },
+    deletedAt: null,
+    dueOn: { not: null },
+    movements: { some: { invoiceId: null, account: { spaceId, kind: { not: "credit_card" } } } },
+  };
+}
 
 function signedAmount(kind: "income" | "expense", amount: number): bigint {
   return kind === "expense" ? -BigInt(amount) : BigInt(amount);

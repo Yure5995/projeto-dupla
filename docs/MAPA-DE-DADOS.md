@@ -1,0 +1,103 @@
+# Mapa de dados do Rumo
+
+O que o Rumo coleta, para quê, com que base legal, onde fica, quem recebe e por quanto tempo (RNF-SEG-31, tarefa M4-06).
+
+> **Rascunho técnico, não é parecer jurídico.** As bases legais abaixo são a proposta da dupla e precisam da revisão do advogado (RNF-REG-01) antes do beta. O relatório de impacto (RIPD) e a lista de operadores com contrato ficam no M4-14.
+
+**Como manter:** toda tabela nova, campo pessoal novo, fornecedor novo ou evento de uso novo ganha uma linha aqui **no mesmo PR**, junto com o registro na exportação e na exclusão (RNF-SEG-07). Retrato do código em 16/12/2026 (`main`). Itens marcados com ⏳ ainda não existem no código.
+
+## 1. Quem é quem
+
+- **Controlador:** Rumo (Yure e Oman). Encarregado de dados (RNF-SEG-08): ⏳ a nomear durante o M4.
+- **Titular:** a pessoa que usa o app, com 18 anos ou mais (RNF-SEG-37).
+- **Operadores:** os fornecedores da seção 4.
+
+## 2. Bases legais usadas (LGPD, art. 7º)
+
+| Sigla | Base legal | Quando usamos |
+|---|---|---|
+| **Contrato** | Execução de contrato com o titular (inciso V) | Tudo o que é preciso para o app funcionar: conta, login, controle financeiro, planejamento |
+| **Obrigação** | Cumprimento de obrigação legal (inciso II) | Prova dos aceites (termos, privacidade, maioridade) e registros exigidos por lei |
+| **Interesse** | Legítimo interesse (inciso IX) | Segurança (limites de tentativas, aviso de aparelho novo, histórico de mudanças) e métricas de uso sem identificar a pessoa |
+| **Consentimento** | Consentimento (inciso I), separado, não pré-marcado e revogável | Só o que depende dele: envio ao parceiro (M4-12) e WhatsApp (D-04) |
+
+Dado financeiro não é "dado sensível" na definição da LGPD (art. 5º, II), mas é tratado como confidencial: só a própria pessoa vê, e só a API fala com o banco (D-13).
+
+## 3. O que coletamos
+
+### 3.1 Conta e login
+
+| Dado | Tabela | Para quê | Base | Como fica guardado | Por quanto tempo |
+|---|---|---|---|---|---|
+| E-mail | `users` | Identificar a conta e mandar o código de login | Contrato | Cifrado (AES-256-GCM) + índice cego (HMAC) para buscar | Enquanto a conta existir |
+| Aceites (termos, privacidade, maioridade) | `consents` | Provar o aceite e a versão do texto (RNF-SEG-06) | Obrigação | Data, tipo e versão do documento; revogar marca a data e não apaga | Enquanto a conta existir; ⏳ prazo depois da exclusão a definir com o advogado |
+| Código de login | `login_codes` | Entrar sem senha | Contrato | Só o hash do código, do e-mail e do IP; 5 tentativas | Vale 10 minutos; ⏳ a linha vencida ainda não é apagada (RNF-SEG-34) |
+| IP de quem pede código | `login_codes` | Limitar pedidos por IP (RNF-SEG-17) | Interesse | Só o hash, nunca o IP | Igual ao código |
+| Sessão e aparelho | `sessions`, `refresh_tokens` | Manter a pessoa conectada, listar aparelhos, "sair de todos" | Contrato / Interesse | Nome curto do aparelho ("Chrome no Mac"), sem o User-Agent inteiro; tokens só como hash | Sessão de 12 horas, ou de 30 dias com "lembrar este aparelho"; ⏳ a linha encerrada ainda não é apagada |
+| Troca de e-mail | `email_changes` | Trocar o e-mail com confirmação nos dois e-mails (RNF-SEG-19) | Contrato / Interesse | E-mail novo cifrado; códigos só como hash | ⏳ a linha concluída ainda não é apagada |
+
+### 3.2 Controle financeiro
+
+Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele (RNF-SEG-13, testado em `ownership.test.ts`).
+
+| Dado | Tabela | Para quê | Base | Como fica guardado | Por quanto tempo |
+|---|---|---|---|---|---|
+| Contas e cartões (nome, tipo, limite, fechamento e vencimento) | `accounts`, `card_settings`, `invoices` | Saldo, fatura e limite disponível | Contrato | Valores em centavos; nome em texto | Enquanto a conta existir |
+| Lançamentos (data, valor, descrição, categoria, pago) | `entries`, `movements`, `entry_categories` | Controle do dia a dia, retrato do mês, fluxo de caixa | Contrato | Observações cifradas (`notesCiphertext`); valores em texto claro, protegidos pelo acesso (RNF-SEG-02) | Enquanto a conta existir; apagado vai para a lixeira (RNF-DAD-10) |
+| Parcelamentos e recorrências | `installment_purchases`, `recurrences` | Gerar parcelas e contas fixas | Contrato | Regra e valores | Enquanto a conta existir |
+| Categorias | `categories` | Organizar os gastos | Contrato | Texto | Enquanto a conta existir |
+| Orçamento | `budgets`, `budget_limits` | Limite por categoria e alertas | Contrato | Valores em centavos | Enquanto a conta existir |
+| Dívidas do diagnóstico | `debts` | Retrato das dívidas (M3-11, M3-12) | Contrato | Tipo, parcela, parcelas restantes, saldo e juros (podem ficar vazios) | Enquanto a conta existir |
+| Histórico de mudanças | `audit_logs` | Saber quem mudou o quê e quando (RNF-DAD-10) | Interesse | Valor antigo e novo | ⏳ prazo a definir (RNF-SEG-34) |
+| Proteção contra envio duplicado | `idempotency_keys` | Clique duplo não duplica (RNF-DAD-07) | Contrato | Resposta guardada | 24 horas; apagada quando alguém usa a chave vencida; ⏳ limpeza automática |
+| Extrato importado (M3-16, em PR) | tabela da prévia | Prévia antes de criar os lançamentos | Contrato | **O arquivo não é guardado**, só as linhas lidas | Prévia vence em 24 horas |
+
+### 3.3 Métricas de uso
+
+| Dado | Tabela | Para quê | Base | Como fica guardado | Por quanto tempo |
+|---|---|---|---|---|---|
+| Eventos `account_created`, `entry_created`, `budget_saved`, `diagnosis_completed` | `usage_events` | Medir as hipóteses da seção 8 do REQUISITOS | Interesse | **Sem ligação com a pessoa** (não há id de usuário) e sem valores; `assertSafeEvent` barra campo pessoal | ⏳ prazo a definir |
+
+### 3.4 O que vem nos próximos marcos (⏳)
+
+| Dado | Tarefa | Base proposta | Observação |
+|---|---|---|---|
+| Meta e aportes | M4-09 (Oman) | Contrato | Valor, prazo e tipo do bem |
+| Plano escolhido e premissas | M4-04 (Yure) | Contrato | Guarda a versão do motor |
+| Envio ao parceiro (lead) e consentimento por item | M4-12 (Oman) | **Consentimento** | Vão só nome, contato e valor da meta; renda e dívidas só se a pessoa marcar (RNF-SEG-33). Linha detalhada entra com o M4-12 |
+| Conversas com a IA | M5-04 (Yure) | Contrato | ⏳ D-18: o que pode ir para a IA; RNF-SEG-34 propõe 90 dias |
+| Número de WhatsApp e áudio | M5-09/10/13 (Oman) | **Consentimento** | Só se a D-04 aprovar; áudio apagado depois de transcrito (RNF-SEG-30) |
+| Lição concluída, preferências de lembrete | M6 | Contrato | — |
+| Comprovante anexado | M3-21 | Contrato | Onde guardar ainda não decidido |
+
+## 4. Quem recebe (operadores)
+
+| Fornecedor | O que recebe | Para quê | Onde | Decisão |
+|---|---|---|---|---|
+| **Neon** | O banco inteiro | Banco de dados (Postgres) | ⏳ confirmar a região do banco de produção | D-06 |
+| **Render** | Tudo o que passa pela API (em memória) e os logs | Hospedar a API | ⏳ confirmar região | D-06, D-13 |
+| **Vercel** | Requisições do navegador, que o servidor do Next repassa para a API | Hospedar a web | ⏳ confirmar região | D-06, D-13 |
+| **Resend** | E-mail da pessoa e o texto do e-mail (código de login, aviso de aparelho novo, troca de e-mail) | Mandar e-mails | ⏳ confirmar região | D-14 |
+| **Monitoramento de erros** | Nome do erro, status e pilha, sem corpo da requisição | Saber quando a API quebra | ⏳ serviço a escolher (hoje só um endereço opcional, M0-12) | M0-12 |
+| **GitHub** | Código, sem dados de pessoas (homologação e testes usam só dados fictícios, RNF-SEG-37) | Código e CI | — | — |
+| ⏳ Provedor de IA | O mínimo da D-18 | Assistente | — | D-18 |
+| ⏳ Meta (WhatsApp) | Número, mensagens e áudio | Canal WhatsApp | — | D-04 |
+| ⏳ Parceiros | Só o que a pessoa autorizou, item por item | Encaminhamento | — | M4-12, D-17 |
+
+Nenhum operador recebe CPF: ele não é coletado no MVP (D-17, proposta).
+
+## 5. Consentimento: o que depende dele
+
+Só dois casos, cada um separado, não pré-marcado e revogável a qualquer hora (RNF-SEG-31):
+
+1. **Enviar dados a um parceiro** (M4-12): um aceite por parceiro e por item. A pessoa vê quem recebeu e pode revogar. Fica numa tabela da área de parceiros, sem mexer na `consents` do login.
+2. **WhatsApp** (D-04): ligar o número só com código confirmado no app; desligar a qualquer hora.
+
+Os aceites de termos, privacidade e maioridade da tabela `consents` **não** são consentimento para tratar dados: são a prova de que a pessoa leu e aceitou os textos.
+
+## 6. Pendências que saem deste mapa
+
+- **Limpeza automática (RNF-SEG-34):** códigos de login, sessões encerradas, trocas de e-mail concluídas, chaves de idempotência vencidas, histórico de mudanças e métricas ainda não têm prazo nem tarefa no agendador.
+- **Exportar e apagar a conta (RF-CON-07/08, RNF-SEG-35/36):** ainda não existem; quando existirem, precisam cobrir todas as tabelas da seção 3.
+- **Regiões dos fornecedores** da seção 4 e contratos de dados (M4-14).
+- **Encarregado de dados** (RNF-SEG-08) e revisão do advogado (RNF-REG-01).
