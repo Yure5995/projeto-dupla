@@ -10,7 +10,7 @@ antes da API ficar pronta. Mudou algo aqui? É por PR, com os dois de acordo, e 
 - **Domínios (D-13):** a web (Vercel) chama a API (Render) pelo servidor do Next, em todos os ambientes:
   `/api/* → API_URL/*`, com `API_URL=http://localhost:3333` no computador de cada um e a URL HTTPS do Render em homologação
   e produção. O navegador nunca fala com a API direto. Os cookies ficam no endereço da web, **sem `Domain`**.
-  🟡 Ainda falta registrar aqui os endereços definitivos e, se a web adotar o NextAuth, como fica a sessão.
+  🟡 Ainda falta registrar aqui os endereços definitivos e, se a web adotar o Better Auth, como fica a sessão.
 
 ## 1. Fluxo
 
