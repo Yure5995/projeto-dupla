@@ -22,11 +22,11 @@ a API roda com `AUTH_COOKIE_PATH_PREFIX=/api` (o cookie de renovação vai com `
 |---|---|---|---|
 | Local | `pnpm dev` | `pnpm dev` | branch do Neon de cada um |
 | Homologação | Vercel, a cada merge na `main` | Render `rumo-api-homolog`, a cada merge na `main` | branch `homolog` do Neon |
-| Produção | Vercel, projeto separado | Render `rumo-api` (comentado no `render.yaml`) | branch `main` do Neon |
+| Produção | Vercel, projeto separado | Render `rumo-api`, deploy manual | branch `main` do Neon |
 
-A produção da API espera a **D-14** (serviço de e-mail): com `NODE_ENV=production` a API não aceita
-`MAIL_TRANSPORT=console`. Até lá, a homologação usa `NODE_ENV=development` e o código de login aparece no
-log do Render, o que serve para testar e não para gente de verdade.
+Em produção o código de login vai por e-mail pelo **Resend** (D-14, #118): com `NODE_ENV=production` a API não
+aceita `MAIL_TRANSPORT=console`. A homologação usa `NODE_ENV=development` e mostra o código no log do Render,
+o que serve para testar e não para gente de verdade.
 
 ## Passo a passo
 
@@ -36,7 +36,17 @@ log do Render, o que serve para testar e não para gente de verdade.
    fica só para as migrações).
 3. Copie as duas connection strings (com `sslmode=require`): a do `rumo_app` e a do dono.
 
-### 2. Render (API)
+### 2. Resend (e-mail do código, só para a produção)
+1. Crie a conta em https://resend.com (plano grátis).
+2. **API Keys** → **Create API Key**, com permissão só de envio ("Sending access"). Copie a chave (`re_...`):
+   ela aparece uma vez só. Ela vai no `RESEND_API_KEY` do serviço `rumo-api` no Render, nunca no git.
+3. Remetente (`EMAIL_FROM`):
+   - **Sem domínio próprio (agora):** use `Rumo <onboarding@resend.dev>`. Nesse modo o Resend **só entrega para o
+     e-mail dono da conta do Resend**. Serve para testar a produção, não para outras pessoas entrarem.
+   - **Com domínio (depois):** **Domains** → **Add Domain**, crie os registros DNS que o Resend mostrar e espere a
+     verificação. Aí use um endereço do domínio, ex.: `Rumo <codigo@seudominio.com.br>`.
+
+### 3. Render (API)
 1. Render → **New** → **Blueprint** → escolha o repositório `projeto-dupla`. O Render lê o `render.yaml` da raiz e
    mostra o serviço `rumo-api-homolog`.
 2. Preencha os valores que ele pede (os `sync: false`):
@@ -44,8 +54,11 @@ log do Render, o que serve para testar e não para gente de verdade.
    - `MIGRATION_DATABASE_URL`: a connection string do dono (homolog).
    - `DATA_ENCRYPTION_KEYS`: `1:` seguido de uma chave gerada com
      `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
-   - `CORS_ORIGINS`: o endereço da web na Vercel (passo 3), ex.: `https://rumo-homolog.vercel.app`.
+   - `CORS_ORIGINS`: o endereço da web na Vercel (passo 4), ex.: `https://rumo-homolog.vercel.app`.
    - `ERROR_REPORT_URL`: deixe vazio por enquanto (veja "Monitoramento").
+   No serviço `rumo-api` (produção), também `RESEND_API_KEY` e `EMAIL_FROM` (passo 2), com banco e
+   `DATA_ENCRYPTION_KEYS` próprios. Ele não sobe sozinho a cada merge: use **Manual Deploy** quando quiserem
+   publicar.
    `BLIND_INDEX_KEY` e `SESSION_TOKEN_KEY` o Render gera sozinho. **Não troque essas chaves depois**: a do índice
    cego e a de criptografia tornam ilegíveis os dados já gravados.
 3. **Apply**. O primeiro deploy instala, faz o build da API, roda as migrações e sobe. Confira
@@ -53,7 +66,7 @@ log do Render, o que serve para testar e não para gente de verdade.
 4. No plano grátis, o serviço dorme depois de 15 minutos parado; a primeira chamada depois disso demora uns
    30 segundos.
 
-### 3. Vercel (web)
+### 4. Vercel (web)
 1. Vercel → **Add New** → **Project** → importe o repositório.
 2. **Root Directory**: `apps/web`. O `apps/web/vercel.json` já diz como instalar (pnpm, da raiz do monorepo) e
    como montar (`turbo run build --filter=@rumo/web`, que monta antes os pacotes `motor` e `tipos`).
@@ -64,7 +77,7 @@ log do Render, o que serve para testar e não para gente de verdade.
 4. **Deploy**. Depois, volte no Render e coloque o endereço final da Vercel em `CORS_ORIGINS`.
 5. A Vercel publica a `main` sozinha a cada merge (homologação) e gera uma prévia por PR.
 
-### 4. Conferir o IP nos limites de login
+### 5. Conferir o IP nos limites de login
 A API limita pedidos de código por IP (`AUTH_CODES_PER_IP_PER_DAY`). Com a Vercel na frente do Render, há dois
 proxies, por isso `TRUST_PROXY=2`. Depois do primeiro deploy, peça um código pela web e veja no log do Render se o
 IP registrado é o seu (e não um IP da Vercel ou do Render). Se não for, ajuste `TRUST_PROXY` e anote aqui.

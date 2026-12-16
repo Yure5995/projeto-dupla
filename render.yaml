@@ -20,8 +20,9 @@ services:
       # Mesma versão fixada no .nvmrc e no "engines" do package.json.
       - key: NODE_VERSION
         value: "24"
-      # Homologação usa "development" enquanto a D-14 (serviço de e-mail) não sai: com MAIL_TRANSPORT=console
-      # o código de login aparece no log do Render. Produção exige e-mail de verdade (o env.ts recusa console).
+      # Homologação usa "development" com MAIL_TRANSPORT=console: o código de login aparece no log do Render,
+      # para testar com qualquer e-mail. Produção usa o Resend (D-14). Para testar o Resend aqui, troque para
+      # "resend" e preencha RESEND_API_KEY e EMAIL_FROM no painel.
       - key: NODE_ENV
         value: development
       - key: MAIL_TRANSPORT
@@ -55,42 +56,50 @@ services:
       - key: ERROR_REPORT_URL
         sync: false
 
-  # Produção: descomente quando a D-14 (serviço de e-mail) estiver decidida e ligada no código.
-  # Mesmos comandos, banco de produção separado no Neon e chaves próprias (nunca as da homologação).
-  # - type: web
-  #   name: rumo-api
-  #   runtime: node
-  #   plan: free
-  #   region: virginia
-  #   branch: main
-  #   autoDeploy: false
-  #   buildCommand: corepack enable && pnpm install --frozen-lockfile --filter @rumo/api... && pnpm --filter @rumo/api build
-  #   startCommand: pnpm --filter @rumo/api db:deploy && node apps/api/dist/main.js
-  #   healthCheckPath: /health
-  #   envVars:
-  #     - key: NODE_VERSION
-  #       value: "24"
-  #     - key: NODE_ENV
-  #       value: production
-  #     - key: MAIL_TRANSPORT
-  #       sync: false
-  #     - key: TRUST_PROXY
-  #       value: "2"
-  #     - key: AUTH_COOKIE_PATH_PREFIX
-  #       value: /api
-  #     - key: CORS_ORIGINS
-  #       sync: false
-  #     - key: DATABASE_URL
-  #       sync: false
-  #     - key: MIGRATION_DATABASE_URL
-  #       sync: false
-  #     - key: DATA_ENCRYPTION_KEYS
-  #       sync: false
-  #     - key: DATA_ENCRYPTION_CURRENT_KEY
-  #       value: "1"
-  #     - key: BLIND_INDEX_KEY
-  #       generateValue: true
-  #     - key: SESSION_TOKEN_KEY
-  #       generateValue: true
-  #     - key: ERROR_REPORT_URL
-  #       sync: false
+  # Produção: deploy manual (botão "Manual Deploy" no Render), banco de produção separado no Neon e chaves
+  # próprias, nunca as da homologação. O código de login vai pelo Resend (D-14, #118).
+  - type: web
+    name: rumo-api
+    runtime: node
+    plan: free
+    region: virginia
+    branch: main
+    autoDeploy: false
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --filter @rumo/api... && pnpm --filter @rumo/api build
+    startCommand: pnpm --filter @rumo/api db:deploy && node apps/api/dist/main.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: MAIL_TRANSPORT
+        value: resend
+      # Chave da API do Resend e remetente, ex.: Rumo <codigo@seudominio.com> (docs/DEPLOY.md, passo do Resend).
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: LOG_LEVEL
+        value: info
+      - key: TRUST_PROXY
+        value: "2"
+      - key: AUTH_COOKIE_PATH_PREFIX
+        value: /api
+      # Endereço da web de produção na Vercel.
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: MIGRATION_DATABASE_URL
+        sync: false
+      - key: DATA_ENCRYPTION_KEYS
+        sync: false
+      - key: DATA_ENCRYPTION_CURRENT_KEY
+        value: "1"
+      - key: BLIND_INDEX_KEY
+        generateValue: true
+      - key: SESSION_TOKEN_KEY
+        generateValue: true
+      - key: ERROR_REPORT_URL
+        sync: false
