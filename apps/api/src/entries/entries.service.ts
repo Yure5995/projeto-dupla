@@ -5,6 +5,7 @@ import type { ApiError } from "../common/api-error";
 import { civilDateToDb, todayInSaoPaulo } from "../common/civil-date";
 import { FieldCipher } from "../common/crypto/field-cipher";
 import { PrismaService } from "../database/prisma.service";
+import type { Prisma } from "../generated/prisma/client";
 import { SpacesService } from "../spaces/spaces.service";
 import { EntryErrors } from "./entries.errors";
 import type { EntryKind, EntryView } from "./entries.schemas";
@@ -85,7 +86,7 @@ export interface ListFilter {
 }
 
 const include = {
-  movements: { select: { accountId: true, amount: true }, orderBy: { id: "asc" } },
+  movements: { select: { accountId: true, amount: true, cashDate: true }, orderBy: { id: "asc" } },
   categories: { select: { categoryId: true }, orderBy: { id: "asc" }, take: 1 },
 } as const;
 
@@ -100,7 +101,7 @@ type EntryRow = {
   dueOn: Date | null;
   deletedAt: Date | null;
   version: number;
-  movements: { accountId: string; amount: bigint }[];
+  movements: { accountId: string; amount: bigint; cashDate: Date }[];
   categories: { categoryId: string }[];
 };
 
@@ -342,10 +343,75 @@ export class EntriesService {
     };
   }
 
-  async update(userId: string, id: string, changes: EntryChanges): Promise<EntryView> {
+  /** Contas do mês por vencimento. Compras e parcelas no cartão aparecem na fatura. */
+  async listCalendar(
+    userId: string,
+    query: { month: string; limit: number; cursor?: string | undefined },
+  ) {
     const spaceId = await this.spaceOf(userId);
+    const start = civilDateToDb(`${query.month}-01`);
+    const end = new Date(start);
+    end.setUTCMonth(end.getUTCMonth() + 1);
+    const cursor = query.cursor ? decodeCursor(query.cursor) : null;
+    const after = cursor ? civilDateToDb(cursor.date) : null;
+    if (
+      after &&
+      (!Number.isFinite(after.getTime()) ||
+        after < start ||
+        after >= end ||
+        dateOf(after) !== cursor?.date)
+    ) {
+      throw EntryErrors.invalidCursor();
+    }
+
+    const rows = await this.prisma.entry.findMany({
+      where: {
+        ...calendarFilter(spaceId),
+        dueOn: { gte: start, lt: end },
+        ...(cursor && after
+          ? { OR: [{ dueOn: { gt: after } }, { dueOn: after, id: { gt: cursor.id } }] }
+          : {}),
+      },
+      orderBy: [{ dueOn: "asc" }, { id: "asc" }],
+      take: query.limit + 1,
+      include,
+    });
+    const today = todayInSaoPaulo();
+    const items = rows.slice(0, query.limit).map((row) => {
+      const entry = this.toView(spaceId, row);
+      const dueOn = dateOf(row.dueOn!);
+      return {
+        id: entry.id,
+        kind: entry.kind,
+        description: entry.description,
+        amount: entry.amount,
+        dueOn,
+        status: entry.paid ? "paid" : dueOn < today ? "overdue" : "pending",
+        paidOn: entry.paid ? dateOf(row.movements[0]!.cashDate) : null,
+        version: entry.version,
+      };
+    });
+    const last = items.at(-1);
+    return {
+      items,
+      nextCursor: rows.length > query.limit && last ? encodeCursor(last.dueOn, last.id) : null,
+    };
+  }
+
+  async update(
+    userId: string,
+    id: string,
+    changes: EntryChanges,
+    settledOn?: string,
+  ): Promise<EntryView> {
+    const spaceId = await this.spaceOf(userId);
+    if (settledOn && settledOn > todayInSaoPaulo()) throw EntryErrors.dateInFuture();
     return this.prisma.$transaction(async (tx) => {
-      const current = await this.findLive(tx, spaceId, id, ["income", "expense"]);
+      const current = settledOn
+        ? await tx.entry.findFirst({ where: { ...calendarFilter(spaceId), id }, include })
+        : await this.findLive(tx, spaceId, id, ["income", "expense"]);
+      if (!current) throw EntryErrors.notFound();
+      if (settledOn && current.paid) throw EntryErrors.versionConflict();
       const before = this.toView(spaceId, current);
       const kind = current.kind as "income" | "expense";
 
@@ -364,7 +430,13 @@ export class EntriesService {
             ? null
             : this.encryptNotes(spaceId, changes.notes);
       const { count } = await tx.entry.updateMany({
-        where: { id, spaceId, version: changes.version, deletedAt: null },
+        where: {
+          id,
+          spaceId,
+          version: changes.version,
+          deletedAt: null,
+          ...(settledOn ? { paid: false } : {}),
+        },
         data: {
           date: changes.date === undefined ? undefined : civilDateToDb(changes.date),
           description: changes.description,
@@ -385,12 +457,15 @@ export class EntriesService {
       const date = changes.date ?? before.date;
       const paid = changes.paid ?? before.paid;
       const dueOn = changes.dueOn === undefined ? before.dueOn : changes.dueOn;
+      const previousCashDate = dateOf(current.movements[0]!.cashDate);
+      const paidDate =
+        settledOn ?? (before.paid && previousCashDate !== before.date ? previousCashDate : date);
       await tx.movement.updateMany({
         where: { entryId: id },
         data: {
           accountId: changes.accountId,
           amount: signedAmount(kind, amount),
-          cashDate: civilDateToDb(cashDate(date, paid, dueOn)),
+          cashDate: civilDateToDb(cashDate(paidDate, paid, dueOn)),
         },
       });
       const categoryId = changes.categoryId === undefined ? before.categoryId : changes.categoryId;
@@ -405,6 +480,7 @@ export class EntriesService {
       const after = this.toView(spaceId, row);
       const changed = diff(snapshot(before), snapshot(after));
       if (changes.notes !== undefined && changes.notes !== before.notes) changed.notes = "changed";
+      if (settledOn) changed.paidOn = [null, settledOn];
       await this.audit(tx, spaceId, userId, id, "update", changed);
       return after;
     });
@@ -673,6 +749,16 @@ export class EntriesService {
 }
 
 const notesContext = (spaceId: string) => `entries.notes:${spaceId}`;
+
+function calendarFilter(spaceId: string): Prisma.EntryWhereInput {
+  return {
+    spaceId,
+    kind: { in: ["income", "expense"] },
+    deletedAt: null,
+    dueOn: { not: null },
+    movements: { some: { invoiceId: null, account: { spaceId, kind: { not: "credit_card" } } } },
+  };
+}
 
 function signedAmount(kind: "income" | "expense", amount: number): bigint {
   return kind === "expense" ? -BigInt(amount) : BigInt(amount);
