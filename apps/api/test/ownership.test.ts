@@ -142,6 +142,45 @@ const cases: Record<string, Case> = {
       version: anaFirst!.version,
     });
   },
+
+  "GET /v1/accounts": async (ana, bia) => {
+    const created = await ana
+      .post("/v1/accounts")
+      .send({ kind: "checking", name: "Da Ana", openingBalance: 50_000 });
+    expect(created.status).toBe(201);
+    const biaList = await bia.get("/v1/accounts?includeArchived=true");
+    expect(biaList.status).toBe(200);
+    expect(biaList.body.items.map((a: { id: string }) => a.id)).not.toContain(created.body.id);
+    expect(biaList.body.total).toBe(0);
+  },
+
+  "POST /v1/accounts": async (ana, bia) => {
+    const created = await bia
+      .post("/v1/accounts")
+      .send({ kind: "cash", name: "Da Bia", openingBalance: 1_000 });
+    expect(created.status).toBe(201);
+    const anaList = await ana.get("/v1/accounts?includeArchived=true");
+    expect(anaList.body.items.map((a: { id: string }) => a.id)).not.toContain(created.body.id);
+  },
+
+  "PATCH /v1/accounts/:id": async (ana, bia) => {
+    const created = await ana
+      .post("/v1/accounts")
+      .send({ kind: "savings", name: "Reserva", openingBalance: 9_000 });
+    const attempt = await bia
+      .patch(`/v1/accounts/${created.body.id}`)
+      .send({ version: 1, name: "Da Bia agora", archived: true });
+    expect(attempt.status).toBe(404);
+    const anaList = await ana.get("/v1/accounts");
+    expect(anaList.body.items).toContainEqual(
+      expect.objectContaining({
+        id: created.body.id,
+        name: "Reserva",
+        archived: false,
+        version: 1,
+      }),
+    );
+  },
 };
 
 interface Route {

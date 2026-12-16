@@ -4,6 +4,7 @@ import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { LoggerModule } from "nestjs-pino";
 import { ZodValidationPipe } from "nestjs-zod";
 
+import { AccountsModule } from "./accounts/accounts.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
 import { AuthModule } from "./auth/auth.module";
 import { CategoriesModule } from "./categories/categories.module";
@@ -28,6 +29,7 @@ const env = readEnv();
     MailModule,
     AuthModule,
     CategoriesModule,
+    AccountsModule,
   ],
   controllers: [HealthController],
   providers: [
