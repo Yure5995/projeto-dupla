@@ -1,0 +1,96 @@
+# Render Blueprint (M0-12). A API NestJS do Rumo, no endereço padrão *.onrender.com (sem domínio próprio).
+# Passo a passo em docs/DEPLOY.md. Segredos ficam com `sync: false`: o Render pede o valor na primeira vez,
+# e eles nunca entram no git.
+services:
+  # Homologação: sobe sozinha a cada merge na main (RNF-OPE-02).
+  - type: web
+    name: rumo-api-homolog
+    runtime: node
+    plan: free
+    region: virginia
+    branch: main
+    autoDeploy: true
+    # Só a API e o que ela usa; a web vai para a Vercel.
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --filter @rumo/api... && pnpm --filter @rumo/api build
+    # As migrações rodam antes de subir, com o dono do banco (MIGRATION_DATABASE_URL). O plano grátis não
+    # tem "pre-deploy"; o `prisma migrate deploy` trava o banco, então duas instâncias não migram juntas.
+    startCommand: pnpm --filter @rumo/api db:deploy && node apps/api/dist/main.js
+    healthCheckPath: /health
+    envVars:
+      # Mesma versão fixada no .nvmrc e no "engines" do package.json.
+      - key: NODE_VERSION
+        value: "24"
+      # Homologação usa "development" enquanto a D-14 (serviço de e-mail) não sai: com MAIL_TRANSPORT=console
+      # o código de login aparece no log do Render. Produção exige e-mail de verdade (o env.ts recusa console).
+      - key: NODE_ENV
+        value: development
+      - key: MAIL_TRANSPORT
+        value: console
+      - key: LOG_LEVEL
+        value: info
+      # Proxies na frente da API: o do Render e o da Vercel (a web repassa /api/*). Conferir no log (docs/DEPLOY.md).
+      - key: TRUST_PROXY
+        value: "2"
+      # A web repassa /api/* para a API, então o cookie de renovação vai com Path=/api/v1/auth.
+      - key: AUTH_COOKIE_PATH_PREFIX
+        value: /api
+      # Endereço da web na Vercel, ex.: https://rumo-homolog.vercel.app
+      - key: CORS_ORIGINS
+        sync: false
+      # Neon, branch de homologação: papel rumo_app (mínimo de permissão) e o dono, só para migrar.
+      - key: DATABASE_URL
+        sync: false
+      - key: MIGRATION_DATABASE_URL
+        sync: false
+      # "1:<chave base64 de 32 bytes>". Gere com o comando do apps/api/.env.example.
+      - key: DATA_ENCRYPTION_KEYS
+        sync: false
+      - key: DATA_ENCRYPTION_CURRENT_KEY
+        value: "1"
+      - key: BLIND_INDEX_KEY
+        generateValue: true
+      - key: SESSION_TOKEN_KEY
+        generateValue: true
+      # Opcional: endereço que recebe um aviso quando a API dá erro 500 (docs/DEPLOY.md, "Monitoramento").
+      - key: ERROR_REPORT_URL
+        sync: false
+
+  # Produção: descomente quando a D-14 (serviço de e-mail) estiver decidida e ligada no código.
+  # Mesmos comandos, banco de produção separado no Neon e chaves próprias (nunca as da homologação).
+  # - type: web
+  #   name: rumo-api
+  #   runtime: node
+  #   plan: free
+  #   region: virginia
+  #   branch: main
+  #   autoDeploy: false
+  #   buildCommand: corepack enable && pnpm install --frozen-lockfile --filter @rumo/api... && pnpm --filter @rumo/api build
+  #   startCommand: pnpm --filter @rumo/api db:deploy && node apps/api/dist/main.js
+  #   healthCheckPath: /health
+  #   envVars:
+  #     - key: NODE_VERSION
+  #       value: "24"
+  #     - key: NODE_ENV
+  #       value: production
+  #     - key: MAIL_TRANSPORT
+  #       sync: false
+  #     - key: TRUST_PROXY
+  #       value: "2"
+  #     - key: AUTH_COOKIE_PATH_PREFIX
+  #       value: /api
+  #     - key: CORS_ORIGINS
+  #       sync: false
+  #     - key: DATABASE_URL
+  #       sync: false
+  #     - key: MIGRATION_DATABASE_URL
+  #       sync: false
+  #     - key: DATA_ENCRYPTION_KEYS
+  #       sync: false
+  #     - key: DATA_ENCRYPTION_CURRENT_KEY
+  #       value: "1"
+  #     - key: BLIND_INDEX_KEY
+  #       generateValue: true
+  #     - key: SESSION_TOKEN_KEY
+  #       generateValue: true
+  #     - key: ERROR_REPORT_URL
+  #       sync: false

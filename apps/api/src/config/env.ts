@@ -43,6 +43,10 @@ const schema = z
 
     // Agendador de tarefas (RNF-DAD-13). Sem valor, liga fora dos testes. "false" desliga.
     SCHEDULER_ENABLED: z.enum(["true", "false"]).optional(),
+
+    // Monitoramento de erros (RNF-OPE-03), opcional: endereço que recebe um POST a cada erro 500.
+    // Sem valor, os erros ficam só no log. Ver docs/DEPLOY.md.
+    ERROR_REPORT_URL: z.url().optional(),
   })
   .refine(
     (env) => env.NODE_ENV !== "production" || !["console", "memory"].includes(env.MAIL_TRANSPORT),
