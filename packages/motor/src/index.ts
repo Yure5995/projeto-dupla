@@ -1,6 +1,10 @@
 import { civilDateSchema } from "@rumo/tipos";
 import type { CivilDate, MoneyCents } from "@rumo/tipos";
 
+export * from "./card-invoice.js";
+export * from "./installments.js";
+export * from "./revolving-credit.js";
+
 export const saoPauloTimeZone = "America/Sao_Paulo";
 const saoPauloDate = new Intl.DateTimeFormat("en-US", {
   timeZone: saoPauloTimeZone,
@@ -29,4 +33,6 @@ export function formatBRL(amount: MoneyCents): string {
   return parts.map((part) => (part.type === "fraction" ? fraction : part.value)).join("");
 }
 
+export * from "./financing.js";
+export * from "./savings.js";
 export * from "./debt-overview.js";

@@ -4,12 +4,16 @@ import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { LoggerModule } from "nestjs-pino";
 import { ZodValidationPipe } from "nestjs-zod";
 
+import { AccountsModule } from "./accounts/accounts.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
 import { AuthModule } from "./auth/auth.module";
+import { CategoriesModule } from "./categories/categories.module";
+import { CsrfGuard } from "./common/csrf.guard";
 import { AllErrorsFilter } from "./common/error.filter";
 import { buildLoggerParams } from "./common/logging";
 import { readEnv } from "./config/env";
 import { DatabaseModule } from "./database/database.module";
+import { EntriesModule } from "./entries/entries.module";
 import { HealthController } from "./health/health.controller";
 import { MailModule } from "./mail/mail.module";
 
@@ -25,11 +29,15 @@ const env = readEnv();
     AnalyticsModule,
     MailModule,
     AuthModule,
+    CategoriesModule,
+    AccountsModule,
+    EntriesModule,
   ],
   controllers: [HealthController],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: CsrfGuard },
     { provide: APP_FILTER, useClass: AllErrorsFilter },
   ],
 })

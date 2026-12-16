@@ -55,10 +55,15 @@ describe("login por código (M0-07)", () => {
 
   const server = () => app.getHttpServer();
   const requestCode = (email: string, ip = freshIp()) =>
-    request(server()).post("/v1/auth/code").set("X-Forwarded-For", ip).send({ email });
+    request(server())
+      .post("/v1/auth/code")
+      .set("X-Requested-With", "rumo")
+      .set("X-Forwarded-For", ip)
+      .send({ email });
   const verify = (body: Record<string, unknown>, ip = freshIp()) =>
     request(server())
       .post("/v1/auth/verify")
+      .set("X-Requested-With", "rumo")
       .set("X-Forwarded-For", ip)
       .send({ rememberDevice: true, ...body });
 
@@ -195,6 +200,7 @@ describe("login por código (M0-07)", () => {
     expect((await requestCode("nao-e-email")).body.code).toBe("validation_failed");
     const extra = await request(server())
       .post("/v1/auth/code")
+      .set("X-Requested-With", "rumo")
       .set("X-Forwarded-For", freshIp())
       .send({ email: freshEmail(), isAdmin: true });
     expect(extra.status).toBe(400);
@@ -220,6 +226,7 @@ describe("limites diários de envio (RNF-SEG-17)", () => {
         await prisma.loginCode.updateMany({ data: { createdAt: new Date(Date.now() - 120_000) } });
         const r = await request(app.getHttpServer())
           .post("/v1/auth/code")
+          .set("X-Requested-With", "rumo")
           .set("X-Forwarded-For", sameIp ? ip : freshIp())
           .send({ email: sameEmail ? email : freshEmail() });
         statuses.push(r.status);
