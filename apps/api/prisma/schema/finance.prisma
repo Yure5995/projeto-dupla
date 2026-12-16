@@ -22,6 +22,7 @@ model Space {
   installmentPurchases InstallmentPurchase[]
   auditLogs            AuditLog[]
   debts                Debt[]
+  budgets              Budget[]
 
   @@map("spaces")
 }
@@ -162,6 +163,7 @@ model Category {
   children    Category[]      @relation("CategoryTree")
   lines       EntryCategory[]
   recurrences Recurrence[]
+  budgetLimits BudgetLimit[]
 
   @@unique([spaceId, systemKey])
   @@index([spaceId, kind])

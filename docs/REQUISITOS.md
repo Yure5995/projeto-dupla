@@ -169,10 +169,10 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [ ] **RF-ASS-02** ⏬ Detectar possíveis assinaturas nos lançamentos importados e perguntar se são.
 
 **Orçamento — "quanto ainda posso gastar?"**
-- [ ] **RF-ORC-01** Valor livre no mês e por dia.
-- [ ] **RF-ORC-03** Limite por categoria no mês, com barra de progresso e aviso ao chegar em 80% e em 100%.
-- [ ] **RF-ORC-04** Copiar o orçamento do mês anterior.
-- [ ] **RF-ORC-05** Sugerir um orçamento com base na média dos últimos 3 meses (cálculo feito pelo motor).
+- [x] **RF-ORC-01** Valor livre no mês e por dia.
+- [x] **RF-ORC-03** Limite por categoria no mês, com barra de progresso e aviso ao chegar em 80% e em 100%.
+- [x] **RF-ORC-04** Copiar o orçamento do mês anterior.
+- [x] **RF-ORC-05** Sugerir um orçamento com base na média dos últimos 3 meses (cálculo feito pelo motor).
 
 **Fluxo de caixa — "o dinheiro vai faltar?"**
 - [ ] **RF-FLX-01** Saldo previsto dia a dia nos próximos 30 dias.
