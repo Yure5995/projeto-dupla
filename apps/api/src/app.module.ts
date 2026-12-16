@@ -7,15 +7,19 @@ import { ZodValidationPipe } from "nestjs-zod";
 import { AccountsModule } from "./accounts/accounts.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
 import { AuthModule } from "./auth/auth.module";
+import { BudgetsModule } from "./budgets/budgets.module";
 import { CategoriesModule } from "./categories/categories.module";
 import { CsrfGuard } from "./common/csrf.guard";
 import { AllErrorsFilter } from "./common/error.filter";
 import { buildLoggerParams } from "./common/logging";
 import { readEnv } from "./config/env";
 import { DatabaseModule } from "./database/database.module";
+import { DiagnosisModule } from "./diagnosis/diagnosis.module";
 import { EntriesModule } from "./entries/entries.module";
 import { HealthController } from "./health/health.controller";
 import { MailModule } from "./mail/mail.module";
+import { RecurrencesModule } from "./recurrences/recurrences.module";
+import { SchedulerModule } from "./scheduler/scheduler.module";
 
 const env = readEnv();
 
@@ -32,6 +36,10 @@ const env = readEnv();
     CategoriesModule,
     AccountsModule,
     EntriesModule,
+    SchedulerModule,
+    RecurrencesModule,
+    DiagnosisModule,
+    BudgetsModule,
   ],
   controllers: [HealthController],
   providers: [

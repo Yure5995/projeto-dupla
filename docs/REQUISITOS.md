@@ -114,7 +114,7 @@ Todas funcionam em Mac, Windows e Linux. Conferir as versões atuais na hora de 
 - [ ] **RF-DIA-06** Salvar no meio e continuar depois de onde parou.
 - [ ] **RF-DIA-07** Mostrar o "retrato do mês" no final: quanto entra, quanto sai, quanto sobra, quanto deve.
 - [ ] **RF-DIA-08** Registrar quanto tempo a pessoa levou para concluir (métrica da hipótese "Confiança").
-- [ ] **RF-DIA-09** O diagnóstico não guarda dados próprios: renda e gastos fixos viram contas recorrentes, e dívidas viram registros de dívida do controle financeiro.
+- [x] **RF-DIA-09** O diagnóstico não guarda dados próprios: renda e gastos fixos viram contas recorrentes, e dívidas viram registros de dívida do controle financeiro.
 
 ### 3.3 Controle financeiro — o centro do app
 
@@ -146,7 +146,7 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [ ] **RF-LAN-03** Importar extrato enviado pela pessoa: arquivo OFX, ou CSV genérico em que a pessoa indica qual coluna é data, valor e descrição.
 - [ ] **RF-LAN-04** Sugerir a categoria de cada lançamento importado; a pessoa confirma ou corrige.
 - [ ] **RF-LAN-05** Evitar lançamento duplicado ao importar o mesmo extrato duas vezes.
-- [ ] **RF-LAN-06** Contas recorrentes (aluguel, luz, internet) cadastradas uma vez e lançadas todo mês.
+- [x] **RF-LAN-06** Contas recorrentes (aluguel, luz, internet) cadastradas uma vez e lançadas todo mês.
 - [x] **RF-LAN-07** Status de cada lançamento: pago ou a pagar (recebido ou a receber), com data de vencimento.
 - [ ] **RF-LAN-08** ⏬ Anexar foto do comprovante ou da nota.
 - [ ] **RF-LAN-09** Tags livres, além da categoria (ex.: "viagem praia", "reforma").
@@ -169,10 +169,10 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [ ] **RF-ASS-02** ⏬ Detectar possíveis assinaturas nos lançamentos importados e perguntar se são.
 
 **Orçamento — "quanto ainda posso gastar?"**
-- [ ] **RF-ORC-01** Valor livre no mês e por dia.
-- [ ] **RF-ORC-03** Limite por categoria no mês, com barra de progresso e aviso ao chegar em 80% e em 100%.
-- [ ] **RF-ORC-04** Copiar o orçamento do mês anterior.
-- [ ] **RF-ORC-05** Sugerir um orçamento com base na média dos últimos 3 meses (cálculo feito pelo motor).
+- [x] **RF-ORC-01** Valor livre no mês e por dia.
+- [x] **RF-ORC-03** Limite por categoria no mês, com barra de progresso e aviso ao chegar em 80% e em 100%.
+- [x] **RF-ORC-04** Copiar o orçamento do mês anterior.
+- [x] **RF-ORC-05** Sugerir um orçamento com base na média dos últimos 3 meses (cálculo feito pelo motor).
 
 **Fluxo de caixa — "o dinheiro vai faltar?"**
 - [ ] **RF-FLX-01** Saldo previsto dia a dia nos próximos 30 dias.
@@ -386,12 +386,12 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [ ] **RNF-DAD-05** Datas de lançamento, vencimento e fechamento são só datas (`AAAA-MM-DD`, sem hora). Horários de registro em UTC. Mês, fechamento e tarefas agendadas calculados no fuso de São Paulo. O motor recebe "hoje" de fora.
 - [ ] **RNF-DAD-06** Competência × caixa: orçamento e relatórios usam a data da compra; fluxo de caixa usa a data em que o dinheiro sai (no cartão, o vencimento da fatura).
 - [ ] **RNF-DAD-07** Todo POST que mexe em dinheiro aceita uma chave de idempotência (clique duplo e nova tentativa de rede não duplicam). Importação não duplica: FITID no OFX, código calculado no CSV, com índice único.
-- [ ] **RNF-DAD-08** Recorrência guarda a regra e gera as ocorrências até alguns meses à frente; ao editar, a pessoa escolhe "só esta" ou "esta e as próximas".
+- [x] **RNF-DAD-08** Recorrência guarda a regra e gera as ocorrências até alguns meses à frente; ao editar, a pessoa escolhe "só esta" ou "esta e as próximas".
 - [ ] **RNF-DAD-09** Edição simultânea em dois aparelhos: coluna de versão; quem salvou por último recebe aviso (409). Pagamento de fatura e conciliação numa transação só.
 - [x] **RNF-DAD-10** Lançamento apagado vai para uma lixeira (exclusão lógica), e mudanças em valores ficam registradas (quem, quando, valor antigo e novo).
 - [ ] **RNF-DAD-11** O motor no front só serve para pré-visualizar. O que é salvo (plano, orçamento sugerido) é recalculado na API com a versão do motor e as premissas.
 - [ ] **RNF-DAD-12** Migrações: no máximo uma por PR; antes de subir, trazer a `main` e gerar a migração de novo se a `main` tiver outra; só para frente; schema do banco dividido em um arquivo por área.
-- [ ] **RNF-DAD-13** Um agendador de tarefas único (recorrências, lembretes, avisos de orçamento, fechamento do mês), montado até o M2.
+- [x] **RNF-DAD-13** Um agendador de tarefas único (recorrências, lembretes, avisos de orçamento, fechamento do mês), montado até o M2.
 
 ---
 
@@ -441,10 +441,10 @@ durante o M4, nomear o encarregado de dados (RNF-SEG-08), e a verificação da e
 - [ ] **D-08** (antes do M4) A Fase 0 (teste manual com 30 pessoas) vai acontecer antes, junto ou não vai acontecer? Atenção: ela foi pensada para o produto antigo (WhatsApp + comparador) e não valida um app centrado em controle.
 - [ ] **D-09** (antes do M0) Quem é A e quem é B (seção 5 e `docs/TAREFAS.md`).
 - [ ] **D-12** (antes do M0) Ferramentas do monorepo (proposta na seção 2.1).
-- [ ] **D-13** (antes do M0) Domínios da web e da API. O cookie seguro só funciona bem se os dois estiverem no mesmo domínio principal (ex.: `app.` e `api.` do mesmo site) ou se a web repassar as chamadas para a API.
+- [x] **D-13** (2026-12-15) Domínios da web e da API: web na Vercel e API no Render, e a web repassa as chamadas para a API pelo servidor do Next (`API_ORIGIN`). Os cookies ficam no endereço da web. Detalhes em `docs/DECISOES.md`.
 - [ ] **D-14** (antes do M0) Serviço de envio do código de login (e-mail primeiro, por custo e segurança), monitoramento de erros e agendador de tarefas.
-- [ ] **D-15** (antes do M0) Idioma dos nomes no código (português ou inglês). Os textos das telas são sempre em português.
-- [ ] **D-16** (antes do M0) Metas de cada métrica para o novo foco (seção 8), escritas antes de começar.
+- [x] **D-15** (2026-12-15) Nomes no código em inglês; comentários, commits, PRs e textos das telas em português.
+- [x] **D-16** (2026-12-15) Metas de cada métrica para o novo foco: tabela da seção 8.
 - [ ] **D-17** (antes do M4) CPF: proposta é não coletar no MVP, e só pedir no encaminhamento se o parceiro exigir.
 
 ---
@@ -476,19 +476,23 @@ Requisitos já pensados:
 
 ---
 
-## 8. Métricas das hipóteses com o novo foco 🟡 (D-16)
+## 8. Métricas das hipóteses com o novo foco (D-16)
 
 O plano original media um app de planejamento de compra. Com o controle financeiro no centro (D-11),
-as métricas mudam assim. Os números-alvo de cada uma são decididos na D-16, antes do M0.
+as métricas mudam assim. Os números-alvo foram decididos na D-16 (2026-12-15).
 
-| Hipótese | O que medir agora |
-|---|---|
-| **Confiança** | % que conclui o diagnóstico · % que cadastra 1 conta e 1 cartão · % que importa extrato · tempo até o 1º lançamento |
-| **Valor do controle** (nova) | % que lança gastos em pelo menos 3 semanas do mês · avisos de saldo negativo ou orçamento estourado vistos |
-| **Valor do plano** | entre quem gerou um plano, % que mudou de caminho · % dos ativos que criam uma meta |
-| **Volta** | atividade geral na semana 4 **e**, separada, volta à aba Planejar na semana 4 |
-| **Conversão** | contratos ÷ planos gerados **e** contratos ÷ usuários ativos |
-| **Premium** | cliques no Premium e, se der, teste de preço |
+| Hipótese | O que medir agora | Meta (D-16) |
+|---|---|---|
+| **Confiança** | % que conclui o diagnóstico · % que cadastra 1 conta e 1 cartão · % que importa extrato · tempo até o 1º lançamento | 60% dos cadastrados concluem o diagnóstico em 7 dias · 50% cadastram 1 conta e 1 cartão em 7 dias · 20% importam um extrato em 30 dias · metade faz o 1º lançamento à mão em até 10 min depois do cadastro |
+| **Valor do controle** (nova) | % que lança gastos em pelo menos 3 semanas do mês · avisos de saldo negativo ou orçamento estourado vistos | 35% dos ativos no mês lançam gastos à mão em 3 semanas ou mais · 60% dos avisos são vistos em até 48 h |
+| **Valor do plano** | entre quem gerou um plano, % que mudou de caminho · % dos ativos que criam uma meta | 25% de quem gerou um plano muda de caminho · 30% dos ativos criam uma meta |
+| **Volta** | atividade geral na semana 4 **e**, separada, volta à aba Planejar na semana 4 | 25% da turma ativos na semana 4 · 10% da turma voltam à aba Planejar na semana 4 |
+| **Conversão** | contratos ÷ planos gerados **e** contratos ÷ usuários ativos | 2% dos planos gerados viram contrato · 0,5% dos ativos no mês contratam |
+| **Premium** | cliques no Premium e, se der, teste de preço | 5% dos ativos no mês clicam no Premium |
+
+Como medir: por turma da semana do cadastro, a partir de 30 pessoas na turma. "Ativo" = abriu o app e fez pelo menos uma ação
+(lançar, editar, ver um aviso, gerar um plano) no período. Lançamento gerado por recorrência ou pelo diagnóstico não conta
+como lançamento à mão. As metas são revistas depois das 4 primeiras turmas, com uma linha nova no `docs/DECISOES.md`.
 
 Atenção: o controle financeiro é uma área com muita concorrência (Mobills, Organizze). O diferencial neutro do Rumo
 continua sendo o comparador de caminhos. O prazo do plano original (8 semanas, 1 pessoa, escopo enxuto) precisa ser refeito.

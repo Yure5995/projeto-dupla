@@ -1,0 +1,130 @@
+/* Tela de lançamentos (M2-05). Arquivo próprio para não cruzar com o globals.css dos outros PRs. */
+.grid {
+  margin-top: 16px;
+}
+.months {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.months strong {
+  display: inline-block;
+}
+.months strong::first-letter {
+  text-transform: uppercase;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.list li:last-child {
+  border-bottom: 0;
+}
+.info {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.side {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+}
+.rowActions,
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pending {
+  color: #8a4b00;
+  font-weight: 700;
+}
+.button,
+.primary {
+  min-height: 48px;
+  border: 2px solid var(--blue);
+  border-radius: 16px;
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 750;
+  background: var(--paper);
+  color: var(--blue);
+  cursor: pointer;
+}
+.primary {
+  background: var(--blue);
+  color: var(--paper);
+}
+.link {
+  min-height: 48px;
+  margin-left: 8px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 750;
+  color: var(--blue);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.button:disabled,
+.primary:disabled,
+.link:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.button:focus-visible,
+.primary:focus-visible,
+.link:focus-visible,
+.form :is(input, select):focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.form select {
+  min-height: 48px;
+  width: 100%;
+  border: 2px solid var(--muted);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font: inherit;
+  background: var(--paper);
+}
+.kinds {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.kinds legend {
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.form .choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+}
+.error {
+  color: #b3361f;
+  font-weight: 700;
+}
+.status:empty {
+  margin: 0;
+}
