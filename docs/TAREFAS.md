@@ -79,6 +79,7 @@ Cada conta do motor fica em arquivo próprio. O único arquivo em comum é o `in
 | M2-13 | Diagnóstico, parte 1: etapas, objetivo primeiro, salvar e continuar, tempo de conclusão | RF-DIA-01, 05, 06, 08 | M2-01 | B |
 | M2-14 | Diagnóstico, parte 2: renda, gastos fixos e dívidas viram dados do controle | RF-DIA-02..04, 09 | M2-13, M2-07 | A |
 | M2-15 | Retrato do mês e Início parcial (saldo total, fatura, espaço para alertas) | RF-DIA-07, NAV-03 (parcial) | M1-06, M2-03, M2-10 | B |
+| M2-16 | Tela de categorias: lista de gasto e de entrada com subcategorias, criar, renomear, trocar ícone e cor, ocultar e mostrar de novo (combinado no #83) | RF-CAT-01..03 | M2-02 | A |
 
 Enquanto o M2-01 não entra, B pode adiantar o M1-09/10 ou as telas de cartão com mock, sem tocar no banco.
 
