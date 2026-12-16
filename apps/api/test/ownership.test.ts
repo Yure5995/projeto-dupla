@@ -66,6 +66,21 @@ async function anaEntry(ana: TestUser) {
   };
 }
 
+/** Ana com uma assinatura de R$ 99,00 por mês, começando hoje. */
+async function anaRecurrence(ana: TestUser) {
+  const { accountId } = await anaEntry(ana);
+  const recurrence = await ana.post("/v1/recurrences").send({
+    kind: "expense",
+    amount: 9_900,
+    accountId,
+    frequency: "monthly",
+    startDate: new Date().toISOString().slice(0, 10),
+    isSubscription: true,
+  });
+  expect(recurrence.status).toBe(201);
+  return { accountId, recurrence: recurrence.body as { id: string; startDate: string } };
+}
+
 const cases: Record<string, Case> = {
   "GET /v1/me": async (ana, bia) => {
     const me = await bia.get("/v1/me");
@@ -310,6 +325,42 @@ const cases: Record<string, Case> = {
     expect(anaAccounts.body.items.find((a: { id: string }) => a.id === accountId).balance).toBe(
       95_000,
     );
+  },
+
+  "GET /v1/recurrences": async (ana, bia) => {
+    const { recurrence } = await anaRecurrence(ana);
+    const list = await bia.get("/v1/recurrences");
+    expect(list.status).toBe(200);
+    expect(list.body.items.map((r: { id: string }) => r.id)).not.toContain(recurrence.id);
+  },
+
+  "POST /v1/recurrences": async (ana, bia) => {
+    const { accountId } = await anaEntry(ana);
+    const attempt = await bia.post("/v1/recurrences").send({
+      kind: "expense",
+      amount: 1_000,
+      accountId,
+      frequency: "monthly",
+      startDate: "2026-12-01",
+    });
+    expect(attempt.status).toBe(404);
+  },
+
+  "PATCH /v1/recurrences/:id": async (ana, bia) => {
+    const { recurrence } = await anaRecurrence(ana);
+    const attempt = await bia
+      .patch(`/v1/recurrences/${recurrence.id}`)
+      .send({ version: 1, from: recurrence.startDate, amount: 1 });
+    expect(attempt.status).toBe(404);
+    const list = await ana.get("/v1/recurrences");
+    expect(list.body.items.find((r: { id: string }) => r.id === recurrence.id).amount).toBe(9_900);
+  },
+
+  "DELETE /v1/recurrences/:id": async (ana, bia) => {
+    const { recurrence } = await anaRecurrence(ana);
+    expect((await bia.del(`/v1/recurrences/${recurrence.id}`)).status).toBe(404);
+    const list = await ana.get("/v1/recurrences");
+    expect(list.body.items.map((r: { id: string }) => r.id)).toContain(recurrence.id);
   },
 };
 
