@@ -11,6 +11,7 @@ import type { Response } from "express";
 import { ZodValidationException } from "nestjs-zod";
 import { ZodError } from "zod";
 
+import { readEnv } from "../config/env";
 import { ApiError } from "./api-error";
 import type { ErrorResponse, FieldError } from "./error";
 
@@ -40,6 +41,8 @@ const MESSAGES: Record<number, string> = {
 @Catch()
 export class AllErrorsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllErrorsFilter.name);
+  // Monitoramento opcional (RNF-OPE-03): sem ERROR_REPORT_URL, nada sai da API.
+  private readonly reportUrl = readEnv().ERROR_REPORT_URL;
 
   catch(error: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
@@ -73,8 +76,27 @@ export class AllErrorsFilter implements ExceptionFilter {
     if (status >= 500) {
       // Só o tipo e a pilha; nunca o corpo da requisição (RNF-SEG-39).
       this.logger.error(error instanceof Error ? error.stack : String(error));
+      this.report(error, status);
     }
 
     response.status(status).json(body);
+  }
+
+  /** Avisa o monitoramento sem esperar a resposta. Leva só o tipo e a pilha, nunca dados da requisição. */
+  private report(error: unknown, status: number): void {
+    if (!this.reportUrl) return;
+    const payload = {
+      service: "api",
+      status,
+      name: error instanceof Error ? error.name : "UnknownError",
+      stack: error instanceof Error ? (error.stack ?? null) : null,
+      at: new Date().toISOString(),
+    };
+    void fetch(this.reportUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(3_000),
+    }).catch(() => this.logger.warn("Não foi possível avisar o monitoramento de erros."));
   }
 }
