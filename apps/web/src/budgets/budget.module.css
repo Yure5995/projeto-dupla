@@ -1,0 +1,136 @@
+/* Tela de orçamento (M3-04). Arquivo próprio para não cruzar com o globals.css dos outros PRs. */
+.grid {
+  margin-top: 8px;
+}
+.months {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0 12px;
+}
+.months strong {
+  display: inline-block;
+}
+.months strong::first-letter {
+  text-transform: uppercase;
+}
+.free {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.free dt {
+  font-size: 0.95rem;
+}
+.heroAlert {
+  font-weight: 700;
+}
+.free dd {
+  margin: 4px 0 0;
+  font-size: 1.6rem;
+}
+.limits {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.limits li {
+  display: grid;
+  gap: 6px;
+}
+.rowHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bar {
+  width: 100%;
+  height: 14px;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--pale);
+  accent-color: var(--blue);
+}
+.bar::-webkit-progress-bar {
+  background: var(--pale);
+  border-radius: 999px;
+}
+.bar::-webkit-progress-value {
+  background: var(--blue);
+  border-radius: 999px;
+}
+.bar::-moz-progress-bar {
+  background: var(--blue);
+  border-radius: 999px;
+}
+.warning .bar::-webkit-progress-value {
+  background: #b26a00;
+}
+.warning .bar::-moz-progress-bar {
+  background: #b26a00;
+}
+.exceeded .bar::-webkit-progress-value {
+  background: #b3361f;
+}
+.exceeded .bar::-moz-progress-bar {
+  background: #b3361f;
+}
+li.warning strong.warning,
+li.warning > small {
+  color: #8a4b00;
+}
+li.exceeded strong.warning,
+li.exceeded > small {
+  color: #b3361f;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.button,
+.primary {
+  min-height: 48px;
+  border: 2px solid var(--blue);
+  border-radius: 16px;
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 750;
+  background: var(--paper);
+  color: var(--blue);
+  cursor: pointer;
+}
+.primary {
+  background: var(--blue);
+  color: var(--paper);
+}
+.button:disabled,
+.primary:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.button:focus-visible,
+.primary:focus-visible,
+.form input:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.form .child {
+  padding-left: 20px;
+}
+.error {
+  color: #b3361f;
+  font-weight: 700;
+}
+.status:empty {
+  margin: 0;
+}
