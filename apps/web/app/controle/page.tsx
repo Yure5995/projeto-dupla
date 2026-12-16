@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { budgetCopy } from "../../src/budgets/copy";
 import { cardCopy } from "../../src/cards/copy";
+import { categoriesCopy } from "../../src/categories/copy";
+import { cashFlowCopy } from "../../src/cash-flow/copy";
 import { Card, MoneyList } from "../../src/components";
 import { copy } from "../../src/copy";
 import { entriesCopy } from "../../src/entries/copy";
@@ -18,6 +20,12 @@ export default function Control() {
       </Link>
       <Link className="auth-link card-entry-link" href="/cartoes">
         {cardCopy.open}
+      </Link>
+      <Link className="auth-link" href="/categorias">
+        {categoriesCopy.open}
+      </Link>
+      <Link className="auth-link" href="/fluxo-de-caixa">
+        {cashFlowCopy.open}
       </Link>
       <div className="grid">
         <Card title={text.accounts}>
