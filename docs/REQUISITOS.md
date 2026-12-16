@@ -175,10 +175,10 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [x] **RF-ORC-05** Sugerir um orçamento com base na média dos últimos 3 meses (cálculo feito pelo motor).
 
 **Fluxo de caixa — "o dinheiro vai faltar?"**
-- [ ] **RF-FLX-01** Saldo previsto dia a dia nos próximos 30 dias.
-- [ ] **RF-FLX-02** Aviso quando o saldo previsto ficar negativo, dizendo em que dia.
-- [ ] **RF-FLX-04** A previsão inclui contas recorrentes, faturas de cartão e parcelas futuras.
-- [ ] **RF-FLX-05** ⏬ Simular "e se": um gasto extra ou uma entrada a mais, e ver o efeito no saldo.
+- [x] **RF-FLX-01** Saldo previsto dia a dia nos próximos 30 dias.
+- [x] **RF-FLX-02** Aviso quando o saldo previsto ficar negativo, dizendo em que dia.
+- [x] **RF-FLX-04** A previsão inclui contas recorrentes, faturas de cartão e parcelas futuras.
+- [x] **RF-FLX-05** ⏬ Simular "e se": um gasto extra ou uma entrada a mais, e ver o efeito no saldo.
 
 **Relatórios**
 - [ ] **RF-REL-01** Gastos por categoria no mês, em gráfico.

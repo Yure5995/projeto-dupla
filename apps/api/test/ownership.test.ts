@@ -426,6 +426,29 @@ const cases: Record<string, Case> = {
     expect(attempt.body.categories).toEqual([]);
     expect((await ana.get("/v1/budgets/2026-07/suggestion")).body.categories).toHaveLength(1);
   },
+
+  "GET /v1/cash-flow": async (ana, bia) => {
+    const { accountId } = await anaEntry(ana);
+    const attempt = await bia.get("/v1/cash-flow");
+    expect(attempt.status).toBe(200);
+    expect(attempt.body).toMatchObject({ accountIds: [], days: [], opening: 0 });
+    expect((await ana.get("/v1/cash-flow")).body.accountIds).toContain(accountId);
+  },
+
+  "GET /v1/alerts": async (ana, bia) => {
+    const { accountId } = await anaEntry(ana);
+    const spend = await ana.post("/v1/entries").send({
+      kind: "expense",
+      amount: 500_000,
+      date: new Date().toISOString().slice(0, 10),
+      accountId,
+    });
+    expect(spend.status).toBe(201);
+    expect((await ana.get("/v1/alerts")).body.items[0].kind).toBe("negative_balance");
+    const attempt = await bia.get("/v1/alerts");
+    expect(attempt.status).toBe(200);
+    expect(attempt.body.items).toEqual([]);
+  },
 };
 
 interface Route {
