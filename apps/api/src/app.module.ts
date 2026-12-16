@@ -9,6 +9,7 @@ import { AlertsModule } from "./alerts/alerts.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
 import { AuthModule } from "./auth/auth.module";
 import { BudgetsModule } from "./budgets/budgets.module";
+import { CardsModule } from "./cards/cards.module";
 import { CashFlowModule } from "./cash-flow/cash-flow.module";
 import { CategoriesModule } from "./categories/categories.module";
 import { CsrfGuard } from "./common/csrf.guard";
@@ -42,6 +43,7 @@ const env = readEnv();
     RecurrencesModule,
     DiagnosisModule,
     BudgetsModule,
+    CardsModule,
     CashFlowModule,
     AlertsModule,
   ],

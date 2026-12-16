@@ -134,8 +134,8 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 
 **Cartão de crédito**
 - [ ] **RF-CAR-01** Cadastrar cartão com limite, dia de fechamento e dia de vencimento.
-- [ ] **RF-CAR-02** Cada compra vai para a fatura certa, de acordo com o dia de fechamento.
-- [ ] **RF-CAR-03** Compra parcelada lança cada parcela nas faturas dos meses seguintes.
+- [x] **RF-CAR-02** Cada compra vai para a fatura certa, de acordo com o dia de fechamento.
+- [x] **RF-CAR-03** Compra parcelada lança cada parcela nas faturas dos meses seguintes.
 - [ ] **RF-CAR-04** Ver a fatura atual, as próximas faturas e o limite disponível.
 - [ ] **RF-CAR-05** Pagar a fatura (total ou parcial) a partir de uma conta. No pagamento parcial, avisar o custo do rotativo.
 - [ ] **RF-CAR-06** Registrar estorno ou crédito na fatura.

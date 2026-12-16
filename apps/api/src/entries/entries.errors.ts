@@ -10,6 +10,7 @@ export const EntryErrors = {
   accountNotFound: () => new ApiError(HttpStatus.NOT_FOUND, "not_found", T.accountNotFound),
   accountArchived: () => bad("account_archived", T.accountArchived),
   cardNeedsInvoice: () => bad("card_needs_invoice", T.cardNeedsInvoice),
+  cardPurchaseNotEditable: () => bad("not_editable", T.cardPurchaseNotEditable),
   categoryNotFound: () => new ApiError(HttpStatus.NOT_FOUND, "not_found", T.categoryNotFound),
   categoryKindMismatch: () => bad("category_kind_mismatch", T.categoryKindMismatch),
   categoryHidden: () => bad("category_hidden", T.categoryHidden),
