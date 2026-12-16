@@ -61,3 +61,23 @@ model ImportedItem {
   @@index([importId])
   @@map("imported_items")
 }
+
+/// Regra de categoria da pessoa (M3-17, RF-LAN-11): "tudo que tiver 'ifood' é Alimentação".
+/// Sugere a categoria das linhas importadas; a pessoa confirma ou corrige (RF-LAN-04).
+model CategoryRule {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  spaceId    String   @map("space_id") @db.Uuid
+  categoryId String   @map("category_id") @db.Uuid
+  /// Trecho da descrição, já normalizado: minúsculas, sem acento, só letras e números separados por um espaço.
+  pattern    String   @db.VarChar(60)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version    Int      @default(1)
+
+  space    Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([spaceId, pattern])
+  @@index([categoryId])
+  @@map("category_rules")
+}

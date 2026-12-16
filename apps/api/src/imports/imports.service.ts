@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 
 import { UsageEventsService } from "../analytics/usage-events.service";
+import { CategoryRulesService } from "../category-rules/category-rules.service";
+import type { Suggestion } from "../category-rules/category-rules.service";
 import { PrismaService } from "../database/prisma.service";
 import { EntriesService } from "../entries/entries.service";
 import { Prisma } from "../generated/prisma/client";
@@ -35,6 +37,8 @@ export interface ImportLineView {
   description: string | null;
   /** Já entrou nesta conta por outra importação (ou repete uma linha anterior do arquivo): não será criada. */
   duplicate: boolean;
+  /** Categoria sugerida (RF-LAN-04), só na prévia e só para linha nova. A pessoa confirma ou corrige. */
+  suggestion: Suggestion | null;
 }
 
 export interface ImportView {
@@ -58,6 +62,9 @@ export interface ConfirmView {
   created: number;
   duplicates: number;
   excluded: number;
+  /** Criadas com categoria, e quantas dessas a pessoa corrigiu em relação à sugestão. */
+  categorized: number;
+  corrected: number;
 }
 
 /** Arquivo recebido pelo envio (o que o multer entrega em memória). */
@@ -99,6 +106,7 @@ export class ImportsService {
     private readonly prisma: PrismaService,
     private readonly entries: EntriesService,
     private readonly usage: UsageEventsService,
+    private readonly rules: CategoryRulesService,
   ) {}
 
   /** Lê o extrato e guarda a prévia. Nada vira lançamento ainda. */
@@ -158,6 +166,7 @@ export class ImportsService {
   async confirm(userId: string, id: string, input: ConfirmInput): Promise<ConfirmView> {
     const spaceId = await this.entries.spaceOf(userId);
     const excluded = new Set(input.exclude ?? []);
+    const corrections = new Map((input.categories ?? []).map((c) => [c.number, c.categoryId]));
 
     const outcome = await this.prisma
       .$transaction(
@@ -175,20 +184,31 @@ export class ImportsService {
 
           const lines = row.lines as unknown as StoredLine[];
           const duplicates = await this.duplicateNumbers(tx, row.accountId, lines);
+          const suggestions = await this.suggestions(tx, spaceId, lines, duplicates);
           const items: Prisma.ImportedItemCreateManyInput[] = [];
           let excludedCount = 0;
+          let categorized = 0;
+          let corrected = 0;
           for (const line of lines) {
             if (duplicates.has(line.number)) continue;
             if (excluded.has(line.number)) {
               excludedCount += 1;
               continue;
             }
+            const suggested = suggestions.get(line.number)?.categoryId ?? null;
+            const categoryId = corrections.has(line.number)
+              ? (corrections.get(line.number) ?? null)
+              : suggested;
+            if (categoryId !== null) categorized += 1;
+            if (corrections.has(line.number) && categoryId !== suggested) corrected += 1;
+            // A categoria corrigida passa pelas mesmas conferências do lançamento à mão (tipo, oculta).
             const entry = await this.entries.createInTx(tx, spaceId, userId, {
               kind: line.amount > 0 ? "income" : "expense",
               amount: Math.abs(line.amount),
               date: line.date,
               accountId: row.accountId,
               ...(line.description !== null ? { description: line.description } : {}),
+              ...(categoryId !== null ? { categoryId } : {}),
             });
             items.push({
               importId: row.id,
@@ -207,6 +227,8 @@ export class ImportsService {
               created: items.length,
               duplicates: duplicates.size,
               excluded: excludedCount,
+              categorized,
+              corrected,
             },
           };
         },
@@ -225,6 +247,8 @@ export class ImportsService {
       created: outcome.view.created,
       duplicates: outcome.view.duplicates,
       excluded: outcome.view.excluded,
+      categorized: outcome.view.categorized,
+      corrected: outcome.view.corrected,
     });
     return outcome.view;
   }
@@ -277,6 +301,30 @@ export class ImportsService {
     return numbers;
   }
 
+  /** Sugestão de categoria das linhas novas, pelo número da linha. */
+  private async suggestions(
+    db: Db,
+    spaceId: string,
+    lines: StoredLine[],
+    duplicates: Set<number>,
+  ): Promise<Map<number, Suggestion>> {
+    const fresh = lines.filter((line) => !duplicates.has(line.number));
+    const found = await this.rules.suggest(
+      db,
+      spaceId,
+      fresh.map((line) => ({
+        description: line.description,
+        kind: line.amount > 0 ? "income" : "expense",
+      })),
+    );
+    const result = new Map<number, Suggestion>();
+    fresh.forEach((line, index) => {
+      const suggestion = found[index];
+      if (suggestion) result.set(line.number, suggestion);
+    });
+    return result;
+  }
+
   private async view(db: Db, row: ImportRow): Promise<ImportView> {
     const lines = row.lines as unknown as StoredLine[];
     const skipped = row.skipped as unknown as SkippedLine[];
@@ -285,6 +333,10 @@ export class ImportsService {
       row.status === "preview"
         ? await this.duplicateNumbers(db, row.accountId, lines)
         : new Set<number>();
+    const suggestions =
+      row.status === "preview"
+        ? await this.suggestions(db, row.spaceId, lines, duplicates)
+        : new Map<number, Suggestion>();
     const summary = { lines: 0, duplicates: duplicates.size, income: 0, expense: 0 };
     for (const line of lines) {
       if (duplicates.has(line.number)) continue;
@@ -307,6 +359,7 @@ export class ImportsService {
         amount: line.amount,
         description: line.description,
         duplicate: duplicates.has(line.number),
+        suggestion: suggestions.get(line.number) ?? null,
       })),
       skipped: skipped.map((s) => ({ ...s, message: SKIP_REASON_TEXTS[s.reason] })),
       summary,

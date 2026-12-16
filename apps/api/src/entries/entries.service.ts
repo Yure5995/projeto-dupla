@@ -15,12 +15,20 @@ import type { EntryKind, EntryView } from "./entries.schemas";
 export type Tx = Parameters<Parameters<PrismaService["$transaction"]>[0]>[0];
 type Db = Tx | PrismaService;
 
+/** Uma linha da divisão em categorias (RF-LAN-10), em centavos positivos. */
+export interface CategoryLine {
+  categoryId: string;
+  amount: number;
+}
+
 export interface NewEntry {
   kind: "income" | "expense";
   amount: number;
   date: string;
   accountId: string;
   categoryId?: string;
+  /** Divisão em várias categorias, no lugar de `categoryId`. */
+  categories?: CategoryLine[];
   description?: string;
   notes?: string;
   paid?: boolean;
@@ -34,6 +42,7 @@ export interface EntryChanges {
   date?: string;
   accountId?: string;
   categoryId?: string | null;
+  categories?: CategoryLine[];
   description?: string | null;
   notes?: string | null;
   paid?: boolean;
@@ -106,7 +115,7 @@ export const MAX_EXPORT_ROWS = 50_000;
 
 const include = {
   movements: { select: { accountId: true, amount: true, cashDate: true }, orderBy: { id: "asc" } },
-  categories: { select: { categoryId: true }, orderBy: { id: "asc" }, take: 1 },
+  categories: { select: { categoryId: true, amount: true }, orderBy: { id: "asc" } },
   tags: { select: { tagId: true }, orderBy: { tagId: "asc" } },
 } as const;
 
@@ -122,7 +131,7 @@ type EntryRow = {
   deletedAt: Date | null;
   version: number;
   movements: { accountId: string; amount: bigint; cashDate: Date }[];
-  categories: { categoryId: string }[];
+  categories: { categoryId: string; amount: bigint }[];
   tags: { tagId: string }[];
 };
 
@@ -189,7 +198,8 @@ export class EntriesService {
       input.accountId,
       options.invoiceId !== undefined ? "allowed" : EntryErrors.cardNeedsInvoice,
     );
-    if (input.categoryId) await this.checkCategory(tx, spaceId, input.categoryId, input.kind);
+    const lines = splitOf(input.amount, input.categoryId, input.categories);
+    for (const line of lines) await this.checkCategory(tx, spaceId, line.categoryId, input.kind);
     const tagIds = input.tagIds ?? [];
     await this.tags.checkIds(tx, spaceId, tagIds);
 
@@ -217,15 +227,17 @@ export class EntriesService {
             invoiceId: options.invoiceId ?? null,
           },
         },
-        categories: input.categoryId
-          ? { create: { categoryId: input.categoryId, amount: BigInt(input.amount) } }
-          : undefined,
+        categories:
+          lines.length > 0
+            ? { create: lines.map((l) => ({ categoryId: l.categoryId, amount: BigInt(l.amount) })) }
+            : undefined,
         tags: tagIds.length > 0 ? { create: tagIds.map((tagId) => ({ tagId })) } : undefined,
       },
       include,
     });
     const view = this.toView(spaceId, row);
     const created = diff(null, snapshot(view));
+    if (view.categories.length > 1) created.categories = [null, view.categories];
     if (view.tagIds.length > 0) created.tagIds = [null, view.tagIds];
     await this.audit(tx, spaceId, userId, row.id, "create", created);
     return view;
@@ -512,8 +524,13 @@ export class EntriesService {
       if (changes.accountId !== undefined && changes.accountId !== before.accountId) {
         await this.checkAccount(tx, spaceId, changes.accountId, EntryErrors.cardNeedsInvoice);
       }
-      if (changes.categoryId && changes.categoryId !== before.categoryId) {
-        await this.checkCategory(tx, spaceId, changes.categoryId, kind);
+      const amount = changes.amount ?? before.amount;
+      const lines = nextSplit(before, amount, changes);
+      // Categoria que o lançamento já tinha continua valendo, mesmo oculta depois; só as novas são conferidas.
+      const kept = new Set(before.categories.map((l) => l.categoryId));
+      for (const line of lines) {
+        if (!kept.has(line.categoryId))
+          await this.checkCategory(tx, spaceId, line.categoryId, kind);
       }
       if (changes.tagIds !== undefined) await this.tags.checkIds(tx, spaceId, changes.tagIds);
 
@@ -548,7 +565,6 @@ export class EntriesService {
       });
       if (count === 0) throw EntryErrors.versionConflict();
 
-      const amount = changes.amount ?? before.amount;
       const date = changes.date ?? before.date;
       const paid = changes.paid ?? before.paid;
       const dueOn = changes.dueOn === undefined ? before.dueOn : changes.dueOn;
@@ -563,13 +579,14 @@ export class EntriesService {
           cashDate: civilDateToDb(cashDate(paidDate, paid, dueOn)),
         },
       });
-      const categoryId = changes.categoryId === undefined ? before.categoryId : changes.categoryId;
       await tx.entryCategory.deleteMany({ where: { entryId: id } });
-      if (categoryId) {
-        await tx.entryCategory.create({
-          data: { entryId: id, categoryId, amount: BigInt(amount) },
-        });
-      }
+      await tx.entryCategory.createMany({
+        data: lines.map((l) => ({
+          entryId: id,
+          categoryId: l.categoryId,
+          amount: BigInt(l.amount),
+        })),
+      });
       if (changes.tagIds !== undefined) {
         await tx.entryTag.deleteMany({ where: { entryId: id } });
         await tx.entryTag.createMany({
@@ -581,6 +598,10 @@ export class EntriesService {
       const after = this.toView(spaceId, row);
       const changed = diff(snapshot(before), snapshot(after));
       if (changes.notes !== undefined && changes.notes !== before.notes) changed.notes = "changed";
+      // Com uma categoria só, `categoryId` e `amount` já contam a mudança; a lista entra quando há divisão.
+      const split = before.categories.length > 1 || after.categories.length > 1;
+      if (split && splitKey(before.categories) !== splitKey(after.categories))
+        changed.categories = [before.categories, after.categories];
       if (before.tagIds.join() !== after.tagIds.join())
         changed.tagIds = [before.tagIds, after.tagIds];
       if (settledOn) changed.paidOn = [null, settledOn];
@@ -906,6 +927,10 @@ export class EntriesService {
       recurrenceId: row.recurrenceId,
       movements: row.movements.map((m) => ({ accountId: m.accountId, amount: toCents(m.amount) })),
       categoryId: row.categories[0]?.categoryId ?? null,
+      categories: row.categories.map((l) => ({
+        categoryId: l.categoryId,
+        amount: toCents(l.amount),
+      })),
       tagIds: row.tags.map((t) => t.tagId),
       description: row.description,
       notes: row.notesCiphertext
@@ -920,6 +945,38 @@ export class EntriesService {
 }
 
 const notesContext = (spaceId: string) => `entries.notes:${spaceId}`;
+
+/** Linhas de categoria de um lançamento novo: a divisão, a categoria única ou nenhuma. */
+function splitOf(amount: number, categoryId?: string, categories?: CategoryLine[]): CategoryLine[] {
+  if (categories) {
+    if (categories.reduce((sum, l) => sum + l.amount, 0) !== amount)
+      throw EntryErrors.splitMismatch();
+    return categories;
+  }
+  return categoryId ? [{ categoryId, amount }] : [];
+}
+
+/**
+ * Linhas depois da edição. `categories` troca a divisão; `categoryId` vira uma linha só (ou nenhuma, com
+ * `null`). Sem nenhum dos dois, a categoria única acompanha o valor novo; a divisão não, porque o app não
+ * sabe de qual parte tirar ou pôr: aí mudar o valor pede a divisão nova junto.
+ */
+function nextSplit(
+  before: EntryView,
+  amount: number,
+  changes: { categoryId?: string | null; categories?: CategoryLine[] },
+): CategoryLine[] {
+  if (changes.categories !== undefined || changes.categoryId !== undefined) {
+    return splitOf(amount, changes.categoryId ?? undefined, changes.categories);
+  }
+  if (before.categories.length > 1) {
+    if (amount !== before.amount) throw EntryErrors.splitNeedsLines();
+    return before.categories;
+  }
+  return before.categoryId ? [{ categoryId: before.categoryId, amount }] : [];
+}
+
+const splitKey = (lines: CategoryLine[]) => lines.map((l) => `${l.categoryId}:${l.amount}`).join();
 
 function calendarFilter(spaceId: string): Prisma.EntryWhereInput {
   return {
