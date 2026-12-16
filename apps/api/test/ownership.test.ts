@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -394,6 +395,35 @@ const cases: Record<string, Case> = {
     });
     expect(attempt.status).toBe(404);
     expect((await ana.get("/v1/recurrences")).body.items).toHaveLength(before.body.items.length);
+  },
+
+  "GET /v1/debts": async (ana, bia) => {
+    const created = await ana
+      .post("/v1/diagnosis")
+      .set("Idempotency-Key", randomUUID())
+      .send({
+        goal: "car",
+        durationSeconds: 30,
+        incomes: [],
+        fixedExpenses: [],
+        debts: [
+          {
+            kind: "other",
+            monthlyPayment: 500,
+            remainingInstallments: 2,
+            remainingPrincipal: null,
+            monthlyRate: null,
+          },
+        ],
+      });
+    expect(created.status).toBe(201);
+    const own = await ana.get("/v1/debts");
+    expect(own.status).toBe(200);
+    expect(own.body.debts).toHaveLength(1);
+    expect(own.body.debts[0]).toMatchObject({ estimatedMonthlyInterest: null, incomeShare: null });
+    const other = await bia.get("/v1/debts");
+    expect(other.status).toBe(200);
+    expect(other.body.debts).toEqual([]);
   },
 
   "GET /v1/budgets/:month": async (ana, bia) => {

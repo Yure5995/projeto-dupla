@@ -14,6 +14,7 @@ import { AllErrorsFilter } from "./common/error.filter";
 import { buildLoggerParams } from "./common/logging";
 import { readEnv } from "./config/env";
 import { DatabaseModule } from "./database/database.module";
+import { DebtsModule } from "./debts/debts.module";
 import { DiagnosisModule } from "./diagnosis/diagnosis.module";
 import { EntriesModule } from "./entries/entries.module";
 import { HealthController } from "./health/health.controller";
@@ -40,6 +41,7 @@ const env = readEnv();
     RecurrencesModule,
     DiagnosisModule,
     BudgetsModule,
+    DebtsModule,
   ],
   controllers: [HealthController],
   providers: [
