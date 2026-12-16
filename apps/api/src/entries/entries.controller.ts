@@ -21,7 +21,7 @@ import type { IdempotentResult } from "../common/idempotency.service";
 import { CreateEntryDto, EntryIdDto, ListEntriesDto, UpdateEntryDto } from "./entries.schemas";
 import { EntriesService } from "./entries.service";
 
-const idempotencyHeader = {
+export const idempotencyHeader = {
   name: "Idempotency-Key",
   required: false,
   description: "Mesma chave, mesma resposta por 24 h: clique duplo e nova tentativa não duplicam.",
@@ -109,7 +109,7 @@ export class EntriesController {
   }
 }
 
-function respond<T>(res: Response, result: IdempotentResult<T>): T {
+export function respond<T>(res: Response, result: IdempotentResult<T>): T {
   res.status(result.status);
   if (result.replayed) res.setHeader("Idempotent-Replayed", "true");
   return result.body;

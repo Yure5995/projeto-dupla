@@ -11,4 +11,10 @@ export const ENTRY_TEXTS = {
   notEditable: "Esse lançamento não se muda por aqui.",
   versionConflict: "Esse lançamento mudou em outro aparelho. Recarregue e tente de novo.",
   invalidCursor: "Não deu para continuar a lista. Recarregue a página.",
+  sameAccount: "Escolha contas diferentes para a origem e o destino.",
+  transferNeedsCardArea: "Pagamento de fatura do cartão entra pela área do cartão.",
+  adjustmentOnCard:
+    "O saldo do cartão vem da fatura. Para corrigir, ajuste a compra ou o pagamento.",
+  nothingToAdjust: "O saldo já está igual ao que você informou. Não há o que ajustar.",
+  dateInFuture: "Escolha uma data de hoje ou de antes.",
 } as const;

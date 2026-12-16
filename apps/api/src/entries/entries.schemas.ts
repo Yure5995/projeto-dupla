@@ -47,10 +47,46 @@ export const ListEntriesQuery = z.strictObject({
 
 export const EntryIdParam = z.strictObject({ id: z.uuid() });
 
+/** Transferência entre contas próprias (RF-CTA-03): não é gasto nem entrada, só muda o dinheiro de lugar. */
+export const CreateTransferBody = z.strictObject({
+  fromAccountId: z.uuid(),
+  toAccountId: z.uuid(),
+  amount: Amount,
+  date: z.iso.date(),
+  description: Description.optional(),
+  notes: Notes.optional(),
+});
+
+export const UpdateTransferBody = z.strictObject({
+  version: z.int().min(1),
+  fromAccountId: z.uuid().optional(),
+  toAccountId: z.uuid().optional(),
+  amount: Amount.optional(),
+  date: z.iso.date().optional(),
+  description: Description.nullable().optional(),
+  notes: Notes.nullable().optional(),
+});
+
+/**
+ * Ajuste de saldo (RF-CTA-04): a pessoa diz quanto o banco mostra; o app grava a diferença como ajuste.
+ * Sem data, vale hoje (horário de Brasília).
+ */
+export const CreateAdjustmentBody = z.strictObject({
+  balance: z.int().min(-999_999_999_999).max(999_999_999_999),
+  date: z.iso.date().optional(),
+  notes: Notes.optional(),
+});
+
+export const AccountIdParam = z.strictObject({ id: z.uuid() });
+
 export class CreateEntryDto extends createZodDto(CreateEntryBody) {}
 export class UpdateEntryDto extends createZodDto(UpdateEntryBody) {}
 export class ListEntriesDto extends createZodDto(ListEntriesQuery) {}
 export class EntryIdDto extends createZodDto(EntryIdParam) {}
+export class CreateTransferDto extends createZodDto(CreateTransferBody) {}
+export class UpdateTransferDto extends createZodDto(UpdateTransferBody) {}
+export class CreateAdjustmentDto extends createZodDto(CreateAdjustmentBody) {}
+export class AccountIdDto extends createZodDto(AccountIdParam) {}
 
 export type EntryKind = "opening" | "income" | "expense" | "transfer" | "adjustment";
 
@@ -60,8 +96,10 @@ export interface EntryView {
   date: string;
   /** Valor positivo, em centavos. Para o detalhe com sinal e conta, veja `movements`. */
   amount: number;
-  /** Conta do primeiro movimento (a única, fora a transferência). */
+  /** Conta do primeiro movimento (a única, fora a transferência). Na transferência, a de origem. */
   accountId: string;
+  /** Só na transferência: a conta de destino. */
+  toAccountId: string | null;
   movements: { accountId: string; amount: number }[];
   categoryId: string | null;
   description: string | null;

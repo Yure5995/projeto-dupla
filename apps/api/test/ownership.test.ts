@@ -261,6 +261,56 @@ const cases: Record<string, Case> = {
     expect((await bia.post(`/v1/entries/${entry.id}/restore`)).status).toBe(404);
     expect((await ana.get(`/v1/entries/${entry.id}`)).body.deleted).toBe(true);
   },
+
+  "POST /v1/transfers": async (ana, bia) => {
+    const { accountId } = await anaEntry(ana);
+    const biaAccount = await bia
+      .post("/v1/accounts")
+      .send({ kind: "cash", name: "Da Bia", openingBalance: 0 });
+    // Nem tirar da conta da Ana, nem mandar para ela.
+    for (const [from, to] of [
+      [accountId, biaAccount.body.id],
+      [biaAccount.body.id, accountId],
+    ]) {
+      const attempt = await bia
+        .post("/v1/transfers")
+        .send({ fromAccountId: from, toAccountId: to, amount: 1_000, date: "2026-12-01" });
+      expect(attempt.status).toBe(404);
+    }
+    const anaAccounts = await ana.get("/v1/accounts");
+    expect(anaAccounts.body.items.find((a: { id: string }) => a.id === accountId).balance).toBe(
+      95_000,
+    );
+  },
+
+  "PATCH /v1/transfers/:id": async (ana, bia) => {
+    const { accountId } = await anaEntry(ana);
+    const other = await ana
+      .post("/v1/accounts")
+      .send({ kind: "cash", name: `Carteira ${Date.now()}`, openingBalance: 0 });
+    const transfer = await ana.post("/v1/transfers").send({
+      fromAccountId: accountId,
+      toAccountId: other.body.id,
+      amount: 1_000,
+      date: "2026-12-01",
+    });
+    expect(transfer.status).toBe(201);
+    const attempt = await bia
+      .patch(`/v1/transfers/${transfer.body.id}`)
+      .send({ version: 1, amount: 1 });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get(`/v1/entries/${transfer.body.id}`)).body.amount).toBe(1_000);
+  },
+
+  "POST /v1/accounts/:id/adjustments": async (ana, bia) => {
+    const { accountId } = await anaEntry(ana);
+    const attempt = await bia.post(`/v1/accounts/${accountId}/adjustments`).send({ balance: 1 });
+    expect(attempt.status).toBe(404);
+    const anaAccounts = await ana.get("/v1/accounts");
+    expect(anaAccounts.body.items.find((a: { id: string }) => a.id === accountId).balance).toBe(
+      95_000,
+    );
+  },
 };
 
 interface Route {
