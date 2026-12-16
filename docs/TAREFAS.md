@@ -114,7 +114,7 @@ Divisão do REQUISITOS.md: A em orçamento e fluxo de caixa, B em contas a pagar
 | M3-19 | Tags livres no lançamento: API, campo no formulário e filtro na lista (uma migração) | RF-LAN-09 | M2-04, M2-05 | A |
 | M3-20 | Exportar os lançamentos em CSV, protegido contra fórmula maliciosa (célula começando com `=`, `+`, `-`, `@`) | RF-LAN-12, RNF-SEG-24 | M2-04 | A |
 | M3-21 | ⏬ Anexar foto ou PDF do comprovante: armazenamento privado, link de até 5 minutos, nome trocado por UUID e sem dados de localização (uma migração). Precisa decidir onde guardar os arquivos | RF-LAN-08, RNF-SEG-23, 25 | M2-04 | A |
-| M3-22 | ⏬ Tela para dividir um lançamento em várias categorias (o banco já guarda a divisão) | RF-LAN-10 | M2-05 | A |
+| M3-22 | ⏬ Dividir um lançamento em várias categorias, na API e na tela: o banco já guarda a divisão, mas hoje a API recebe e devolve um único `categoryId`. Trocar o contrato para uma lista de categorias com valor e recusar quando a soma não bate com o total do lançamento | RF-LAN-10 | M2-05 | A |
 | M3-23 | Motor: relatórios do mês — gastos por categoria, entradas e saídas dos últimos 12 meses, comparação com a média dos meses anteriores e maiores gastos | RF-REL-01..04 | M1-06 | B |
 | M3-24 | Relatórios na API, com filtro por período, conta, cartão, categoria e tag | RF-REL-01..04, 06 | M3-23, M3-19, M2-09 | B |
 | M3-25 | Tela de relatórios: gráficos e filtros | RF-REL-01..04, 06 | M3-24 | B |
