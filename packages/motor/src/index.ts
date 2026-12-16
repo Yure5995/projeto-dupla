@@ -39,3 +39,4 @@ export * from "./recurrence.js";
 export * from "./balances.js";
 export * from "./month-summary.js";
 export * from "./consortium.js";
+export * from "./version.js";
