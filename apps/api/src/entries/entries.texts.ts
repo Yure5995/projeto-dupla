@@ -19,4 +19,7 @@ export const ENTRY_TEXTS = {
     "O saldo do cartão vem da fatura. Para corrigir, ajuste a compra ou o pagamento.",
   nothingToAdjust: "O saldo já está igual ao que você informou. Não há o que ajustar.",
   dateInFuture: "Escolha uma data de hoje ou de antes.",
+  splitMismatch: "A soma das categorias tem que dar o valor do lançamento.",
+  splitNeedsLines:
+    "Esse lançamento está dividido em categorias. Para mudar o valor, mande a divisão nova junto.",
 } as const;

@@ -22,4 +22,6 @@ export const EntryErrors = {
   adjustmentOnCard: () => bad("card_not_adjustable", T.adjustmentOnCard),
   nothingToAdjust: () => bad("nothing_to_adjust", T.nothingToAdjust),
   dateInFuture: () => bad("date_in_future", T.dateInFuture),
+  splitMismatch: () => bad("split_mismatch", T.splitMismatch),
+  splitNeedsLines: () => bad("split_needs_lines", T.splitNeedsLines),
 };
