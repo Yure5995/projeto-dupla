@@ -25,4 +25,12 @@ export const MAIL_TEXTS = {
     subject: "Aviso sobre a sua conta no Rumo",
     text: (message: string) => message,
   },
+  billReminder: {
+    subject: "Você tem conta para pagar até amanhã",
+    text: (count: number) =>
+      (count === 1
+        ? "Você tem 1 conta que vence hoje ou amanhã."
+        : `Você tem ${count} contas que vencem hoje ou amanhã.`) +
+      "\n\nAbra o Rumo para ver quais são e marcar como pagas.",
+  },
 } as const;
