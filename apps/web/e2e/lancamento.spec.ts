@@ -30,3 +30,15 @@ test("valor inválido não salva e explica o que digitar", async ({ page }) => {
 
   await expect(form.getByRole("alert")).toHaveText("Digite o valor em reais, por exemplo 45,90.");
 });
+
+test("baixar o mês em CSV", async ({ page }) => {
+  await page.goto("/lancamentos");
+  await expect(page.getByText("Carregando…")).toHaveCount(0);
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Baixar o mês em planilha (CSV)" }).click();
+  const file = await download;
+
+  expect(file.suggestedFilename()).toMatch(/^rumo-lancamentos-\d{4}-\d{2}-\d{2}\.csv$/);
+  await expect(page.getByRole("status")).toContainText("Arquivo baixado.");
+});
