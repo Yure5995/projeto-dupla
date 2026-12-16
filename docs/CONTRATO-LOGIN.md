@@ -8,7 +8,7 @@ antes da API ficar pronta. Mudou algo aqui? É por PR, com os dois de acordo, e 
 - Quando o `packages/tipos` existir (M0-03), os schemas da seção 6 vão para lá
   (`packages/tipos/src/auth.ts`), e a API e a web passam a usar o mesmo arquivo (RNF-API-07).
 - **Domínios (D-13):** a web (Vercel) chama a API (Render) pelo servidor do Next, em todos os ambientes:
-  `/api/* → API_URL/*`, com `API_URL=http://localhost:3333` no computador de cada um e a URL HTTPS do Render em homologação
+  `/api/* → API_ORIGIN/*`, com `API_ORIGIN=http://127.0.0.1:3333` no computador de cada um e a URL HTTPS do Render em homologação
   e produção. O navegador nunca fala com a API direto. Os cookies ficam no endereço da web, **sem `Domain`**.
   🟡 Ainda falta registrar aqui os endereços definitivos e, se a web adotar o Better Auth, como fica a sessão.
 
