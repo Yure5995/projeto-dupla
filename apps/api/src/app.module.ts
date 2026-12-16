@@ -23,6 +23,7 @@ import { EntriesModule } from "./entries/entries.module";
 import { HealthController } from "./health/health.controller";
 import { MailModule } from "./mail/mail.module";
 import { RecurrencesModule } from "./recurrences/recurrences.module";
+import { RemindersModule } from "./reminders/reminders.module";
 import { SchedulerModule } from "./scheduler/scheduler.module";
 
 const env = readEnv();
@@ -48,6 +49,7 @@ const env = readEnv();
     CashFlowModule,
     AlertsModule,
     DebtsModule,
+    RemindersModule,
   ],
   controllers: [HealthController],
   providers: [

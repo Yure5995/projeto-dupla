@@ -126,8 +126,9 @@ export function Login() {
 
   async function logout() {
     setBusy(true);
-    await client.logout();
+    const result = await client.logout();
     setBusy(false);
+    if (!result.ok) return fail(result);
     show({ phase: "email" }, text.signedOut);
   }
 
