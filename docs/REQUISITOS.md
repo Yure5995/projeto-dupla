@@ -106,11 +106,11 @@ Todas funcionam em Mac, Windows e Linux. Conferir as versões atuais na hora de 
 - [ ] **RF-CON-09** Editar perfil: nome e cidade.
 
 ### 3.2 Diagnóstico
-- [ ] **RF-DIA-01** Fluxo guiado em etapas, começando pelas perguntas menos sensíveis (objetivo antes de renda e dívidas).
+- [x] **RF-DIA-01** Fluxo guiado em etapas, começando pelas perguntas menos sensíveis (objetivo antes de renda e dívidas).
 - [ ] **RF-DIA-02** Informar renda do mês (salário, extras).
 - [ ] **RF-DIA-03** Informar gastos fixos por categoria.
 - [ ] **RF-DIA-04** Informar dívidas: tipo, parcela, parcelas restantes e juros (quando a pessoa souber).
-- [ ] **RF-DIA-05** Informar o objetivo de compra: carro, moto ou imóvel.
+- [x] **RF-DIA-05** Informar o objetivo de compra: carro, moto ou imóvel.
 - [ ] **RF-DIA-06** Salvar no meio e continuar depois de onde parou.
 - [ ] **RF-DIA-07** Mostrar o "retrato do mês" no final: quanto entra, quanto sai, quanto sobra, quanto deve.
 - [ ] **RF-DIA-08** Registrar quanto tempo a pessoa levou para concluir (métrica da hipótese "Confiança").
@@ -122,8 +122,8 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 
 **Navegação**
 - [ ] **RF-NAV-01** Menu de baixo com 5 abas: **Início · Controle · Planejar · Assistente · Mais**.
-- [ ] **RF-NAV-02** Botão "+" visível em todas as telas para lançar um gasto, uma entrada ou uma transferência em poucos toques.
-- [ ] **RF-NAV-03** Início mostra: saldo total, quanto ainda pode gastar no mês, próximas contas, fatura do cartão e um alerta, se houver.
+- [x] **RF-NAV-02** Botão "+" visível em todas as telas para lançar um gasto, uma entrada ou uma transferência em poucos toques.
+- [x] **RF-NAV-03** Início mostra: saldo total, quanto ainda pode gastar no mês, próximas contas, fatura do cartão e um alerta, se houver.
 
 **Contas e carteiras**
 - [x] **RF-CTA-01** Cadastrar contas: corrente, poupança, dinheiro vivo e carteira digital, com saldo inicial.
@@ -133,12 +133,12 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [x] **RF-CTA-05** Arquivar uma conta sem perder o histórico.
 
 **Cartão de crédito**
-- [ ] **RF-CAR-01** Cadastrar cartão com limite, dia de fechamento e dia de vencimento.
+- [x] **RF-CAR-01** Cadastrar cartão com limite, dia de fechamento e dia de vencimento.
 - [x] **RF-CAR-02** Cada compra vai para a fatura certa, de acordo com o dia de fechamento.
 - [x] **RF-CAR-03** Compra parcelada lança cada parcela nas faturas dos meses seguintes.
-- [ ] **RF-CAR-04** Ver a fatura atual, as próximas faturas e o limite disponível.
-- [ ] **RF-CAR-05** Pagar a fatura (total ou parcial) a partir de uma conta. No pagamento parcial, avisar o custo do rotativo.
-- [ ] **RF-CAR-06** Registrar estorno ou crédito na fatura.
+- [x] **RF-CAR-04** Ver a fatura atual, as próximas faturas e o limite disponível.
+- [x] **RF-CAR-05** Pagar a fatura (total ou parcial) a partir de uma conta. No pagamento parcial, avisar o custo do rotativo.
+- [x] **RF-CAR-06** Registrar estorno ou crédito na fatura.
 
 **Lançamentos**
 - [x] **RF-LAN-01** Registrar gasto ou entrada à mão: valor, data, categoria, conta ou cartão e descrição.
@@ -190,8 +190,8 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [ ] **RF-BUS-01** Buscar lançamentos por texto ou por valor.
 
 **Contas e dívidas — "quanto devo e o que pagar primeiro?"**
-- [ ] **RF-DIV-01** Lista de dívidas com juros por mês, parcelas restantes e peso de cada uma na renda.
-- [ ] **RF-DIV-02** Indicar qual dívida custa mais caro (sem simulação de quitação no MVP).
+- [x] **RF-DIV-01** Lista de dívidas com juros por mês, parcelas restantes e peso de cada uma na renda.
+- [x] **RF-DIV-02** Indicar qual dívida custa mais caro (sem simulação de quitação no MVP).
 
 **Patrimônio — "quanto tenho de verdade?"**
 - [ ] **RF-PAT-01** O que tem menos o que deve, numa tela só.
@@ -294,7 +294,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [ ] **RNF-SEG-12** Backup diário do banco, com teste de restauração.
 
 **Cada um só vê o que é seu**
-- [ ] **RNF-SEG-13** Toda rota de dados exige login e filtra pelo dono, que vem do token (nunca do corpo ou da URL). Recurso de outra pessoa responde 404.
+- [x] **RNF-SEG-13** Toda rota de dados exige login e filtra pelo dono, que vem do token (nunca do corpo ou da URL). Recurso de outra pessoa responde 404.
 - [x] **RNF-SEG-14** Cada endpoint tem teste automático tentando acessar dado de outro usuário, e o teste precisa falhar. IDs são UUID, nunca sequenciais.
 - [ ] **RNF-SEG-15** Banco: se for Supabase, acesso público (Data API/chave `anon`) desligado, porque só a API fala com o banco; a chave de administrador nunca vai para o front nem para o git; a API usa um usuário de banco com o mínimo de permissão.
 
@@ -324,7 +324,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [ ] **RNF-SEG-30** O número de WhatsApp só é ligado à conta com código confirmado no app; áudio tem limite de tamanho e é apagado depois de transcrito.
 
 **LGPD**
-- [ ] **RNF-SEG-31** Mapa de dados em `docs/`: o que coleta, para quê, base legal, onde fica, quem recebe e por quanto tempo. Consentimento só para o que depende dele (parceiros, WhatsApp), separado, não pré-marcado e revogável.
+- [ ] **RNF-SEG-31** Mapa de dados em `docs/` ([MAPA-DE-DADOS.md](MAPA-DE-DADOS.md), primeira versão no M4-06): o que coleta, para quê, base legal, onde fica, quem recebe e por quanto tempo. Consentimento só para o que depende dele (parceiros, WhatsApp), separado, não pré-marcado e revogável.
 - [ ] **RNF-SEG-32** Relatório de impacto (RIPD) e lista de operadores (hospedagem, banco, IA, e-mail, Meta, monitoramento) com contrato de dados, antes do beta.
 - [ ] **RNF-SEG-33** Parceiro recebe só o mínimo (nome, contato, valor da meta); renda e dívidas só com consentimento item a item; cada envio registrado; a pessoa vê quem recebeu seus dados e pode revogar.
 - [ ] **RNF-SEG-34** Tabela de retenção com limpeza automática (ex.: códigos em minutos, áudios após transcrever, conversas da IA em 90 dias, contas inativas após prazo definido).
@@ -356,12 +356,12 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 ### 4.6 Qualidade e fluxo da dupla
 - [ ] **RNF-QUA-01** TypeScript em modo estrito em todos os pacotes.
 - [ ] **RNF-QUA-02** Lint e formatação iguais para os dois (mesma configuração, rodando no CI).
-- [ ] **RNF-QUA-03** Testes de integração da API com banco de teste real, para todo endpoint que mexe em dinheiro ou em dados pessoais.
+- [x] **RNF-QUA-03** Testes de integração da API com banco de teste real, para todo endpoint que mexe em dinheiro ou em dados pessoais.
 - [ ] **RNF-QUA-04** Testes de ponta a ponta (Playwright): cadastro → conta → lançamento → saldo no Início; e, a partir do M4, diagnóstico → meta → comparador → parceiro.
 - [ ] **RNF-QUA-05** CI roda lint, verificação de tipos, testes e build em todo PR; PR só entra com tudo verde.
 - [ ] **RNF-QUA-06** Funciona em Mac, Windows e Linux (regras do `CLAUDE.md`).
 - [ ] **RNF-QUA-07** Versões de Node e do gerenciador de pacotes fixadas no projeto.
-- [ ] **RNF-QUA-08** Teste automático de acessibilidade (axe) nas telas principais.
+- [x] **RNF-QUA-08** Teste automático de acessibilidade (axe) nas telas principais.
 - [ ] **RNF-QUA-09** Ambiente local que roda igual no Mac e no Windows (ex.: banco de desenvolvimento na nuvem, um por pessoa, em vez de Docker).
 - [ ] **RNF-QUA-10** O CI roda também no Windows.
 
