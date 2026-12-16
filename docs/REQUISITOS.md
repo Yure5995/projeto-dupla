@@ -175,10 +175,10 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [x] **RF-ORC-05** Sugerir um orçamento com base na média dos últimos 3 meses (cálculo feito pelo motor).
 
 **Fluxo de caixa — "o dinheiro vai faltar?"**
-- [ ] **RF-FLX-01** Saldo previsto dia a dia nos próximos 30 dias.
-- [ ] **RF-FLX-02** Aviso quando o saldo previsto ficar negativo, dizendo em que dia.
-- [ ] **RF-FLX-04** A previsão inclui contas recorrentes, faturas de cartão e parcelas futuras.
-- [ ] **RF-FLX-05** ⏬ Simular "e se": um gasto extra ou uma entrada a mais, e ver o efeito no saldo.
+- [x] **RF-FLX-01** Saldo previsto dia a dia nos próximos 30 dias.
+- [x] **RF-FLX-02** Aviso quando o saldo previsto ficar negativo, dizendo em que dia.
+- [x] **RF-FLX-04** A previsão inclui contas recorrentes, faturas de cartão e parcelas futuras.
+- [x] **RF-FLX-05** ⏬ Simular "e se": um gasto extra ou uma entrada a mais, e ver o efeito no saldo.
 
 **Relatórios**
 - [ ] **RF-REL-01** Gastos por categoria no mês, em gráfico.
@@ -442,7 +442,7 @@ durante o M4, nomear o encarregado de dados (RNF-SEG-08), e a verificação da e
 - [ ] **D-09** (antes do M0) Quem é A e quem é B (seção 5 e `docs/TAREFAS.md`).
 - [ ] **D-12** (antes do M0) Ferramentas do monorepo (proposta na seção 2.1).
 - [x] **D-13** (2026-12-15) Domínios da web e da API: web na Vercel e API no Render, e a web repassa as chamadas para a API pelo servidor do Next (`API_ORIGIN`). Os cookies ficam no endereço da web. Detalhes em `docs/DECISOES.md`.
-- [ ] **D-14** (antes do M0) Serviço de envio do código de login (e-mail primeiro, por custo e segurança), monitoramento de erros e agendador de tarefas.
+- [x] **D-14** (antes do M0) Serviço de envio do código de login (e-mail primeiro, por custo e segurança), monitoramento de erros e agendador de tarefas.
 - [x] **D-15** (2026-12-15) Nomes no código em inglês; comentários, commits, PRs e textos das telas em português.
 - [x] **D-16** (2026-12-15) Metas de cada métrica para o novo foco: tabela da seção 8.
 - [ ] **D-17** (antes do M4) CPF: proposta é não coletar no MVP, e só pedir no encaminhamento se o parceiro exigir.
