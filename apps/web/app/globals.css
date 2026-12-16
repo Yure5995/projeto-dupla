@@ -304,3 +304,15 @@ small,
     margin-top: 8px;
   }
 }
+
+.quick-entry {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  margin-left: auto;
+  border-radius: 16px;
+  background: var(--blue);
+  color: var(--paper);
+  font-size: 1.5rem;
+}
