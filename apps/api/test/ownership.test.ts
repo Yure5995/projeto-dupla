@@ -1,0 +1,408 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+import { RequestMethod } from "@nestjs/common";
+import { METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
+import { ModulesContainer } from "@nestjs/core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { IS_PUBLIC } from "../src/common/public.decorator";
+import { freshEmail, startTestApp } from "./support/test-app";
+import type { TestApp, TestUser } from "./support/test-app";
+
+// "Outro usuário não acessa" (M0-13, RNF-SEG-13 e RNF-SEG-14).
+// Cada rota fechada tem aqui um teste em que a Bia tenta ver ou mexer no que é da Ana.
+// O teste "toda rota fechada tem um caso" descobre as rotas no próprio Nest: rota nova sem caso aqui
+// faz o CI falhar. Para cobrir uma rota nova, acrescente uma entrada em `cases`.
+
+type Case = (ana: TestUser, bia: TestUser, t: TestApp) => Promise<void>;
+
+let t: TestApp;
+
+beforeAll(async () => {
+  t = await startTestApp();
+});
+afterAll(async () => {
+  await t.close();
+});
+
+/** Ana pede a troca de e-mail e fica com os dois códigos esperando confirmação. */
+async function pendingChange(ana: TestUser) {
+  const newEmail = freshEmail("novo");
+  expect((await ana.post("/v1/me/email-change").send({ newEmail })).status).toBe(202);
+  return {
+    newEmail,
+    oldCode: t.mailer.lastChangeCodeFor(ana.email),
+    newCode: t.mailer.lastChangeCodeFor(newEmail),
+  };
+}
+
+const sessionIds = async (user: TestUser) =>
+  ((await user.get("/v1/auth/sessions")).body.items as { id: string }[]).map((s) => s.id);
+
+interface CategoryItem {
+  id: string;
+  name: string;
+  version: number;
+  children: CategoryItem[];
+}
+const categoryTree = async (user: TestUser) =>
+  (await user.get("/v1/categories")).body.items as CategoryItem[];
+const allCategoryIds = (tree: CategoryItem[]): string[] =>
+  tree.flatMap((c) => [c.id, ...allCategoryIds(c.children)]);
+
+/** Ana com uma conta e um gasto de R$ 50,00 nela. */
+async function anaEntry(ana: TestUser) {
+  const account = await ana
+    .post("/v1/accounts")
+    .send({ kind: "checking", name: `Conta ${Date.now()}`, openingBalance: 100_000 });
+  const entry = await ana
+    .post("/v1/entries")
+    .send({ kind: "expense", amount: 5_000, date: "2026-12-01", accountId: account.body.id });
+  expect(entry.status).toBe(201);
+  return {
+    accountId: account.body.id as string,
+    entry: entry.body as { id: string; version: number },
+  };
+}
+
+const cases: Record<string, Case> = {
+  "GET /v1/me": async (ana, bia) => {
+    const me = await bia.get("/v1/me");
+    expect(me.status).toBe(200);
+    expect(me.body).toMatchObject({ id: bia.id, email: bia.email });
+    expect(me.body.id).not.toBe(ana.id);
+  },
+
+  "GET /v1/auth/sessions": async (ana, bia) => {
+    const anaSessions = await sessionIds(ana);
+    expect(anaSessions.length).toBeGreaterThan(0);
+    const biaSessions = await sessionIds(bia);
+    for (const id of anaSessions) expect(biaSessions).not.toContain(id);
+  },
+
+  "DELETE /v1/auth/sessions/:id": async (ana, bia) => {
+    const [anaSession] = await sessionIds(ana);
+    const attempt = await bia.del(`/v1/auth/sessions/${anaSession}`);
+    expect(attempt.status).toBe(404);
+    expect(attempt.body.code).toBe("not_found");
+    expect((await ana.get("/v1/me")).status).toBe(200);
+  },
+
+  "DELETE /v1/auth/sessions": async (ana, bia) => {
+    expect((await bia.del("/v1/auth/sessions")).status).toBe(204);
+    expect((await ana.get("/v1/me")).status).toBe(200);
+  },
+
+  "POST /v1/me/email-change": async (ana, bia) => {
+    expect((await bia.post("/v1/me/email-change").send({ newEmail: freshEmail() })).status).toBe(
+      202,
+    );
+    expect((await ana.get("/v1/me/email-change")).body.item).toBeNull();
+    expect(await t.prisma.emailChange.count({ where: { userId: ana.id } })).toBe(0);
+  },
+
+  "GET /v1/me/email-change": async (ana, bia) => {
+    const { newEmail } = await pendingChange(ana);
+    expect((await ana.get("/v1/me/email-change")).body.item).toMatchObject({ newEmail });
+    expect((await bia.get("/v1/me/email-change")).body.item).toBeNull();
+  },
+
+  "POST /v1/me/email-change/confirm": async (ana, bia) => {
+    const codes = await pendingChange(ana);
+    const body = { oldCode: codes.oldCode, newCode: codes.newCode };
+    // Mesmo com os dois códigos certos da Ana, a Bia não confirma a troca dela.
+    expect((await bia.post("/v1/me/email-change/confirm").send(body)).status).not.toBe(200);
+    const change = await t.prisma.emailChange.findFirstOrThrow({ where: { userId: ana.id } });
+    expect(change).toMatchObject({ confirmedAt: null, attempts: 0 });
+    // E a tentativa da Bia não gastou nada da Ana: ela confirma normalmente.
+    expect((await ana.post("/v1/me/email-change/confirm").send(body)).status).toBe(200);
+  },
+
+  "DELETE /v1/me/email-change": async (ana, bia) => {
+    const { newEmail } = await pendingChange(ana);
+    const attempt = await bia.del("/v1/me/email-change");
+    expect(attempt.status).toBe(404);
+    expect((await ana.get("/v1/me/email-change")).body.item).toMatchObject({ newEmail });
+  },
+
+  "GET /v1/categories": async (ana, bia) => {
+    const anaIds = allCategoryIds(await categoryTree(ana));
+    expect(anaIds.length).toBeGreaterThan(0);
+    const biaIds = allCategoryIds(await categoryTree(bia));
+    for (const id of anaIds) expect(biaIds).not.toContain(id);
+  },
+
+  "POST /v1/categories": async (ana, bia) => {
+    const [anaFood] = await categoryTree(ana);
+    const attempt = await bia
+      .post("/v1/categories")
+      .send({ name: "Da Bia", parentId: anaFood!.id });
+    expect(attempt.status).toBe(404);
+    expect(attempt.body.code).toBe("not_found");
+    const [after] = await categoryTree(ana);
+    expect(after!.children.map((c) => c.name)).not.toContain("Da Bia");
+  },
+
+  "PATCH /v1/categories/:id": async (ana, bia) => {
+    const [anaFirst] = await categoryTree(ana);
+    const attempt = await bia
+      .patch(`/v1/categories/${anaFirst!.id}`)
+      .send({ version: anaFirst!.version, name: "Mudado pela Bia", hidden: true });
+    expect(attempt.status).toBe(404);
+    const [after] = await categoryTree(ana);
+    expect(after).toMatchObject({
+      name: anaFirst!.name,
+      hidden: false,
+      version: anaFirst!.version,
+    });
+  },
+
+  "GET /v1/accounts": async (ana, bia) => {
+    const created = await ana
+      .post("/v1/accounts")
+      .send({ kind: "checking", name: "Da Ana", openingBalance: 50_000 });
+    expect(created.status).toBe(201);
+    const biaList = await bia.get("/v1/accounts?includeArchived=true");
+    expect(biaList.status).toBe(200);
+    expect(biaList.body.items.map((a: { id: string }) => a.id)).not.toContain(created.body.id);
+    expect(biaList.body.total).toBe(0);
+  },
+
+  "POST /v1/accounts": async (ana, bia) => {
+    const created = await bia
+      .post("/v1/accounts")
+      .send({ kind: "cash", name: "Da Bia", openingBalance: 1_000 });
+    expect(created.status).toBe(201);
+    const anaList = await ana.get("/v1/accounts?includeArchived=true");
+    expect(anaList.body.items.map((a: { id: string }) => a.id)).not.toContain(created.body.id);
+  },
+
+  "PATCH /v1/accounts/:id": async (ana, bia) => {
+    const created = await ana
+      .post("/v1/accounts")
+      .send({ kind: "savings", name: "Reserva", openingBalance: 9_000 });
+    const attempt = await bia
+      .patch(`/v1/accounts/${created.body.id}`)
+      .send({ version: 1, name: "Da Bia agora", archived: true });
+    expect(attempt.status).toBe(404);
+    const anaList = await ana.get("/v1/accounts");
+    expect(anaList.body.items).toContainEqual(
+      expect.objectContaining({
+        id: created.body.id,
+        name: "Reserva",
+        archived: false,
+        version: 1,
+      }),
+    );
+  },
+
+  "GET /v1/entries": async (ana, bia) => {
+    const { entry } = await anaEntry(ana);
+    const biaList = await bia.get("/v1/entries?trash=false");
+    expect(biaList.status).toBe(200);
+    expect(biaList.body.items.map((e: { id: string }) => e.id)).not.toContain(entry.id);
+    const biaTrash = await bia.get("/v1/entries?trash=true");
+    expect(biaTrash.body.items).toEqual([]);
+  },
+
+  "GET /v1/entries/:id": async (ana, bia) => {
+    const { entry } = await anaEntry(ana);
+    const attempt = await bia.get(`/v1/entries/${entry.id}`);
+    expect(attempt.status).toBe(404);
+    expect(attempt.body.code).toBe("not_found");
+  },
+
+  "POST /v1/entries": async (ana, bia) => {
+    const { accountId } = await anaEntry(ana);
+    const anaFood = (await categoryTree(ana))[1]!;
+    const onAnaAccount = await bia
+      .post("/v1/entries")
+      .send({ kind: "expense", amount: 1, date: "2026-12-01", accountId });
+    expect(onAnaAccount.status).toBe(404);
+    const biaAccount = await bia
+      .post("/v1/accounts")
+      .send({ kind: "cash", name: "Da Bia", openingBalance: 0 });
+    const withAnaCategory = await bia.post("/v1/entries").send({
+      kind: "expense",
+      amount: 1,
+      date: "2026-12-01",
+      accountId: biaAccount.body.id,
+      categoryId: anaFood.id,
+    });
+    expect(withAnaCategory.status).toBe(404);
+    const anaAccounts = await ana.get("/v1/accounts");
+    expect(anaAccounts.body.items.find((a: { id: string }) => a.id === accountId).balance).toBe(
+      95_000,
+    );
+  },
+
+  "PATCH /v1/entries/:id": async (ana, bia) => {
+    const { entry } = await anaEntry(ana);
+    const attempt = await bia
+      .patch(`/v1/entries/${entry.id}`)
+      .send({ version: entry.version, amount: 1 });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get(`/v1/entries/${entry.id}`)).body).toMatchObject({
+      amount: 5_000,
+      version: 1,
+    });
+  },
+
+  "DELETE /v1/entries/:id": async (ana, bia) => {
+    const { entry } = await anaEntry(ana);
+    expect((await bia.del(`/v1/entries/${entry.id}`)).status).toBe(404);
+    expect((await ana.get(`/v1/entries/${entry.id}`)).body.deleted).toBe(false);
+  },
+
+  "POST /v1/entries/:id/restore": async (ana, bia) => {
+    const { entry } = await anaEntry(ana);
+    expect((await ana.del(`/v1/entries/${entry.id}`)).status).toBe(204);
+    expect((await bia.post(`/v1/entries/${entry.id}/restore`)).status).toBe(404);
+    expect((await ana.get(`/v1/entries/${entry.id}`)).body.deleted).toBe(true);
+  },
+
+  "POST /v1/transfers": async (ana, bia) => {
+    const { accountId } = await anaEntry(ana);
+    const biaAccount = await bia
+      .post("/v1/accounts")
+      .send({ kind: "cash", name: "Da Bia", openingBalance: 0 });
+    // Nem tirar da conta da Ana, nem mandar para ela.
+    for (const [from, to] of [
+      [accountId, biaAccount.body.id],
+      [biaAccount.body.id, accountId],
+    ]) {
+      const attempt = await bia
+        .post("/v1/transfers")
+        .send({ fromAccountId: from, toAccountId: to, amount: 1_000, date: "2026-12-01" });
+      expect(attempt.status).toBe(404);
+    }
+    const anaAccounts = await ana.get("/v1/accounts");
+    expect(anaAccounts.body.items.find((a: { id: string }) => a.id === accountId).balance).toBe(
+      95_000,
+    );
+  },
+
+  "PATCH /v1/transfers/:id": async (ana, bia) => {
+    const { accountId } = await anaEntry(ana);
+    const other = await ana
+      .post("/v1/accounts")
+      .send({ kind: "cash", name: `Carteira ${Date.now()}`, openingBalance: 0 });
+    const transfer = await ana.post("/v1/transfers").send({
+      fromAccountId: accountId,
+      toAccountId: other.body.id,
+      amount: 1_000,
+      date: "2026-12-01",
+    });
+    expect(transfer.status).toBe(201);
+    const attempt = await bia
+      .patch(`/v1/transfers/${transfer.body.id}`)
+      .send({ version: 1, amount: 1 });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get(`/v1/entries/${transfer.body.id}`)).body.amount).toBe(1_000);
+  },
+
+  "POST /v1/accounts/:id/adjustments": async (ana, bia) => {
+    const { accountId } = await anaEntry(ana);
+    const attempt = await bia.post(`/v1/accounts/${accountId}/adjustments`).send({ balance: 1 });
+    expect(attempt.status).toBe(404);
+    const anaAccounts = await ana.get("/v1/accounts");
+    expect(anaAccounts.body.items.find((a: { id: string }) => a.id === accountId).balance).toBe(
+      95_000,
+    );
+  },
+};
+
+interface Route {
+  key: string;
+  method: string;
+  path: string;
+  isPublic: boolean;
+}
+
+/** Todas as rotas registradas no Nest, com o prefixo `/v1` e a marca de pública ou fechada. */
+function discoverRoutes(app: TestApp["app"]): Route[] {
+  const routes: Route[] = [];
+  for (const moduleRef of app.get(ModulesContainer).values()) {
+    for (const wrapper of moduleRef.controllers.values()) {
+      const controller = wrapper.metatype as (new (...args: never[]) => unknown) | null;
+      if (!controller) continue;
+      const base = String(Reflect.getMetadata(PATH_METADATA, controller) ?? "");
+      const classPublic = Reflect.getMetadata(IS_PUBLIC, controller) === true;
+      const proto = controller.prototype as Record<string, unknown>;
+      for (const name of Object.getOwnPropertyNames(proto)) {
+        const handler = proto[name];
+        if (name === "constructor" || typeof handler !== "function") continue;
+        const method = Reflect.getMetadata(METHOD_METADATA, handler) as RequestMethod | undefined;
+        if (method === undefined) continue;
+        const sub = String(Reflect.getMetadata(PATH_METADATA, handler) ?? "");
+        const joined = ["v1", base, sub]
+          .flatMap((part) => part.split("/"))
+          .filter(Boolean)
+          .join("/");
+        const verb = RequestMethod[method];
+        const route = `/${joined}`;
+        routes.push({
+          key: `${verb} ${route}`,
+          method: verb,
+          path: route,
+          isPublic: classPublic || Reflect.getMetadata(IS_PUBLIC, handler) === true,
+        });
+      }
+    }
+  }
+  return routes;
+}
+
+describe("outro usuário não acessa (RNF-SEG-13, RNF-SEG-14)", () => {
+  for (const [key, run] of Object.entries(cases)) {
+    it(`${key}: a Bia não vê nem mexe no que é da Ana`, async () => {
+      const ana = await t.signIn("ana");
+      const bia = await t.signIn("bia");
+      await run(ana, bia, t);
+    });
+  }
+
+  it("toda rota fechada tem um caso aqui, e todo caso aponta para uma rota que existe", () => {
+    const routes = discoverRoutes(t.app);
+    expect(routes.length).toBeGreaterThan(0);
+    const closed = routes.filter((r) => !r.isPublic).map((r) => r.key);
+    const missing = closed.filter((key) => !(key in cases));
+    const stale = Object.keys(cases).filter((key) => !closed.includes(key));
+    expect({ missing, stale }).toEqual({ missing: [], stale: [] });
+  });
+
+  it("sem login, toda rota fechada responde 401", async () => {
+    const closed = discoverRoutes(t.app).filter((r) => !r.isPublic);
+    for (const route of closed) {
+      const url = route.path.replace(/:\w+/g, "0190f0f0-0000-7000-8000-000000000000");
+      const verb = route.method.toLowerCase() as "get" | "post" | "delete" | "put" | "patch";
+      const res = await t.http()[verb](url).set("X-Requested-With", "rumo");
+      expect({ route: route.key, status: res.status, code: res.body.code }).toEqual({
+        route: route.key,
+        status: 401,
+        code: "unauthenticated",
+      });
+    }
+  });
+
+  it("IDs das tabelas são UUID, nunca sequenciais", () => {
+    // Eventos de uso nunca saem pela API (só métricas internas), então podem ser sequenciais.
+    const allowedSequential = new Set(["UsageEvent"]);
+    const schemaDir = path.resolve(__dirname, "../prisma/schema");
+    const offenders: string[] = [];
+    for (const file of readdirSync(schemaDir).filter((f) => f.endsWith(".prisma"))) {
+      let model = "";
+      for (const line of readFileSync(path.join(schemaDir, file), "utf8").split("\n")) {
+        const header = /^model\s+(\w+)/.exec(line);
+        if (header) model = header[1] ?? "";
+        // Vale `uuid(...)` gerado ou coluna `@db.Uuid` (ex.: id que é o mesmo da tabela dona, como no cartão).
+        const isUuid = /uuid\(/.test(line) || /@db\.Uuid\b/.test(line);
+        if (/\s@id\b/.test(line) && !isUuid && !allowedSequential.has(model)) {
+          offenders.push(`${model}: ${line.trim()}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});

@@ -126,11 +126,11 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [ ] **RF-NAV-03** Início mostra: saldo total, quanto ainda pode gastar no mês, próximas contas, fatura do cartão e um alerta, se houver.
 
 **Contas e carteiras**
-- [ ] **RF-CTA-01** Cadastrar contas: corrente, poupança, dinheiro vivo e carteira digital, com saldo inicial.
-- [ ] **RF-CTA-02** Ver o saldo de cada conta e o saldo total.
-- [ ] **RF-CTA-03** Transferir entre contas próprias (não conta como gasto nem como entrada).
-- [ ] **RF-CTA-04** Ajustar o saldo quando o app estiver diferente do banco, registrando o ajuste.
-- [ ] **RF-CTA-05** Arquivar uma conta sem perder o histórico.
+- [x] **RF-CTA-01** Cadastrar contas: corrente, poupança, dinheiro vivo e carteira digital, com saldo inicial.
+- [x] **RF-CTA-02** Ver o saldo de cada conta e o saldo total.
+- [x] **RF-CTA-03** Transferir entre contas próprias (não conta como gasto nem como entrada).
+- [x] **RF-CTA-04** Ajustar o saldo quando o app estiver diferente do banco, registrando o ajuste.
+- [x] **RF-CTA-05** Arquivar uma conta sem perder o histórico.
 
 **Cartão de crédito**
 - [ ] **RF-CAR-01** Cadastrar cartão com limite, dia de fechamento e dia de vencimento.
@@ -141,13 +141,13 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [ ] **RF-CAR-06** Registrar estorno ou crédito na fatura.
 
 **Lançamentos**
-- [ ] **RF-LAN-01** Registrar gasto ou entrada à mão: valor, data, categoria, conta ou cartão e descrição.
-- [ ] **RF-LAN-02** Editar e apagar lançamentos.
+- [x] **RF-LAN-01** Registrar gasto ou entrada à mão: valor, data, categoria, conta ou cartão e descrição.
+- [x] **RF-LAN-02** Editar e apagar lançamentos.
 - [ ] **RF-LAN-03** Importar extrato enviado pela pessoa: arquivo OFX, ou CSV genérico em que a pessoa indica qual coluna é data, valor e descrição.
 - [ ] **RF-LAN-04** Sugerir a categoria de cada lançamento importado; a pessoa confirma ou corrige.
 - [ ] **RF-LAN-05** Evitar lançamento duplicado ao importar o mesmo extrato duas vezes.
 - [ ] **RF-LAN-06** Contas recorrentes (aluguel, luz, internet) cadastradas uma vez e lançadas todo mês.
-- [ ] **RF-LAN-07** Status de cada lançamento: pago ou a pagar (recebido ou a receber), com data de vencimento.
+- [x] **RF-LAN-07** Status de cada lançamento: pago ou a pagar (recebido ou a receber), com data de vencimento.
 - [ ] **RF-LAN-08** ⏬ Anexar foto do comprovante ou da nota.
 - [ ] **RF-LAN-09** Tags livres, além da categoria (ex.: "viagem praia", "reforma").
 - [ ] **RF-LAN-10** ⏬ Dividir um lançamento em várias categorias (ex.: compra do mercado com comida e limpeza). O banco já nasce preparado; só a tela pode ficar para depois.
@@ -155,9 +155,9 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [ ] **RF-LAN-12** Exportar os lançamentos em CSV ou planilha.
 
 **Categorias**
-- [ ] **RF-CAT-01** Categorias prontas de gasto (moradia, alimentação, transporte, saúde, educação, lazer, compras, contas, outros) com subcategorias.
-- [ ] **RF-CAT-02** Criar, renomear e ocultar categorias e subcategorias (⏬ escolher ícone e cor).
-- [ ] **RF-CAT-03** Categorias de entrada separadas (salário, extra, reembolso, rendimento).
+- [x] **RF-CAT-01** Categorias prontas de gasto (moradia, alimentação, transporte, saúde, educação, lazer, compras, contas, outros) com subcategorias.
+- [x] **RF-CAT-02** Criar, renomear e ocultar categorias e subcategorias (⏬ escolher ícone e cor).
+- [x] **RF-CAT-03** Categorias de entrada separadas (salário, extra, reembolso, rendimento).
 
 **Contas a pagar e a receber**
 - [ ] **RF-CAL-01** Calendário do mês com o que vence e o que vai entrar.
@@ -295,7 +295,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 
 **Cada um só vê o que é seu**
 - [ ] **RNF-SEG-13** Toda rota de dados exige login e filtra pelo dono, que vem do token (nunca do corpo ou da URL). Recurso de outra pessoa responde 404.
-- [ ] **RNF-SEG-14** Cada endpoint tem teste automático tentando acessar dado de outro usuário, e o teste precisa falhar. IDs são UUID, nunca sequenciais.
+- [x] **RNF-SEG-14** Cada endpoint tem teste automático tentando acessar dado de outro usuário, e o teste precisa falhar. IDs são UUID, nunca sequenciais.
 - [ ] **RNF-SEG-15** Banco: se for Supabase, acesso público (Data API/chave `anon`) desligado, porque só a API fala com o banco; a chave de administrador nunca vai para o front nem para o git; a API usa um usuário de banco com o mínimo de permissão.
 
 **Login por código**
@@ -388,7 +388,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [ ] **RNF-DAD-07** Todo POST que mexe em dinheiro aceita uma chave de idempotência (clique duplo e nova tentativa de rede não duplicam). Importação não duplica: FITID no OFX, código calculado no CSV, com índice único.
 - [ ] **RNF-DAD-08** Recorrência guarda a regra e gera as ocorrências até alguns meses à frente; ao editar, a pessoa escolhe "só esta" ou "esta e as próximas".
 - [ ] **RNF-DAD-09** Edição simultânea em dois aparelhos: coluna de versão; quem salvou por último recebe aviso (409). Pagamento de fatura e conciliação numa transação só.
-- [ ] **RNF-DAD-10** Lançamento apagado vai para uma lixeira (exclusão lógica), e mudanças em valores ficam registradas (quem, quando, valor antigo e novo).
+- [x] **RNF-DAD-10** Lançamento apagado vai para uma lixeira (exclusão lógica), e mudanças em valores ficam registradas (quem, quando, valor antigo e novo).
 - [ ] **RNF-DAD-11** O motor no front só serve para pré-visualizar. O que é salvo (plano, orçamento sugerido) é recalculado na API com a versão do motor e as premissas.
 - [ ] **RNF-DAD-12** Migrações: no máximo uma por PR; antes de subir, trazer a `main` e gerar a migração de novo se a `main` tiver outra; só para frente; schema do banco dividido em um arquivo por área.
 - [ ] **RNF-DAD-13** Um agendador de tarefas único (recorrências, lembretes, avisos de orçamento, fechamento do mês), montado até o M2.
