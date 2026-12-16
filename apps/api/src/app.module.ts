@@ -5,10 +5,12 @@ import { LoggerModule } from "nestjs-pino";
 import { ZodValidationPipe } from "nestjs-zod";
 
 import { AccountsModule } from "./accounts/accounts.module";
+import { AlertsModule } from "./alerts/alerts.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
 import { AuthModule } from "./auth/auth.module";
 import { BudgetsModule } from "./budgets/budgets.module";
 import { CardsModule } from "./cards/cards.module";
+import { CashFlowModule } from "./cash-flow/cash-flow.module";
 import { CategoriesModule } from "./categories/categories.module";
 import { CsrfGuard } from "./common/csrf.guard";
 import { AllErrorsFilter } from "./common/error.filter";
@@ -21,6 +23,7 @@ import { HomeModule } from "./home/home.module";
 import { HealthController } from "./health/health.controller";
 import { MailModule } from "./mail/mail.module";
 import { RecurrencesModule } from "./recurrences/recurrences.module";
+import { RemindersModule } from "./reminders/reminders.module";
 import { SchedulerModule } from "./scheduler/scheduler.module";
 
 const env = readEnv();
@@ -43,7 +46,10 @@ const env = readEnv();
     DiagnosisModule,
     BudgetsModule,
     CardsModule,
+    CashFlowModule,
+    AlertsModule,
     HomeModule,
+    RemindersModule,
   ],
   controllers: [HealthController],
   providers: [
