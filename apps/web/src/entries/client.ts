@@ -166,6 +166,10 @@ export const httpEntriesClient: EntriesClient = {
   },
 };
 
+/** Centavos → "1234,56", para o CSV da prévia. */
+const centsText = (cents: number) =>
+  `${Math.trunc(cents / 100)},${String(cents % 100).padStart(2, "0")}`;
+
 /** Mock em memória, com contas, categorias e alguns lançamentos do mês de `today`. */
 export function createMockEntriesClient(today: string): EntriesClient {
   const month = today.slice(0, 7);
@@ -318,9 +322,6 @@ export function createMockEntriesClient(today: string): EntriesClient {
     },
   };
 }
-
-const centsText = (cents: number) =>
-  `${Math.trunc(cents / 100)},${String(cents % 100).padStart(2, "0")}`;
 
 export function entriesClient(today: string): EntriesClient {
   const useApi = process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_AUTH_API === "1";
