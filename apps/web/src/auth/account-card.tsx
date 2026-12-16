@@ -7,6 +7,7 @@ import { Card } from "../components";
 import { copy } from "../copy";
 import { authClient, type AuthResult } from "./client";
 import { authCopy } from "./copy";
+import { clearDiagnosisDraft } from "../diagnosis/draft";
 
 const text = copy.sections.mais;
 
@@ -34,6 +35,7 @@ export function AccountCard() {
     const result = await client.logout();
     setBusy(false);
     if (!result.ok) return setError(result.message);
+    clearDiagnosisDraft();
     setSession({ ok: true, user: null });
     setStatus(authCopy.signedOut);
   }

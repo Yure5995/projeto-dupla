@@ -3,47 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Card } from "../components";
 import { diagnosisCopy as text } from "./copy";
-
-type Goal = keyof typeof text.goals;
-type Horizon = keyof typeof text.horizons;
-type Draft = {
-  step: 1 | 2 | 3 | 4;
-  goal: Goal | null;
-  horizon: Horizon | null;
-  startedAt: number;
-  completedAt: number | null;
-};
-
-const key = "rumo.diagnosis.draft.v1";
-
-function readDraft(): Draft | null {
-  const raw = window.localStorage.getItem(key);
-  if (raw === null) return null;
-  const stored = JSON.parse(raw) as Partial<Draft> | null;
-  if (!stored || typeof stored.startedAt !== "number" || !Number.isFinite(stored.startedAt))
-    return null;
-  const goal = stored.goal && Object.hasOwn(text.goals, stored.goal) ? stored.goal : null;
-  const horizon =
-    stored.horizon && Object.hasOwn(text.horizons, stored.horizon) ? stored.horizon : null;
-  const completedAt =
-    typeof stored.completedAt === "number" && stored.completedAt >= stored.startedAt
-      ? stored.completedAt
-      : null;
-  let step: Draft["step"] = 1;
-  if (goal && stored.step !== 1) step = 2;
-  if (goal && horizon && (stored.step === 3 || stored.step === 4)) {
-    step = stored.step === 4 && completedAt !== null ? 4 : 3;
-  }
-  return { step, goal, horizon, startedAt: stored.startedAt, completedAt };
-}
-
-const emptyDraft = (): Draft => ({
-  step: 1,
-  goal: null,
-  horizon: null,
-  startedAt: Date.now(),
-  completedAt: null,
-});
+import { draftKey, emptyDraft, parseDraft, type Draft, type Goal, type Horizon } from "./draft";
 
 export function Diagnosis() {
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -54,7 +14,7 @@ export function Diagnosis() {
 
   useEffect(() => {
     try {
-      setDraft(readDraft() ?? emptyDraft());
+      setDraft(parseDraft(window.localStorage.getItem(draftKey)) ?? emptyDraft());
     } catch {
       setDraft(emptyDraft());
       setStorageError(true);
@@ -69,7 +29,7 @@ export function Diagnosis() {
     focusOnChange.current = true;
     setDraft(next);
     try {
-      window.localStorage.setItem(key, JSON.stringify(next));
+      window.localStorage.setItem(draftKey, JSON.stringify(next));
       setStorageError(false);
     } catch {
       setStorageError(true);
@@ -92,7 +52,7 @@ export function Diagnosis() {
         save({ ...current, horizon: value as Horizon, step: 3 });
       }
     } else if (current.step === 3) {
-      save({ ...current, completedAt: Date.now(), step: 4 });
+      save({ ...current, completedAt: current.completedAt ?? Date.now(), step: 4 });
     }
   }
 
@@ -173,10 +133,7 @@ export function Diagnosis() {
             )}
             {draft.step === 4 && (
               <>
-                <button
-                  type="button"
-                  onClick={() => save({ ...draft, completedAt: null, step: 1 })}
-                >
+                <button type="button" onClick={() => save({ ...draft, step: 1 })}>
                   {text.edit}
                 </button>
                 <button type="button" onClick={() => save(emptyDraft())}>
