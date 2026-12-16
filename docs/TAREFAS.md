@@ -126,6 +126,27 @@ Divisão do REQUISITOS.md: A em orçamento e fluxo de caixa, B em contas a pagar
 
 Divisão do REQUISITOS.md: A em importação (e no que mexe na tabela de lançamentos: tags, exportar, anexos, divisão), B em relatórios, busca, assinaturas e patrimônio. A importação cria lançamentos só pelo serviço de lançamentos, como o cartão. A busca (M3-26) acrescenta um filtro na rota de lançamentos, que é de A: combinar no PR. O relatório filtra por tag, então o M3-24 espera o M3-19. O M3-21 precisa de uma decisão antes (onde guardar os arquivos, com custo e LGPD); até lá, fica no fim da fila. As migrações do M3-16, M3-17, M3-19 e M3-21 vão em PRs separados (uma por PR).
 
+## M4 Planejar compra
+
+| ID | Tarefa | Requisitos | Depende de | Dono |
+|---|---|---|---|---|
+| M4-01 | Motor: comparar os 3 caminhos para o mesmo bem — juntar e comprar à vista, consórcio (sem e com lance) e financiamento (Price e SAC) — com parcela, prazo, custo total e quanto a mais paga sobre o valor do bem, ordenados pelo menor custo total (a comissão nunca entra na ordem) | RF-CMP-01, 02, 04 | M1-07, M1-08, M1-09, M1-10 | A |
+| M4-02 | Motor: quanto sobra por mês para a meta (média dos últimos 3 meses do retrato do mês + recorrentes) e se a parcela de cada caminho cabe nessa sobra | RF-CMP-03 | M1-06, M4-01 | A |
+| M4-03 | Comparador na API: compara a meta da pessoa com a sobra calculada dos dados reais e as taxas de cada parceiro; devolve as premissas usadas (taxa de administração, juros, rendimento, data) e aceita trocar entrada, prazo e lance na mesma chamada; mostra a comissão do Rumo em cada opção de parceiro | RF-CMP-03, 05, 06, 07 | M4-01, M4-02, M4-09, M4-11 | A |
+| M4-04 | Salvar o plano escolhido com as premissas e a versão do motor que calculou; trocar de plano guarda o anterior (uma migração) | RF-CMP-08 | M4-03 | A |
+| M4-05 | Tela do comparador na aba Planejar: os 3 caminhos lado a lado, "cabe" ou "não cabe", premissas à vista, mudar e recalcular na hora, comissão por parceiro, aviso de que é simulação e não oferta de crédito, escolher o plano | RF-CMP-01..09 | M4-03, M4-04, M4-10 | A |
+| M4-06 | Mapa de dados em `docs/`: o que coleta, para quê, base legal, onde fica, quem recebe e por quanto tempo; consentimento só para o que depende dele (parceiros, WhatsApp), separado, não pré-marcado e revogável | RNF-SEG-31 | M4-12 | A (B revisa) |
+| M4-07 | Teste de ponta a ponta (Playwright): diagnóstico → meta → comparador → parceiro | RNF-QUA-04 | M0-13, M4-05, M4-13 | A |
+| M4-08 | Motor: progresso da meta — quanto já juntou, quanto falta, data prevista no ritmo dos aportes e aviso quando esse ritmo passa do prazo desejado | RF-MET-02, 04 | M0-03 | B |
+| M4-09 | Meta na API: uma meta principal (carro, moto ou imóvel, valor e prazo desejado), aportes e progresso (uma migração: meta e aporte) | RF-MET-01..03 | M4-08, M2-01 | B |
+| M4-10 | Tela da meta, primeira tela da aba Planejar: criar a meta, ver o progresso, registrar aporte e o aviso de ritmo | RF-MET-01..04 | M4-09 | B |
+| M4-11 | Parceiros no banco: tipo (consórcio ou financiamento), taxas e comissão, carregados por script e sem tela (uma migração) | RF-PAR-04 | M2-01 | B |
+| M4-12 | Encaminhamento na API: consentimento por parceiro e por item (vão só nome, contato e valor da meta; renda e dívidas só se a pessoa marcar), cada envio registrado, status do lead (enviado, em conversa, contratado, desistiu), "quem recebeu meus dados" e revogar (uma migração: consentimento de parceiro e lead) | RF-PAR-02, 03, RNF-SEG-33 | M4-04, M4-11, D-17 | B |
+| M4-13 | Tela do encaminhamento: botão "quero falar com um parceiro" no plano escolhido (consórcio ou financiamento), tela que diz quais dados vão e pede o aceite, status do pedido e a lista de quem recebeu os dados, com revogar | RF-PAR-01..03, RNF-SEG-33 | M4-12, M4-05 | B |
+| M4-14 | Relatório de impacto (RIPD) e lista de operadores (hospedagem, banco, IA, e-mail, Meta, monitoramento) com contrato de dados; começa no M4 e fecha antes do beta | RNF-SEG-32 | M4-06, advogado (RNF-REG-01) | Os dois |
+
+Divisão do REQUISITOS.md: A no comparador, B na meta e nos parceiros, cada um de ponta a ponta. O comparador (M4-03) lê a meta (M4-09) e os parceiros (M4-11) sem mexer nas tabelas deles; o plano salvo (M4-04) é de A, e o encaminhamento (M4-12) só aponta para ele. O consentimento de parceiro fica numa tabela da área de parceiros, sem mexer na `consents` do login. Antes de começar: a **D-07** (comissão) dá os valores reais do M4-11 (até lá, valores de teste só na homologação) e a **D-17** (CPF) decide o que o M4-12 pede. Falta decidir **como o lead chega ao parceiro** (e-mail pelo serviço da D-14 ou outro jeito): fechar no PR do M4-12. O consórcio do motor (M1-09/10, #79) precisa estar na `main` antes do M4-01. O aporte da meta não vira lançamento sozinho, para não contar em dobro com a transferência que a pessoa já registra: se juntar os dois, decidir no M4-09. As migrações do M4-04, M4-09, M4-11 e M4-12 vão em PRs separados (uma por PR).
+
 ## Onde os dois podem se atropelar
 
 | Ponto | Como evitar |
