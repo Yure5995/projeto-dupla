@@ -33,6 +33,13 @@ const schema = z
     AUTH_CODES_PER_EMAIL_PER_DAY: z.coerce.number().int().positive().default(10),
     AUTH_CODES_PER_IP_PER_DAY: z.coerce.number().int().positive().default(30),
     AUTH_CODES_PER_DAY_TOTAL: z.coerce.number().int().positive().default(2000),
+    // Chave que assina o token de acesso (base64, 32 bytes ou mais). Trocar a chave desconecta todo mundo em até 15 min.
+    SESSION_TOKEN_KEY: z.string().min(1),
+    // Prefixo do caminho do cookie de renovação. Em desenvolvimento a web repassa /api/* para a API: use "/api".
+    AUTH_COOKIE_PATH_PREFIX: z
+      .string()
+      .regex(/^(\/[a-z0-9-]+)*$/)
+      .default(""),
   })
   .refine(
     (env) => env.NODE_ENV !== "production" || !["console", "memory"].includes(env.MAIL_TRANSPORT),
