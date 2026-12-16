@@ -6,7 +6,7 @@ import {
 } from "@rumo/tipos";
 
 // Cliente do login do docs/CONTRATO-LOGIN.md (M0-09).
-// Com NEXT_PUBLIC_AUTH_API=1 a web chama a API de verdade pelo próprio endereço (/v1/*), que o Next repassa
+// Com NEXT_PUBLIC_AUTH_API=1 a web chama a API de verdade pelo próprio endereço (/api/*), que o Next repassa
 // para a API (ver next.config.ts). Sem isso, usa o mock da seção 7 do contrato, que não precisa de backend.
 
 export type AuthFailure = {
@@ -69,14 +69,14 @@ async function failure(response: Response | null): Promise<AuthFailure> {
 export const httpAuthClient: AuthClient = {
   mock: false,
   async requestCode(email) {
-    const response = await call("/v1/auth/code", { email });
+    const response = await call("/api/v1/auth/code", { email });
     if (response?.status !== 202) return failure(response);
     const parsed = RequestCodeResponse.safeParse(await response.json().catch(() => null));
     if (!parsed.success) return { ok: false, code: "unexpected_error", message: unexpected };
     return { ok: true, resendInSeconds: parsed.data.resendInSeconds };
   },
   async verify(input) {
-    const response = await call("/v1/auth/verify", input);
+    const response = await call("/api/v1/auth/verify", input);
     if (response?.status !== 200) return failure(response);
     const parsed = VerifyCodeResponse.safeParse(await response.json().catch(() => null));
     if (!parsed.success) return { ok: false, code: "unexpected_error", message: unexpected };
@@ -84,7 +84,7 @@ export const httpAuthClient: AuthClient = {
   },
   async logout() {
     // Sempre 204, mesmo sem sessão. Se a rede falhar, a tela volta ao início do mesmo jeito.
-    await call("/v1/auth/logout");
+    await call("/api/v1/auth/logout");
   },
 };
 
