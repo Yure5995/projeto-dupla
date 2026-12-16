@@ -32,6 +32,8 @@ export const ImportIdParam = z.strictObject({ id: z.uuid() });
 /**
  * Confirmar a prévia: cria os lançamentos. `version` vem da prévia (RNF-DAD-09).
  * `exclude` são os números (`lines[].number`) das linhas que a pessoa desmarcou.
+ * `categories` são as correções da pessoa (RF-LAN-04): `categoryId: null` deixa a linha sem categoria.
+ * Linha sem correção entra com a categoria sugerida na prévia.
  */
 export const ConfirmImportBody = z.strictObject({
   version: z.int().min(1),
@@ -39,6 +41,13 @@ export const ConfirmImportBody = z.strictObject({
     .array(z.int().min(1))
     .max(MAX_STATEMENT_LINES)
     .refine((list) => new Set(list).size === list.length, { message: T.repeatedLine })
+    .optional(),
+  categories: z
+    .array(z.strictObject({ number: z.int().min(1), categoryId: z.uuid().nullable() }))
+    .max(MAX_STATEMENT_LINES)
+    .refine((list) => new Set(list.map((c) => c.number)).size === list.length, {
+      message: T.repeatedLine,
+    })
     .optional(),
 });
 

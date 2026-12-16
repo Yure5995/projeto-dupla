@@ -103,8 +103,16 @@ describe("importação de extrato", () => {
         amount: -4_590,
         description: "MERCADO BOM PRECO",
         duplicate: false,
+        suggestion: null,
       },
-      { number: 2, date: "2026-12-10", amount: 350_000, description: "SALARIO", duplicate: false },
+      {
+        number: 2,
+        date: "2026-12-10",
+        amount: 350_000,
+        description: "SALARIO",
+        duplicate: false,
+        suggestion: null,
+      },
     ]);
     expect(preview.body.skipped).toEqual([
       { position: 3, reason: "invalid_date", message: "A data não foi entendida." },
@@ -273,6 +281,81 @@ describe("importação de extrato", () => {
       orderBy: { id: "desc" },
       take: 1,
     });
-    expect(event?.properties).toEqual({ format: "ofx", created: 2, duplicates: 0, excluded: 0 });
+    expect(event?.properties).toEqual({
+      format: "ofx",
+      created: 2,
+      duplicates: 0,
+      excluded: 0,
+      categorized: 0,
+      corrected: 0,
+    });
+  });
+
+  it("sugere a categoria pela regra ou pelo que a pessoa já usou, e aceita a correção (RF-LAN-04)", async () => {
+    const { user, accountId } = await personWithAccount("sugestao");
+    const category = async (name: string, kind: "expense" | "income") => {
+      const res = await user.post("/v1/categories").send({ name, kind });
+      expect(res.status).toBe(201);
+      return res.body.id as string;
+    };
+    const food = await category("Comida fora", "expense");
+    const market = await category("Mercado", "expense");
+    const salary = await category("Salário fixo", "income");
+
+    // Regra para "mercado" e um salário já lançado à mão com a mesma descrição.
+    expect(
+      (await user.post("/v1/category-rules").send({ pattern: "Mercado", categoryId: market }))
+        .status,
+    ).toBe(201);
+    const manual = await user.post("/v1/entries").send({
+      kind: "income",
+      amount: 100_000,
+      date: "2026-11-10",
+      accountId,
+      categoryId: salary,
+      description: "SALARIO",
+    });
+    expect(manual.status).toBe(201);
+    // Regra de entrada não vale para gasto: a categoria precisa ser do mesmo tipo da linha.
+    await user.post("/v1/category-rules").send({ pattern: "salario", categoryId: food });
+
+    const preview = await upload(user, accountId, OFX);
+    expect(preview.body.lines.map((l: { suggestion: unknown }) => l.suggestion)).toEqual([
+      { categoryId: market, source: "rule" },
+      { categoryId: salary, source: "history" },
+    ]);
+
+    // A pessoa corrige o mercado para "Comida fora" e deixa o salário como sugerido.
+    const confirm = await user
+      .post(`/v1/imports/${preview.body.id as string}/confirm`)
+      .send({ version: 1, categories: [{ number: 1, categoryId: food }] });
+    expect(confirm.status).toBe(200);
+    expect(confirm.body).toMatchObject({ created: 2, categorized: 2, corrected: 1 });
+    expect(confirm.body.import.lines[0].suggestion).toBeNull();
+
+    const items = (await user.get(`/v1/entries?accountId=${accountId}`)).body.items as {
+      description: string | null;
+      categoryId: string | null;
+      date: string;
+    }[];
+    const byDescription = (d: string) => items.filter((e) => e.description === d);
+    expect(byDescription("MERCADO BOM PRECO")[0]?.categoryId).toBe(food);
+    expect(byDescription("SALARIO").map((e) => e.categoryId)).toEqual([salary, salary]);
+  });
+
+  it("correção com categoria de outro tipo não cria nada", async () => {
+    const { user, accountId } = await personWithAccount("tipo");
+    const income = await user.post("/v1/categories").send({ name: "Bico", kind: "income" });
+    const preview = await upload(user, accountId, OFX);
+    const before = (await entriesOf(user, accountId)).length;
+    const confirm = await user
+      .post(`/v1/imports/${preview.body.id as string}/confirm`)
+      .send({ version: 1, categories: [{ number: 1, categoryId: income.body.id as string }] });
+    expect(confirm.status).toBe(400);
+    expect(confirm.body.code).toBe("category_kind_mismatch");
+    expect(await entriesOf(user, accountId)).toHaveLength(before);
+    expect((await user.get(`/v1/imports/${preview.body.id as string}`)).body.status).toBe(
+      "preview",
+    );
   });
 });

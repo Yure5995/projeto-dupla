@@ -25,6 +25,7 @@ model Space {
   budgets              Budget[]
   tags                 Tag[]
   statementImports     StatementImport[]
+  categoryRules        CategoryRule[]
 
   @@map("spaces")
 }
@@ -168,6 +169,7 @@ model Category {
   lines        EntryCategory[]
   recurrences  Recurrence[]
   budgetLimits BudgetLimit[]
+  rules        CategoryRule[]
 
   @@unique([spaceId, systemKey])
   @@index([spaceId, kind])
