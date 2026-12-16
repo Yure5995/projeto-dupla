@@ -45,7 +45,7 @@ export function QuickEntry() {
     const amount = parseCents(String(data.get("amount") ?? ""));
     setStatus("");
     if (!fromAccountId || !toAccountId || fromAccountId === toAccountId)
-      return setError("Escolha duas contas diferentes.");
+      return setError(text.distinctAccounts);
     if (amount === null) return setError(text.badAmount);
     if (!date) return setError(text.badDate);
     setBusy(true);
@@ -75,18 +75,18 @@ export function QuickEntry() {
               setStatus("");
             }}
           >
-            {transfer ? "Gasto ou entrada" : text.kinds.transfer}
+            {transfer ? text.basicKinds : text.kinds.transfer}
           </button>
           {transfer ? (
             accounts.length < 2 ? (
-              <p>Cadastre duas contas para fazer uma transferência.</p>
+              <p>{text.twoAccounts}</p>
             ) : (
               <form
                 className={"auth-form " + styles.form}
                 onSubmit={(event) => void saveTransfer(event)}
               >
                 <label>
-                  Conta de origem
+                  {text.fromAccount}
                   <select name="fromAccountId" defaultValue={accounts[0]?.id} required>
                     {accounts.map((account) => (
                       <option key={account.id} value={account.id}>
@@ -96,7 +96,7 @@ export function QuickEntry() {
                   </select>
                 </label>
                 <label>
-                  Conta de destino
+                  {text.toAccount}
                   <select name="toAccountId" defaultValue={accounts[1]?.id} required>
                     {accounts.map((account) => (
                       <option key={account.id} value={account.id}>
@@ -137,7 +137,7 @@ export function QuickEntry() {
         </>
       )}
       <Link className="auth-link" href="/lancamentos">
-        Ver lançamentos
+        {text.listLink}
       </Link>
     </Card>
   );

@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import type { ReactNode } from "react";
 import { Navigation } from "../src/navigation";
 import { copy } from "../src/copy";
+import { entriesCopy } from "../src/entries/copy";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,7 +22,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <div className="top">
             <span className="brand">{copy.brand}</span>
             <span className="label">{copy.preview}</span>
-            <Link className="quick-entry" href="/lancamentos/novo" aria-label="Lançamento rápido">
+            <Link className="quick-entry" href="/lancamentos/novo" aria-label={entriesCopy.quick}>
               <span aria-hidden="true">+</span>
             </Link>
           </div>
