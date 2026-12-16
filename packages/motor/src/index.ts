@@ -2,8 +2,6 @@ import { civilDateSchema } from "@rumo/tipos";
 import type { CivilDate, MoneyCents } from "@rumo/tipos";
 
 export * from "./card-invoice.js";
-
-export * from "./card-invoice.js";
 export * from "./installments.js";
 
 export const saoPauloTimeZone = "America/Sao_Paulo";
@@ -35,3 +33,4 @@ export function formatBRL(amount: MoneyCents): string {
 }
 
 export * from "./financing.js";
+export * from "./savings.js";
