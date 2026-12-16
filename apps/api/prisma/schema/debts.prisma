@@ -1,0 +1,37 @@
+// Área: dívidas. A tabela nasce no diagnóstico (M2-14, RF-DIA-09); a lista e a tela são do M3-12.
+// Mesmo formato do `debtOverview` do motor (M3-11): o que a pessoa não sabe fica nulo, nunca vira zero.
+
+enum DebtKind {
+  payroll_loan
+  personal_loan
+  financing
+  credit_card
+  overdraft
+  other
+
+  @@map("debt_kind")
+}
+
+/// Dívida da pessoa (RF-DIA-04, RF-DIV-01). Não é lançamento: a parcela paga entra pelo controle.
+model Debt {
+  id                    String    @id @default(uuid(7)) @db.Uuid
+  spaceId               String    @map("space_id") @db.Uuid
+  kind                  DebtKind
+  description           String?   @db.VarChar(140)
+  /// Centavos, positivo.
+  monthlyPayment        BigInt    @map("monthly_payment")
+  remainingInstallments Int       @map("remaining_installments")
+  /// Centavos; nulo quando a pessoa não sabe.
+  remainingPrincipal    BigInt?   @map("remaining_principal")
+  /// Juros ao mês em pontos-base (1% = 100); nulo quando a pessoa não sabe.
+  monthlyRate           Int?      @map("monthly_rate")
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt             DateTime? @map("deleted_at") @db.Timestamptz(3)
+  version               Int       @default(1)
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@index([spaceId])
+  @@map("debts")
+}
