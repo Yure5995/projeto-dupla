@@ -103,6 +103,29 @@ Enquanto o M2-01 não entra, B pode adiantar o M1-09/10 ou as telas de cartão c
 
 Divisão do REQUISITOS.md: A em orçamento e fluxo de caixa, B em contas a pagar, dívidas, Início e lembrete. Cada um faz a sua parte de ponta a ponta (motor, API e tela). O M3-03 junta os alertas numa rota só para o Início (M3-13) ler sem conhecer cada área. O M3-14 espera a D-14 (serviço de e-mail). As migrações do M3-02 e do M3-14 vão em PRs separados (uma por PR).
 
+## M3b Controle: análise
+
+| ID | Tarefa | Requisitos | Depende de | Dono |
+|---|---|---|---|---|
+| M3-15 | Leitores de extrato na API: OFX protegido contra XML malicioso e CSV em que a pessoa diz qual coluna é data, valor e descrição; os dois devolvem as mesmas linhas (data, centavos, descrição, identificador do banco) | RF-LAN-03, RNF-SEG-24 | M2-04 | A |
+| M3-16 | Importação na API: enviar o arquivo (só OFX e CSV, conferidos pelo conteúdo, até 10 MB), prévia, confirmar criando os lançamentos pelo serviço de lançamentos, sem duplicar o mesmo extrato (uma migração: importação e item importado) | RF-LAN-03, 05, RNF-SEG-23 | M3-15 | A |
+| M3-17 | Sugerir a categoria de cada item importado (regras da pessoa e o que ela já usou para a mesma descrição) e ⏬ criar regra a partir de uma correção (uma migração: regra de categoria) | RF-LAN-04, 11 | M3-16 | A |
+| M3-18 | Tela de importação: escolher o arquivo, indicar as colunas do CSV, prévia com a categoria sugerida, corrigir e confirmar | RF-LAN-03..05 | M3-16, M3-17 | A |
+| M3-19 | Tags livres no lançamento: API, campo no formulário e filtro na lista (uma migração) | RF-LAN-09 | M2-04, M2-05 | A |
+| M3-20 | Exportar os lançamentos em CSV, protegido contra fórmula maliciosa (célula começando com `=`, `+`, `-`, `@`) | RF-LAN-12, RNF-SEG-24 | M2-04 | A |
+| M3-21 | ⏬ Anexar foto ou PDF do comprovante: armazenamento privado, link de até 5 minutos, nome trocado por UUID e sem dados de localização (uma migração). Precisa decidir onde guardar os arquivos | RF-LAN-08, RNF-SEG-23, 25 | M2-04 | A |
+| M3-22 | ⏬ Dividir um lançamento em várias categorias, na API e na tela: o banco já guarda a divisão, mas hoje a API recebe e devolve um único `categoryId`. Trocar o contrato para uma lista de categorias com valor e recusar quando a soma não bate com o total do lançamento | RF-LAN-10 | M2-05 | A |
+| M3-23 | Motor: relatórios do mês — gastos por categoria, entradas e saídas dos últimos 12 meses, comparação com a média dos meses anteriores e maiores gastos | RF-REL-01..04 | M1-06 | B |
+| M3-24 | Relatórios na API, com filtro por período, conta, cartão, categoria e tag | RF-REL-01..04, 06 | M3-23, M3-19, M2-09 | B |
+| M3-25 | Tela de relatórios: gráficos e filtros | RF-REL-01..04, 06 | M3-24 | B |
+| M3-26 | Buscar lançamentos por texto ou por valor (filtro novo na rota de lançamentos e campo de busca na lista) | RF-BUS-01 | M2-04, M2-05 | B |
+| M3-27 | Assinaturas: marcar uma recorrência como assinatura e ver a lista com o total por mês e por ano (API e tela; o campo já existe) | RF-ASS-01 | M2-07 | B |
+| M3-28 | ⏬ Detectar possíveis assinaturas nos lançamentos importados e perguntar se são | RF-ASS-02 | M3-27, M3-16 | B |
+| M3-29 | Patrimônio: cadastrar investimentos e bens com valor e ver o que tem menos o que deve numa tela só (os tipos de conta já existem) | RF-PAT-01, 02 | M2-03, M2-10, M3-12 | B |
+| M3-30 | ⏬ Fechamento do mês: no dia 1, resumo de quanto entrou, saiu, sobrou e onde mais gastou, pelo agendador | RF-REL-05 | M3-23, M2-07 | B |
+
+Divisão do REQUISITOS.md: A em importação (e no que mexe na tabela de lançamentos: tags, exportar, anexos, divisão), B em relatórios, busca, assinaturas e patrimônio. A importação cria lançamentos só pelo serviço de lançamentos, como o cartão. A busca (M3-26) acrescenta um filtro na rota de lançamentos, que é de A: combinar no PR. O relatório filtra por tag, então o M3-24 espera o M3-19. O M3-21 precisa de uma decisão antes (onde guardar os arquivos, com custo e LGPD); até lá, fica no fim da fila. As migrações do M3-16, M3-17, M3-19 e M3-21 vão em PRs separados (uma por PR).
+
 ## Onde os dois podem se atropelar
 
 | Ponto | Como evitar |
