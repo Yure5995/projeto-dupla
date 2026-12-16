@@ -78,7 +78,7 @@ export interface EntriesClient {
 
 const unexpected = "Não deu para falar com o servidor. Tente de novo em instantes.";
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<Result<T>> {
+export async function call<T>(method: string, path: string, body?: unknown): Promise<Result<T>> {
   let response: Response;
   try {
     response = await fetch(`/api/v1${path}`, {
