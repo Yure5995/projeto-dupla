@@ -1,0 +1,17 @@
+export const calendarCopy = {
+  title: "Calendário de contas",
+  month: "Mês",
+  loading: "Carregando contas…",
+  empty: "Nenhuma conta vence nesse mês.",
+  paid: "Paga",
+  received: "Recebida",
+  overdue: "Atrasada",
+  pending: "A vencer",
+  payout: "A pagar",
+  income: "A receber",
+  pay: "Marcar como paga",
+  receive: "Marcar como recebida",
+  more: "Carregar mais",
+  retry: "Tentar novamente",
+  updated: "Conta atualizada.",
+};
