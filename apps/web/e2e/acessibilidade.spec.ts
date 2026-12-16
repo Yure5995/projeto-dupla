@@ -9,6 +9,7 @@ const pages = [
   { path: "/lancamentos", name: "Lançamentos" },
   { path: "/orcamento", name: "Orçamento" },
   { path: "/planejar", name: "Planejar" },
+  { path: "/diagnostico", name: "Diagnóstico" },
   { path: "/mais", name: "Mais" },
   { path: "/entrar", name: "Entrar" },
 ];
