@@ -137,8 +137,8 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [x] **RF-CAR-02** Cada compra vai para a fatura certa, de acordo com o dia de fechamento.
 - [x] **RF-CAR-03** Compra parcelada lança cada parcela nas faturas dos meses seguintes.
 - [x] **RF-CAR-04** Ver a fatura atual, as próximas faturas e o limite disponível.
-- [ ] **RF-CAR-05** Pagar a fatura (total ou parcial) a partir de uma conta. No pagamento parcial, avisar o custo do rotativo.
-- [ ] **RF-CAR-06** Registrar estorno ou crédito na fatura.
+- [x] **RF-CAR-05** Pagar a fatura (total ou parcial) a partir de uma conta. No pagamento parcial, avisar o custo do rotativo.
+- [x] **RF-CAR-06** Registrar estorno ou crédito na fatura.
 
 **Lançamentos**
 - [x] **RF-LAN-01** Registrar gasto ou entrada à mão: valor, data, categoria, conta ou cartão e descrição.
@@ -160,9 +160,9 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [x] **RF-CAT-03** Categorias de entrada separadas (salário, extra, reembolso, rendimento).
 
 **Contas a pagar e a receber**
-- [x] **RF-CAL-01** Calendário do mês com o que vence e o que vai entrar.
-- [x] **RF-CAL-02** Marcar como pago ou recebido em um toque, com a data.
-- [x] **RF-CAL-03** Destacar contas atrasadas.
+- [ ] **RF-CAL-01** Calendário do mês com o que vence e o que vai entrar.
+- [ ] **RF-CAL-02** Marcar como pago ou recebido em um toque, com a data.
+- [ ] **RF-CAL-03** Destacar contas atrasadas.
 
 **Assinaturas**
 - [ ] **RF-ASS-01** Lista das assinaturas (streaming, academia, apps) com o total por mês e por ano.
@@ -237,7 +237,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [ ] **RF-EDU-03** Marcar lição como concluída.
 
 ### 3.10 Lembretes
-- [x] **RF-LEM-01** Lembrete de conta a vencer.
+- [ ] **RF-LEM-01** Lembrete de conta a vencer.
 - [ ] **RF-LEM-02** Lembrete de aporte da meta.
 - [ ] **RF-LEM-03** A pessoa escolhe o canal e o horário, e pode desligar. Começa por e-mail; notificação no iPhone só funciona com o app instalado; WhatsApp 🟡.
 

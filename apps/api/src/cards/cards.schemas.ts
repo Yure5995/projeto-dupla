@@ -68,6 +68,26 @@ export const ListInvoicesQuery = z.strictObject({
 });
 export class ListInvoicesDto extends createZodDto(ListInvoicesQuery) {}
 
+const SettlementFields = {
+  amount: z.int().min(1).max(999_999_999_999),
+  date: z.iso.date(),
+};
+export const SettleInvoiceBody = z.discriminatedUnion("kind", [
+  z.strictObject({ ...SettlementFields, kind: z.literal("payment"), fromAccountId: z.uuid() }),
+  z.strictObject({
+    ...SettlementFields,
+    kind: z.literal("credit"),
+    description: z.string().trim().min(1).max(140),
+  }),
+]);
+export type InvoiceSettlement = z.infer<typeof SettleInvoiceBody>;
+export class InvoiceParamDto extends createZodDto(
+  z.strictObject({
+    id: z.uuid(),
+    month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+  }),
+) {}
+
 export interface CardView {
   /** O id da conta do cartão: é ele que a compra no cartão (M2-09) e a fatura usam. */
   id: string;

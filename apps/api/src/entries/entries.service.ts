@@ -46,6 +46,15 @@ export interface NewTransfer {
   notes?: string;
 }
 
+/** Estorno ou crédito na fatura do cartão (M2-11, RF-CAR-06), em centavos e positivo. */
+export interface NewInvoiceCredit {
+  cardId: string;
+  invoiceId: string;
+  amount: number;
+  date: string;
+  description: string;
+}
+
 export interface TransferChanges {
   version: number;
   fromAccountId?: string;
@@ -505,6 +514,7 @@ export class EntriesService {
     const spaceId = await this.spaceOf(userId);
     await this.prisma.$transaction(async (tx) => {
       await this.findLive(tx, spaceId, id, TRASHABLE);
+      await this.checkInvoiceMutation(tx, id);
       await tx.entry.update({
         where: { id },
         data: { deletedAt: new Date(), version: { increment: 1 } },
@@ -520,6 +530,7 @@ export class EntriesService {
       select: { id: true },
     });
     if (!current) throw EntryErrors.notFound();
+    await this.checkInvoiceMutation(tx, id);
     await tx.entry.update({ where: { id }, data: { deletedAt: null, version: { increment: 1 } } });
     await this.audit(tx, spaceId, userId, id, "restore", {});
     const row = await tx.entry.findFirstOrThrow({ where: { id, spaceId }, include });
@@ -536,9 +547,15 @@ export class EntriesService {
     spaceId: string,
     userId: string,
     input: NewTransfer,
+    invoiceId?: string,
   ): Promise<EntryView> {
-    await this.checkTransferAccounts(tx, spaceId, input.fromAccountId, input.toAccountId);
+    if (invoiceId) {
+      await this.checkAccount(tx, spaceId, input.fromAccountId, EntryErrors.transferNeedsCardArea);
+    } else {
+      await this.checkTransferAccounts(tx, spaceId, input.fromAccountId, input.toAccountId);
+    }
     const day = civilDateToDb(input.date);
+    const movements = transferMovements(input.fromAccountId, input.toAccountId, input.amount, day);
     const row = await tx.entry.create({
       data: {
         spaceId,
@@ -549,7 +566,10 @@ export class EntriesService {
         paid: true,
         createdByUserId: userId,
         movements: {
-          create: transferMovements(input.fromAccountId, input.toAccountId, input.amount, day),
+          create: movements.map((movement) => ({
+            ...movement,
+            ...(invoiceId && movement.accountId === input.toAccountId ? { invoiceId } : {}),
+          })),
         },
       },
       include,
@@ -563,6 +583,7 @@ export class EntriesService {
     const spaceId = await this.spaceOf(userId);
     return this.prisma.$transaction(async (tx) => {
       const before = this.toView(spaceId, await this.findLive(tx, spaceId, id, ["transfer"]));
+      await this.checkInvoiceMutation(tx, id);
       const from = changes.fromAccountId ?? before.accountId;
       const to = changes.toAccountId ?? before.toAccountId!;
       if (from !== before.accountId || to !== before.toAccountId) {
@@ -660,6 +681,48 @@ export class EntriesService {
     return view;
   }
 
+  /**
+   * Estorno ou crédito na fatura do cartão (M2-11, RF-CAR-06): um lançamento `adjustment` com um movimento
+   * positivo no cartão, ligado à fatura, que abate o que está em aberto. É a exceção à regra do M2-06 de que
+   * o ajuste não vale para cartão. Quem chama (a área do cartão) trava o cartão e confere o valor e a data.
+   */
+  async createInvoiceCreditInTx(
+    tx: Tx,
+    spaceId: string,
+    userId: string,
+    input: NewInvoiceCredit,
+  ): Promise<EntryView> {
+    await this.checkAccount(tx, spaceId, input.cardId, "allowed");
+    const day = civilDateToDb(input.date);
+    const row = await tx.entry.create({
+      data: {
+        spaceId,
+        kind: "adjustment",
+        date: day,
+        description: input.description,
+        paid: true,
+        createdByUserId: userId,
+        movements: {
+          create: {
+            accountId: input.cardId,
+            amount: BigInt(input.amount),
+            cashDate: day,
+            invoiceId: input.invoiceId,
+          },
+        },
+      },
+      include,
+    });
+    const view = this.toView(spaceId, row);
+    await this.audit(tx, spaceId, userId, row.id, "create", {
+      accountId: [null, input.cardId],
+      date: [null, input.date],
+      amount: [null, input.amount],
+      description: [null, input.description],
+    });
+    return view;
+  }
+
   /** Lançamento fora da lixeira, de um dos tipos que a rota aceita. */
   private async findLive(
     tx: Tx,
@@ -671,6 +734,19 @@ export class EntriesService {
     if (!row) throw EntryErrors.notFound();
     if (!kinds.includes(row.kind)) throw EntryErrors.notEditable();
     return row;
+  }
+
+  private async checkInvoiceMutation(tx: Tx, entryId: string) {
+    const movement = await tx.movement.findFirst({
+      where: { entryId, invoiceId: { not: null } },
+      select: { invoiceId: true, accountId: true, amount: true },
+    });
+    if (!movement) return;
+    await tx.$queryRaw`SELECT id FROM accounts WHERE id = ${movement.accountId}::uuid FOR UPDATE`;
+    const settlements = await tx.movement.count({
+      where: { invoiceId: movement.invoiceId, amount: { gt: 0n }, entry: { deletedAt: null } },
+    });
+    if (movement.amount > 0n || settlements > 0) throw EntryErrors.invoiceMutation();
   }
 
   private async checkTransferAccounts(tx: Tx, spaceId: string, from: string, to: string) {

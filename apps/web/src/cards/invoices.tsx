@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Card, Money } from "../components";
 import { parseCents } from "./cards";
 import type { CardView, CardsClient, InvoicesView } from "./client";
+import { InvoiceSettlement } from "./invoice-settlement";
 import { cardCopy as text } from "./copy";
 
 // Faturas do cartão (M2-10, RF-CAR-04): limite disponível, fatura atual e as próximas, com as parcelas.
@@ -119,6 +120,9 @@ export function Invoices({ card, client }: { card: CardView; client: CardsClient
                       </li>
                     ))}
                   </ul>
+                )}
+                {invoice.total > 0 && invoice.status !== "paid" && (
+                  <InvoiceSettlement card={card} client={client} invoice={invoice} onSaved={load} />
                 )}
               </li>
             ))}
