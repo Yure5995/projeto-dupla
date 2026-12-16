@@ -1,5 +1,6 @@
-// Cliente do orçamento (M3-04, `/v1/budgets/:month`). Mesmo jeito do cliente de lançamentos: com
-// NEXT_PUBLIC_AUTH_API=1 fala com a API pelo próprio endereço (/api/*); sem isso, usa um mock em memória.
+// Cliente do orçamento (M3-04, `/v1/budgets/:month`). Mesmo jeito do cliente de lançamentos: fala com a
+// API pelo próprio endereço (/api/*). Em produção é sempre a API; fora dela, sem NEXT_PUBLIC_AUTH_API=1,
+// usa um mock em memória.
 import { call, type CategoryOption, type Result } from "../entries/client";
 
 export type BudgetLevel = "ok" | "warning" | "exceeded";
@@ -225,7 +226,6 @@ export function createMockBudgetClient(today: string): BudgetClient {
 }
 
 export function budgetClient(today: string): BudgetClient {
-  return process.env.NEXT_PUBLIC_AUTH_API === "1"
-    ? httpBudgetClient
-    : createMockBudgetClient(today);
+  const useApi = process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_AUTH_API === "1";
+  return useApi ? httpBudgetClient : createMockBudgetClient(today);
 }

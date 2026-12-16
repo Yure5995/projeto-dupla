@@ -39,5 +39,8 @@ export * from "./recurrence.js";
 export * from "./balances.js";
 export * from "./month-summary.js";
 export * from "./cash-flow.js";
+export * from "./cash-flow-what-if.js";
 export * from "./budget.js";
 export * from "./debt-overview.js";
+export * from "./consortium.js";
+export * from "./version.js";
