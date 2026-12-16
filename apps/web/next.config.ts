@@ -1,9 +1,16 @@
 import type { NextConfig } from "next";
 
+// Endereço da API. Em desenvolvimento, a web repassa /v1/* para ela, e os cookies ficam no endereço da web
+// (docs/CONTRATO-LOGIN.md). O caminho é o mesmo dos dois lados para o cookie de renovação (Path=/v1/auth) valer.
+const apiOrigin = process.env.API_ORIGIN ?? "http://127.0.0.1:3333";
+
 const config: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false },
   poweredByHeader: false,
+  async rewrites() {
+    return [{ source: "/v1/:path*", destination: `${apiOrigin}/v1/:path*` }];
+  },
   async headers() {
     return [
       {
