@@ -6,7 +6,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Money } from "../components";
 import { entriesClient, type AccountOption } from "../entries/client";
 import { centsToInput, parseCents } from "../entries/money";
+import { cardCopy } from "./copy";
 import type { CardView, CardsClient, InvoiceView, Settlement } from "./client";
+
+const text = cardCopy.settlement;
 
 export function InvoiceSettlement({
   card,
@@ -56,15 +59,14 @@ export function InvoiceSettlement({
     if (busy) return;
     const data = new FormData(event.currentTarget);
     const date = String(data.get("date") ?? "");
-    if (amount === null || amount <= 0 || amount > invoice.total)
-      return setError("Informe um valor maior que zero e até o total da fatura.");
-    if (!date || date > today) return setError("Escolha a data do pagamento ou do crédito.");
+    if (amount === null || amount <= 0 || amount > invoice.total) return setError(text.badAmount);
+    if (!date || date > today) return setError(text.badDate);
     const fromAccountId = String(data.get("fromAccountId") ?? "");
     const description = String(data.get("description") ?? "").trim();
-    if (mode === "payment" && !fromAccountId) return setError("Escolha a conta de origem.");
+    if (mode === "payment" && !fromAccountId) return setError(text.badAccount);
     if (partial && (!quote || data.get("acceptEstimate") !== "on"))
-      return setError("Informe a taxa mensal e confirme a estimativa do rotativo.");
-    if (mode === "credit" && !description) return setError("Descreva o estorno ou crédito.");
+      return setError(text.acceptEstimate);
+    if (mode === "credit" && !description) return setError(text.missingDescription);
 
     const input: Settlement =
       mode === "payment"
@@ -79,7 +81,7 @@ export function InvoiceSettlement({
     const result = await client.settle(card, invoice.month, input, request.current.key);
     if (result.ok) {
       request.current = null;
-      setNotice(mode === "payment" ? "Pagamento registrado." : "Crédito registrado.");
+      setNotice(mode === "payment" ? text.paymentSaved : text.creditSaved);
       setAmountText(centsToInput(invoice.total - amount));
       await onSaved();
     } else setError(result.message);
@@ -88,24 +90,24 @@ export function InvoiceSettlement({
 
   return (
     <details>
-      <summary>Pagar fatura ou registrar crédito</summary>
+      <summary>{text.heading}</summary>
       <form className="auth-form card-form" onSubmit={(event) => void save(event)}>
         <fieldset className="auth-form" disabled={busy}>
           <label>
-            Operação
+            {text.operation}
             <select
               value={mode}
               onChange={(event) => setMode(event.target.value === "credit" ? "credit" : "payment")}
             >
-              <option value="payment">Pagamento</option>
-              <option value="credit">Estorno ou crédito</option>
+              <option value="payment">{text.payment}</option>
+              <option value="credit">{text.credit}</option>
             </select>
           </label>
           {mode === "payment" ? (
             <label>
-              Conta de origem
+              {text.fromAccount}
               <select name="fromAccountId" required defaultValue="">
-                <option value="">{accounts ? "Escolha a conta" : "Carregando…"}</option>
+                <option value="">{accounts ? text.chooseAccount : text.loading}</option>
                 {accounts?.map((account) => (
                   <option key={account.id} value={account.id}>
                     {account.name}
@@ -116,11 +118,11 @@ export function InvoiceSettlement({
             </label>
           ) : (
             <label>
-              Descrição <input name="description" required maxLength={140} />
+              {text.description} <input name="description" required maxLength={140} />
             </label>
           )}
           <label>
-            Valor (R$){" "}
+            {text.amount}{" "}
             <input
               required
               inputMode="decimal"
@@ -129,12 +131,13 @@ export function InvoiceSettlement({
             />
           </label>
           <label>
-            Data <input name="date" type="date" defaultValue={today} max={today} required />
+            {text.date}
+            <input name="date" type="date" defaultValue={today} max={today} required />
           </label>
           {partial && (
             <>
               <label>
-                Taxa mensal do rotativo (%){" "}
+                {text.monthlyRate}{" "}
                 <input
                   inputMode="decimal"
                   required
@@ -146,19 +149,18 @@ export function InvoiceSettlement({
               {quote && (
                 <>
                   <p>
-                    Saldo que fica em aberto: <Money cents={quote.unpaid} />. Juros e IOF estimados:{" "}
+                    {text.outstanding}: <Money cents={quote.unpaid} />. {text.estimatedCost}:{" "}
                     <Money cents={quote.cost} />.
                   </p>
                   <label className="auth-check" key={`${amount}-${rateText}`}>
-                    <input name="acceptEstimate" type="checkbox" required /> Li a estimativa do
-                    rotativo.
+                    <input name="acceptEstimate" type="checkbox" required /> {text.accept}
                   </label>
                 </>
               )}
             </>
           )}
           <button type="submit" disabled={mode === "payment" && !accounts?.length}>
-            {busy ? "Salvando…" : "Registrar"}
+            {busy ? text.saving : text.submit}
           </button>
         </fieldset>
         {error && (
