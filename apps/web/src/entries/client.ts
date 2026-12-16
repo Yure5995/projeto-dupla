@@ -1,7 +1,8 @@
 // Cliente dos lançamentos (M2-05, `GET/POST/PATCH/DELETE /v1/entries`, contas e categorias).
 // Mesmo jeito dos cartões do Oman: com NEXT_PUBLIC_AUTH_API=1 a web usa a API de verdade pelo próprio
 // endereço (/api/*, que o Next repassa para a API a partir do M0-09); a sessão vai no cookie.
-// Sem isso, usa um mock em memória com dados de exemplo.
+// Em produção é sempre a API, como no login (#123): uma variável faltando na Vercel não pode mostrar
+// dados de exemplo. Fora dela, sem NEXT_PUBLIC_AUTH_API=1, usa um mock em memória com dados de exemplo.
 
 export type EntryKind = "expense" | "income" | "transfer" | "adjustment" | "opening";
 
