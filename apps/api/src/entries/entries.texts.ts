@@ -22,4 +22,32 @@ export const ENTRY_TEXTS = {
   splitMismatch: "A soma das categorias tem que dar o valor do lançamento.",
   splitNeedsLines:
     "Esse lançamento está dividido em categorias. Para mudar o valor, mande a divisão nova junto.",
+  exportTooLarge: "São lançamentos demais para um arquivo só. Escolha um período menor.",
+} as const;
+
+/** Cabeçalho e textos do CSV exportado (M3-20). */
+export const ENTRY_EXPORT_TEXTS = {
+  columns: [
+    "Data",
+    "Tipo",
+    "Valor",
+    "Conta",
+    "Conta de destino",
+    "Categoria",
+    "Descrição",
+    "Situação",
+    "Vencimento",
+  ],
+  kinds: {
+    opening: "Saldo inicial",
+    income: "Entrada",
+    expense: "Gasto",
+    transfer: "Transferência",
+    adjustment: "Ajuste",
+  },
+  paid: "Pago",
+  unpaid: "A pagar",
+  received: "Recebido",
+  toReceive: "A receber",
+  fileName: "rumo-lancamentos",
 } as const;

@@ -481,6 +481,16 @@ const cases: Record<string, Case> = {
     expect(biaTrash.body.items).toEqual([]);
   },
 
+  "GET /v1/entries/export": async (ana, bia) => {
+    const { accountId } = await anaEntry(ana);
+    const all = await bia.get("/v1/entries/export");
+    expect(all.status).toBe(200);
+    expect(all.text).not.toMatch(/Conta \d+/);
+    const byAnaAccount = await bia.get(`/v1/entries/export?accountId=${accountId}`);
+    expect(byAnaAccount.status).toBe(200);
+    expect(byAnaAccount.text.trim().split("\r\n")).toHaveLength(1);
+  },
+
   "GET /v1/entries/:id": async (ana, bia) => {
     const { entry } = await anaEntry(ana);
     const attempt = await bia.get(`/v1/entries/${entry.id}`);

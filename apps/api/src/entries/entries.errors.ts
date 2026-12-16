@@ -30,4 +30,5 @@ export const EntryErrors = {
   dateInFuture: () => bad("date_in_future", T.dateInFuture),
   splitMismatch: () => bad("split_mismatch", T.splitMismatch),
   splitNeedsLines: () => bad("split_needs_lines", T.splitNeedsLines),
+  exportTooLarge: () => bad("export_too_large", T.exportTooLarge),
 };
