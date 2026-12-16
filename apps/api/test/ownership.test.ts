@@ -51,6 +51,21 @@ const categoryTree = async (user: TestUser) =>
 const allCategoryIds = (tree: CategoryItem[]): string[] =>
   tree.flatMap((c) => [c.id, ...allCategoryIds(c.children)]);
 
+/** Ana com uma conta e um gasto de R$ 50,00 nela. */
+async function anaEntry(ana: TestUser) {
+  const account = await ana
+    .post("/v1/accounts")
+    .send({ kind: "checking", name: `Conta ${Date.now()}`, openingBalance: 100_000 });
+  const entry = await ana
+    .post("/v1/entries")
+    .send({ kind: "expense", amount: 5_000, date: "2026-12-01", accountId: account.body.id });
+  expect(entry.status).toBe(201);
+  return {
+    accountId: account.body.id as string,
+    entry: entry.body as { id: string; version: number },
+  };
+}
+
 const cases: Record<string, Case> = {
   "GET /v1/me": async (ana, bia) => {
     const me = await bia.get("/v1/me");
@@ -180,6 +195,71 @@ const cases: Record<string, Case> = {
         version: 1,
       }),
     );
+  },
+
+  "GET /v1/entries": async (ana, bia) => {
+    const { entry } = await anaEntry(ana);
+    const biaList = await bia.get("/v1/entries?trash=false");
+    expect(biaList.status).toBe(200);
+    expect(biaList.body.items.map((e: { id: string }) => e.id)).not.toContain(entry.id);
+    const biaTrash = await bia.get("/v1/entries?trash=true");
+    expect(biaTrash.body.items).toEqual([]);
+  },
+
+  "GET /v1/entries/:id": async (ana, bia) => {
+    const { entry } = await anaEntry(ana);
+    const attempt = await bia.get(`/v1/entries/${entry.id}`);
+    expect(attempt.status).toBe(404);
+    expect(attempt.body.code).toBe("not_found");
+  },
+
+  "POST /v1/entries": async (ana, bia) => {
+    const { accountId } = await anaEntry(ana);
+    const anaFood = (await categoryTree(ana))[1]!;
+    const onAnaAccount = await bia
+      .post("/v1/entries")
+      .send({ kind: "expense", amount: 1, date: "2026-12-01", accountId });
+    expect(onAnaAccount.status).toBe(404);
+    const biaAccount = await bia
+      .post("/v1/accounts")
+      .send({ kind: "cash", name: "Da Bia", openingBalance: 0 });
+    const withAnaCategory = await bia.post("/v1/entries").send({
+      kind: "expense",
+      amount: 1,
+      date: "2026-12-01",
+      accountId: biaAccount.body.id,
+      categoryId: anaFood.id,
+    });
+    expect(withAnaCategory.status).toBe(404);
+    const anaAccounts = await ana.get("/v1/accounts");
+    expect(anaAccounts.body.items.find((a: { id: string }) => a.id === accountId).balance).toBe(
+      95_000,
+    );
+  },
+
+  "PATCH /v1/entries/:id": async (ana, bia) => {
+    const { entry } = await anaEntry(ana);
+    const attempt = await bia
+      .patch(`/v1/entries/${entry.id}`)
+      .send({ version: entry.version, amount: 1 });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get(`/v1/entries/${entry.id}`)).body).toMatchObject({
+      amount: 5_000,
+      version: 1,
+    });
+  },
+
+  "DELETE /v1/entries/:id": async (ana, bia) => {
+    const { entry } = await anaEntry(ana);
+    expect((await bia.del(`/v1/entries/${entry.id}`)).status).toBe(404);
+    expect((await ana.get(`/v1/entries/${entry.id}`)).body.deleted).toBe(false);
+  },
+
+  "POST /v1/entries/:id/restore": async (ana, bia) => {
+    const { entry } = await anaEntry(ana);
+    expect((await ana.del(`/v1/entries/${entry.id}`)).status).toBe(204);
+    expect((await bia.post(`/v1/entries/${entry.id}/restore`)).status).toBe(404);
+    expect((await ana.get(`/v1/entries/${entry.id}`)).body.deleted).toBe(true);
   },
 };
 
