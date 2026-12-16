@@ -5,8 +5,9 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Card, Money } from "../components";
 import { cardsClient, type CardView } from "./client";
 import { cardCopy as text } from "./copy";
+import { Invoices } from "./invoices";
 
-// Cadastro e lista de cartões (M2-08, RF-CAR-01). Fatura, limite disponível e compras são do M2-09/M2-10.
+// Cadastro e lista de cartões (M2-08, RF-CAR-01). As faturas e o limite disponível abrem por cartão (M2-10).
 
 /** "1.200,50" ou "1200,5" em centavos; `null` se não for um valor em reais. */
 export function parseCents(input: string): number | null {
@@ -37,6 +38,8 @@ export function Cards() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = cards.find((card) => card.id === openId) ?? null;
 
   useEffect(() => {
     void client.list().then((result) => {
@@ -95,6 +98,13 @@ export function Cards() {
                   <div className="card-list-side">
                     <span className="muted">{text.creditLimit}</span>
                     <Money cents={card.creditLimit} />
+                    <button
+                      type="button"
+                      aria-expanded={openId === card.id}
+                      onClick={() => setOpenId(openId === card.id ? null : card.id)}
+                    >
+                      {openId === card.id ? text.hideInvoices : text.showInvoices}
+                    </button>
                     <button type="button" disabled={busy} onClick={() => void archive(card)}>
                       {text.archive}
                     </button>
@@ -104,6 +114,7 @@ export function Cards() {
             </ul>
           )}
         </Card>
+        {open && <Invoices key={open.id} card={open} client={client} />}
         <Card title={text.add} variant="full">
           <form
             className="auth-form card-form"

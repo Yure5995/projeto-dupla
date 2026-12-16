@@ -17,12 +17,14 @@ import { CurrentAuth } from "../auth/auth.guard";
 import type { AuthContext } from "../auth/sessions.service";
 import { IdempotencyService } from "../common/idempotency.service";
 import { idempotencyHeader, respond } from "../entries/entries.controller";
+import { CardInvoicesService } from "./card-invoices.service";
 import { CardPurchasesService } from "./card-purchases.service";
 import {
   CardIdDto,
   CreateCardDto,
   CreatePurchaseDto,
   ListCardsDto,
+  ListInvoicesDto,
   UpdateCardDto,
 } from "./cards.schemas";
 import { CardsService } from "./cards.service";
@@ -33,6 +35,7 @@ export class CardsController {
   constructor(
     private readonly cards: CardsService,
     private readonly purchases: CardPurchasesService,
+    private readonly invoices: CardInvoicesService,
     private readonly idempotency: IdempotencyService,
   ) {}
 
@@ -54,6 +57,16 @@ export class CardsController {
     @Body() body: UpdateCardDto,
   ) {
     return this.cards.update(auth.userId, params.id, body);
+  }
+
+  /** Faturas: fechadas sem pagar, a atual e as próximas, e o limite disponível (M2-10). */
+  @Get(":id/invoices")
+  async listInvoices(
+    @CurrentAuth() auth: AuthContext,
+    @Param() params: CardIdDto,
+    @Query() query: ListInvoicesDto,
+  ) {
+    return this.invoices.list(auth.userId, params.id, query.count ?? 3);
   }
 
   /** Compra no cartão, à vista ou parcelada (M2-09). Mesma chave de idempotência, mesma compra. */
