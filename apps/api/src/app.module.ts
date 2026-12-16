@@ -23,6 +23,7 @@ import { HealthController } from "./health/health.controller";
 import { MailModule } from "./mail/mail.module";
 import { RecurrencesModule } from "./recurrences/recurrences.module";
 import { SchedulerModule } from "./scheduler/scheduler.module";
+import { TagsModule } from "./tags/tags.module";
 
 const env = readEnv();
 
@@ -46,6 +47,7 @@ const env = readEnv();
     CardsModule,
     CashFlowModule,
     AlertsModule,
+    TagsModule,
   ],
   controllers: [HealthController],
   providers: [
