@@ -82,6 +82,27 @@ Cada conta do motor fica em arquivo próprio. O único arquivo em comum é o `in
 
 Enquanto o M2-01 não entra, B pode adiantar o M1-09/10 ou as telas de cartão com mock, sem tocar no banco.
 
+## M3a Controle: dia a dia
+
+| ID | Tarefa | Requisitos | Depende de | Dono |
+|---|---|---|---|---|
+| M3-01 | Motor: quanto ainda pode gastar no mês e por dia, e sugestão de orçamento pela média dos últimos 3 meses | RF-ORC-01, 05 | M1-06 | A |
+| M3-02 | Orçamento na API: limite por categoria no mês, copiar o mês anterior e "quanto ainda posso gastar" (uma migração) | RF-ORC-01, 03, 04, 05 | M3-01, M2-04 | A |
+| M3-03 | Alertas numa rota só, que o Início lê: orçamento em 80% e 100% e saldo previsto negativo | RF-ORC-03, RF-FLX-02 | M3-02, M3-06 | A |
+| M3-04 | Tela de orçamento: limites por categoria, barras de progresso, copiar o mês anterior e aceitar a sugestão | RF-ORC-01, 03, 04, 05 | M3-02, M2-05 | A |
+| M3-05 | Motor: saldo previsto dia a dia nos próximos 30 dias (recorrências, faturas e parcelas) e o primeiro dia negativo | RF-FLX-01, 02, 04 | M1-02, M1-04, M1-05 | A |
+| M3-06 | Fluxo de caixa na API: previsão de 30 dias com os dados reais da pessoa | RF-FLX-01, 02, 04 | M3-05, M2-07, M2-09 | A |
+| M3-07 | Tela do fluxo de caixa: gráfico dos 30 dias e aviso do dia em que o saldo fica negativo | RF-FLX-01, 02 | M3-06 | A |
+| M3-08 | ⏬ Simular "e se": um gasto extra ou uma entrada a mais, e ver o efeito na previsão | RF-FLX-05 | M3-07 | A |
+| M3-09 | Contas a pagar e a receber na API: o mês por vencimento, atrasadas e marcar pago com a data (chama o serviço de lançamentos) | RF-CAL-01..03 | M2-04, M2-07 | B |
+| M3-10 | Tela do calendário: o que vence e o que entra, atrasadas em destaque, pagar ou receber em um toque | RF-CAL-01..03 | M3-09 | B |
+| M3-11 | Motor: dívidas, com juros por mês, parcelas restantes, peso na renda e qual custa mais caro | RF-DIV-01, 02 | M0-03 | B |
+| M3-12 | Dívidas na API e na tela (a tabela nasce no M2-14) | RF-DIV-01, 02 | M3-11, M2-14 | B |
+| M3-13 | Início completo: saldo total, quanto ainda pode gastar, próximas contas, fatura e alerta | RF-NAV-03 | M2-15, M3-02, M3-03, M3-09 | B |
+| M3-14 | Lembrete de conta a vencer por e-mail, pelo agendador (uma migração para não mandar duas vezes) | RF-LEM-01 | M3-09, M2-07, D-14 | B |
+
+Divisão do REQUISITOS.md: A em orçamento e fluxo de caixa, B em contas a pagar, dívidas, Início e lembrete. Cada um faz a sua parte de ponta a ponta (motor, API e tela). O M3-03 junta os alertas numa rota só para o Início (M3-13) ler sem conhecer cada área. O M3-14 espera a D-14 (serviço de e-mail). As migrações do M3-02 e do M3-14 vão em PRs separados (uma por PR).
+
 ## Onde os dois podem se atropelar
 
 | Ponto | Como evitar |
