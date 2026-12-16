@@ -1,0 +1,165 @@
+"use client";
+
+import { invoiceForPurchase, todayInSaoPaulo } from "@rumo/motor";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Card, Money } from "../components";
+import { cardsClient, type CardView } from "./client";
+import { cardCopy as text } from "./copy";
+import { Invoices } from "./invoices";
+
+// Cadastro e lista de cartões (M2-08, RF-CAR-01). As faturas e o limite disponível abrem por cartão (M2-10).
+
+/** "1.200,50" ou "1200,5" em centavos; `null` se não for um valor em reais. */
+export function parseCents(input: string): number | null {
+  const plain = input.trim().replace(/\./g, "");
+  if (!/^\d{1,10}(,\d{1,2})?$/.test(plain)) return null;
+  const [whole = "0", fraction = ""] = plain.split(",");
+  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+}
+
+const brDate = (date: string) => date.split("-").reverse().join("/");
+
+function parseDay(value: FormDataEntryValue | null): number | null {
+  const day = Number(value);
+  return Number.isInteger(day) && day >= 1 && day <= 31 ? day : null;
+}
+
+function NextInvoice({ card }: { card: CardView }) {
+  const invoice = invoiceForPurchase(
+    { closingDay: card.closingDay, dueDay: card.dueDay },
+    todayInSaoPaulo(new Date()),
+  );
+  return <small>{text.invoice(brDate(invoice.closesOn), brDate(invoice.dueOn))}</small>;
+}
+
+export function Cards() {
+  const client = useMemo(() => cardsClient(), []);
+  const [cards, setCards] = useState<CardView[]>([]);
+  const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = cards.find((card) => card.id === openId) ?? null;
+
+  useEffect(() => {
+    void client.list().then((result) => {
+      if (result.ok) setCards(result.value);
+      else setError(result.message);
+    });
+  }, [client]);
+
+  async function add(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setStatus("");
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const name = String(data.get("name") ?? "").trim();
+    const creditLimit = parseCents(String(data.get("limit") ?? ""));
+    const closingDay = parseDay(data.get("closingDay"));
+    const dueDay = parseDay(data.get("dueDay"));
+    if (!name) return setError(text.badName);
+    if (creditLimit === null) return setError(text.badLimit);
+    if (closingDay === null || dueDay === null) return setError(text.badDay);
+    setBusy(true);
+    const result = await client.create({ name, creditLimit, closingDay, dueDay });
+    setBusy(false);
+    if (!result.ok) return setError(result.message);
+    setCards((current) => [...current, result.value]);
+    setError("");
+    setStatus(text.saved(result.value.name));
+    form.reset();
+  }
+
+  async function archive(card: CardView) {
+    setBusy(true);
+    const result = await client.archive(card);
+    setBusy(false);
+    if (!result.ok) return setError(result.message);
+    setCards((current) => current.filter((item) => item.id !== card.id));
+    setStatus(text.archived(card.name));
+  }
+
+  return (
+    <>
+      {client.mock && <p className="muted">{text.mockNotice}</p>}
+      <div className="grid cards-grid">
+        <Card title={text.list} variant="full">
+          {cards.length === 0 ? (
+            <p>{text.empty}</p>
+          ) : (
+            <ul className="card-list">
+              {cards.map((card) => (
+                <li key={card.id}>
+                  <div>
+                    <strong>{card.name}</strong>
+                    <small>{text.dates(card.closingDay, card.dueDay)}</small>
+                    <NextInvoice card={card} />
+                  </div>
+                  <div className="card-list-side">
+                    <span className="muted">{text.creditLimit}</span>
+                    <Money cents={card.creditLimit} />
+                    <button
+                      type="button"
+                      aria-expanded={openId === card.id}
+                      onClick={() => setOpenId(openId === card.id ? null : card.id)}
+                    >
+                      {openId === card.id ? text.hideInvoices : text.showInvoices}
+                    </button>
+                    <button type="button" disabled={busy} onClick={() => void archive(card)}>
+                      {text.archive}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        {open && <Invoices key={open.id} card={open} client={client} />}
+        <Card title={text.add} variant="full">
+          <form
+            className="auth-form card-form"
+            method="post"
+            onSubmit={(event) => void add(event)}
+            onInput={() => setError("")}
+          >
+            <label>
+              {text.name}
+              <input name="name" required maxLength={80} placeholder={text.namePlaceholder} />
+            </label>
+            <label>
+              {text.limit}
+              <input
+                name="limit"
+                required
+                inputMode="decimal"
+                placeholder={text.limitPlaceholder}
+              />
+            </label>
+            <div className="card-days">
+              <label>
+                {text.closing}
+                <input name="closingDay" type="number" min={1} max={31} step={1} required />
+              </label>
+              <label>
+                {text.due}
+                <input name="dueDay" type="number" min={1} max={31} step={1} required />
+              </label>
+            </div>
+            <small className="muted">{text.daysHint}</small>
+            {error && (
+              <p className="card-error" role="alert">
+                {error}
+              </p>
+            )}
+            <button type="submit" className="auth-link" disabled={busy}>
+              {busy ? text.saving : text.add}
+            </button>
+            <p className="auth-status" role="status">
+              {status}
+            </p>
+          </form>
+        </Card>
+      </div>
+    </>
+  );
+}

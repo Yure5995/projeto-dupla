@@ -1,7 +1,8 @@
 // Cliente dos lançamentos (M2-05, `GET/POST/PATCH/DELETE /v1/entries`, contas e categorias).
 // Mesmo jeito dos cartões do Oman: com NEXT_PUBLIC_AUTH_API=1 a web usa a API de verdade pelo próprio
 // endereço (/api/*, que o Next repassa para a API a partir do M0-09); a sessão vai no cookie.
-// Sem isso, usa um mock em memória com dados de exemplo.
+// Em produção é sempre a API, como no login (#123): uma variável faltando na Vercel não pode mostrar
+// dados de exemplo. Fora dela, sem NEXT_PUBLIC_AUTH_API=1, usa um mock em memória com dados de exemplo.
 
 export type EntryKind = "expense" | "income" | "transfer" | "adjustment" | "opening";
 
@@ -47,6 +48,13 @@ export interface NewEntry {
 }
 
 /** Só os campos que mudaram, mais a versão. `null` limpa o campo. */
+export interface NewTransfer {
+  fromAccountId: string;
+  toAccountId: string;
+  amount: number;
+  date: string;
+}
+
 export interface EntryChanges {
   version: number;
   amount?: number;
@@ -71,6 +79,7 @@ export interface EntriesClient {
   accounts(): Promise<Result<AccountOption[]>>;
   categories(): Promise<Result<CategoryOption[]>>;
   create(input: NewEntry): Promise<Result<EntryView>>;
+  transfer(input: NewTransfer): Promise<Result<EntryView>>;
   update(id: string, changes: EntryChanges): Promise<Result<EntryView>>;
   remove(id: string): Promise<Result<null>>;
   restore(id: string): Promise<Result<EntryView>>;
@@ -118,6 +127,7 @@ export const httpEntriesClient: EntriesClient = {
     return result.ok ? { ok: true, value: result.value.items } : result;
   },
   create: (input) => call<EntryView>("POST", "/entries", input),
+  transfer: (input) => call<EntryView>("POST", "/transfers", input),
   update: (id, changes) => call<EntryView>("PATCH", `/entries/${id}`, changes),
   remove: (id) => call<null>("DELETE", `/entries/${id}`),
   restore: (id) => call<EntryView>("POST", `/entries/${id}/restore`),
@@ -226,6 +236,22 @@ export function createMockEntriesClient(today: string): EntriesClient {
       entries = [...entries, entry];
       return { ok: true, value: entry };
     },
+    async transfer(input) {
+      const entry = make({
+        kind: "transfer",
+        date: input.date,
+        amount: input.amount,
+        accountId: input.fromAccountId,
+        recurrenceId: null,
+        categoryId: null,
+        description: null,
+        paid: true,
+        dueOn: null,
+      });
+      entry.toAccountId = input.toAccountId;
+      entries = [...entries, entry];
+      return { ok: true, value: entry };
+    },
     async update(id, { version, ...changes }) {
       const current = find(id);
       if (!current || current.deleted)
@@ -252,8 +278,13 @@ export function createMockEntriesClient(today: string): EntriesClient {
   };
 }
 
+let browserMock: { date: string; client: EntriesClient } | undefined;
+
 export function entriesClient(today: string): EntriesClient {
-  return process.env.NEXT_PUBLIC_AUTH_API === "1"
-    ? httpEntriesClient
-    : createMockEntriesClient(today);
+  if (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_AUTH_API === "1")
+    return httpEntriesClient;
+  if (typeof window === "undefined") return createMockEntriesClient(today);
+  if (browserMock?.date !== today)
+    browserMock = { date: today, client: createMockEntriesClient(today) };
+  return browserMock.client;
 }

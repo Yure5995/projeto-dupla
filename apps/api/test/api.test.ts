@@ -161,4 +161,21 @@ describe("configuração", () => {
     expect(() => readEnv({ ...base, MAIL_TRANSPORT: "console" })).toThrow(/MAIL_TRANSPORT/);
     expect(() => readEnv({ ...base, MAIL_TRANSPORT: "memory" })).toThrow(/MAIL_TRANSPORT/);
   });
+
+  it("com o Resend exige a chave e o remetente; vazio conta como não preenchido (D-14)", () => {
+    const base = { ...process.env, NODE_ENV: "production", MAIL_TRANSPORT: "resend" };
+    expect(() => readEnv({ ...base, RESEND_API_KEY: "", EMAIL_FROM: "" })).toThrow(
+      /RESEND_API_KEY/,
+    );
+    expect(() => readEnv({ ...base, RESEND_API_KEY: "re_teste" })).toThrow(/RESEND_API_KEY/);
+    const env = readEnv({ ...base, RESEND_API_KEY: "re_teste", EMAIL_FROM: "Rumo <oi@rumo.test>" });
+    expect(env.MAIL_TRANSPORT).toBe("resend");
+    // Fora de produção, sem chave, continua no terminal.
+    expect(
+      readEnv({ ...process.env, MAIL_TRANSPORT: "console", RESEND_API_KEY: "" }),
+    ).toMatchObject({
+      MAIL_TRANSPORT: "console",
+      RESEND_API_KEY: undefined,
+    });
+  });
 });
