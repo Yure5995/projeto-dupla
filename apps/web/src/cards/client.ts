@@ -1,5 +1,6 @@
 import { installmentPlan, invoiceForMonth, invoiceForPurchase, todayInSaoPaulo } from "@rumo/motor";
 import { civilDateSchema, moneyCentsSchema } from "@rumo/tipos";
+import { fetchWithSession } from "../auth/session-fetch";
 
 // Cliente dos cartões (M2-08, `GET/POST/PATCH /v1/cards`), das compras (M2-09) e das faturas (M2-10).
 // A web usa a API de verdade pelo próprio endereço (/api/*, que o Next repassa para a API, como no login
@@ -90,7 +91,7 @@ async function call<T>(
 ): Promise<CardResult<T>> {
   let response: Response;
   try {
-    response = await fetch(`/api/v1${path}`, {
+    response = await fetchWithSession(`/api/v1${path}`, {
       method,
       credentials: "include",
       headers: {
