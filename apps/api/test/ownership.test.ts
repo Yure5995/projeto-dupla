@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { todayInSaoPaulo } from "../src/common/civil-date";
 import { IS_PUBLIC } from "../src/common/public.decorator";
-import { freshEmail, startTestApp } from "./support/test-app";
+import { freshEmail, freshIp, startTestApp } from "./support/test-app";
 import type { TestApp, TestUser } from "./support/test-app";
 
 // "Outro usuário não acessa" (M0-13, RNF-SEG-13 e RNF-SEG-14).
@@ -65,6 +65,22 @@ async function anaEntry(ana: TestUser) {
   return {
     accountId: account.body.id as string,
     entry: entry.body as { id: string; version: number },
+  };
+}
+
+/** Ana com uma meta e um aporte de R$ 100,00 nela. */
+async function anaGoal(ana: TestUser) {
+  const goal = await ana
+    .post("/v1/goal")
+    .send({ kind: "car", target: 5_000_000, desiredMonth: todayInSaoPaulo().slice(0, 7) });
+  expect(goal.status).toBe(201);
+  const added = await ana
+    .post("/v1/goal/contributions")
+    .send({ date: todayInSaoPaulo(), amount: 10_000 });
+  expect(added.status).toBe(201);
+  return {
+    goal: goal.body as { id: string; version: number },
+    contributionId: added.body.contribution.id as string,
   };
 }
 
@@ -784,6 +800,57 @@ const cases: Record<string, Case> = {
     expect((await bia.del(`/v1/category-rules/${id}`)).status).toBe(404);
     expect((await ana.get("/v1/category-rules")).body.items).toHaveLength(1);
   },
+  "GET /v1/goal": async (ana, bia) => {
+    await anaGoal(ana);
+    const res = await bia.get("/v1/goal");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ goal: null });
+  },
+
+  "POST /v1/goal": async (ana, bia) => {
+    const { goal } = await anaGoal(ana);
+    // A Bia cria a meta dela: a da Ana não conta como "já existe".
+    const own = await bia
+      .post("/v1/goal")
+      .send({ kind: "property", target: 1_000, desiredMonth: todayInSaoPaulo().slice(0, 7) });
+    expect(own.status).toBe(201);
+    expect(own.body.id).not.toBe(goal.id);
+    expect((await ana.get("/v1/goal")).body.goal).toMatchObject({ id: goal.id, kind: "car" });
+  },
+
+  "PATCH /v1/goal": async (ana, bia) => {
+    const { goal } = await anaGoal(ana);
+    const attempt = await bia.patch("/v1/goal").send({ version: goal.version, target: 1 });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get("/v1/goal")).body.goal).toMatchObject({ target: 5_000_000 });
+  },
+
+  "DELETE /v1/goal": async (ana, bia) => {
+    const { goal } = await anaGoal(ana);
+    expect((await bia.del("/v1/goal")).status).toBe(404);
+    expect((await ana.get("/v1/goal")).body.goal).toMatchObject({ id: goal.id });
+  },
+
+  "GET /v1/goal/contributions": async (ana, bia) => {
+    await anaGoal(ana);
+    expect((await bia.get("/v1/goal/contributions")).status).toBe(404);
+  },
+
+  "POST /v1/goal/contributions": async (ana, bia) => {
+    await anaGoal(ana);
+    // Sem meta própria, a Bia não aporta na meta da Ana.
+    const attempt = await bia
+      .post("/v1/goal/contributions")
+      .send({ date: todayInSaoPaulo(), amount: 1 });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get("/v1/goal/contributions")).body.items).toHaveLength(1);
+  },
+
+  "DELETE /v1/goal/contributions/:id": async (ana, bia) => {
+    const { contributionId } = await anaGoal(ana);
+    expect((await bia.del(`/v1/goal/contributions/${contributionId}`)).status).toBe(404);
+    expect((await ana.get("/v1/goal/contributions")).body.items).toHaveLength(1);
+  },
 };
 
 interface Route {
@@ -850,7 +917,12 @@ describe("outro usuário não acessa (RNF-SEG-13, RNF-SEG-14)", () => {
     for (const route of closed) {
       const url = route.path.replace(/:\w+/g, "0190f0f0-0000-7000-8000-000000000000");
       const verb = route.method.toLowerCase() as "get" | "post" | "delete" | "put" | "patch";
-      const res = await t.http()[verb](url).set("X-Requested-With", "rumo");
+      // IP novo por chamada: com mais de 120 rotas, um IP só bateria no limite por minuto.
+      const res = await t
+        .http()
+        [verb](url)
+        .set("X-Requested-With", "rumo")
+        .set("X-Forwarded-For", freshIp());
       expect({ route: route.key, status: res.status, code: res.body.code }).toEqual({
         route: route.key,
         status: 401,
