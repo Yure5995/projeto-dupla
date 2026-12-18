@@ -1,4 +1,4 @@
-import { EMAIL_CONTEXT } from "../../auth/auth.constants";
+import { CPF_CONTEXT, EMAIL_CONTEXT } from "../../auth/auth.constants";
 import { Prisma } from "../../generated/prisma/client";
 import type { Bytes } from "./field-cipher";
 
@@ -41,6 +41,7 @@ const bytesColumn = (
  */
 export const ENCRYPTED_FIELDS: readonly EncryptedField[] = [
   bytesColumn("users", "email_ciphertext", "id", () => EMAIL_CONTEXT),
+  bytesColumn("users", "cpf_ciphertext", "id", () => CPF_CONTEXT),
   bytesColumn("email_changes", "new_email_ciphertext", "user_id", () => EMAIL_CONTEXT),
   bytesColumn("entries", "notes_ciphertext", "space_id", notesContext),
   {

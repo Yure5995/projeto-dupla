@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { CPF_CONTEXT } from "../src/auth/auth.constants";
+import { FieldCipher } from "../src/common/crypto/field-cipher";
+import { readEnv } from "../src/config/env";
 import { Prisma } from "../src/generated/prisma/client";
 import { ACCOUNT_DELETION_JOB } from "../src/privacy/account-deletion.service";
 import { DATA_REGISTRY } from "../src/privacy/data-registry";
@@ -89,7 +92,11 @@ describe("exportar os dados (RNF-SEG-36)", () => {
       tables: Record<string, Record<string, unknown>[]>;
     };
     expect(data.format).toBe("rumo-export/1");
-    expect(data.tables.User![0]).toMatchObject({ id: user.id, email: user.email });
+    expect(data.tables.User![0]).toMatchObject({
+      id: user.id,
+      email: user.email,
+      cpf: user.cpf,
+    });
     expect(data.tables.Entry!.find((e) => e.notes)).toMatchObject({
       notes: "observação secreta",
       description: "=SOMA(1;2)",
@@ -111,6 +118,7 @@ describe("exportar os dados (RNF-SEG-36)", () => {
     const lines = file.text.split("\r\n");
     expect(lines[0]).toBe(`${String.fromCharCode(0xfeff)}Tabela;Registro;Campo;Valor`);
     expect(lines).toContain(`User;${user.id};email;${user.email}`);
+    expect(lines.some((line) => line.startsWith(`User;${user.id};cpf;`))).toBe(true);
     expect(file.text).toContain(`;description;"'=SOMA(1;2)"`);
   });
 });
@@ -176,6 +184,9 @@ describe("apagar a conta (RNF-SEG-35, RNF-SEG-19)", () => {
     expect(await t.prisma.consent.count({ where: { userId: user.id } })).toBe(0);
     expect(await t.prisma.loginCode.count({ where: { emailHash } })).toBe(0);
     expect((await user.get("/v1/me")).status).toBe(401);
+    // O CPF sai junto e fica livre para um cadastro novo.
+    const cpfHash = FieldCipher.fromEnv(readEnv()).blindIndex(user.cpf, CPF_CONTEXT);
+    expect(await t.prisma.user.count({ where: { cpfHash } })).toBe(0);
 
     const deleted = await t.prisma.securityEvent.findFirst({
       where: { userId: user.id, kind: "account_deleted" },

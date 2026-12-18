@@ -1,6 +1,6 @@
 "use client";
 
-import { Consent } from "@rumo/tipos";
+import { Consent, Cpf } from "@rumo/tipos";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Card } from "../components";
@@ -9,7 +9,7 @@ import { authClient, type AuthFailure } from "./client";
 import { authCopy as text } from "./copy";
 import { clearDiagnosisDraft } from "../diagnosis/draft";
 
-// Fluxo da D-05 e do docs/CONTRATO-LOGIN.md: e-mail → código → aceite (só conta nova) → dentro.
+// Fluxo da D-05 e do docs/CONTRATO-LOGIN.md: e-mail → código → CPF e aceite (só conta nova) → dentro.
 type Pending = { email: string; remember: boolean };
 type View =
   | { phase: "email" }
@@ -22,6 +22,9 @@ const pendingOf = ({ email, remember }: Pending): Pending => ({ email, remember 
 
 // Erros em que o código não serve mais: a pessoa precisa pedir outro (contrato, seção 3).
 const deadCode = new Set(["code_expired", "too_many_attempts"]);
+
+// Erros do cadastro que a pessoa resolve na própria tela do aceite: o código continua valendo.
+const signupErrors = new Set(["cpf_required", "signup_refused", "validation_failed"]);
 
 function useClock(deadline: number) {
   const [now, setNow] = useState(() => Date.now());
@@ -78,9 +81,10 @@ export function Login() {
     void sendCode({ email, remember }, text.codeSent(email));
   }
 
-  async function verify(from: Pending, code: string, withConsent: boolean) {
+  // `cpf` só vem da tela do cadastro, junto com o aceite. Não fica guardado no estado da tela.
+  async function verify(from: Pending, code: string, cpf?: string) {
     const pending = pendingOf(from);
-    const consent = withConsent
+    const consent = cpf
       ? Consent.parse({
           termsVersion: legalVersions.terms,
           privacyVersion: legalVersions.privacy,
@@ -92,7 +96,7 @@ export function Login() {
       email: pending.email,
       code,
       rememberDevice: pending.remember,
-      ...(consent ? { consent } : {}),
+      ...(consent && cpf ? { consent, cpf } : {}),
     });
     setBusy(false);
     if (result.ok) {
@@ -103,6 +107,7 @@ export function Login() {
     if (result.code === "consent_required") {
       return show({ phase: "consent", code, ...pending }, text.consentRequired);
     }
+    if (cpf && signupErrors.has(result.code)) return fail(result);
     setView({ phase: "verify", locked: deadCode.has(result.code), ...pending });
     fail(result);
   }
@@ -110,7 +115,7 @@ export function Login() {
   function submitCode(event: FormEvent<HTMLFormElement>, pending: Pending) {
     event.preventDefault();
     const input = event.currentTarget.querySelector<HTMLInputElement>("#login-code");
-    if (input) void verify(pending, input.value, false);
+    if (input) void verify(pending, input.value);
   }
 
   function accept(event: FormEvent<HTMLFormElement>, pending: Pending & { code: string }) {
@@ -122,7 +127,13 @@ export function Login() {
       setError(text.consentMissing);
       return;
     }
-    void verify(pending, pending.code, true);
+    const cpf = Cpf.safeParse(form.querySelector<HTMLInputElement>("#signup-cpf")?.value ?? "");
+    if (!cpf.success) {
+      setError(text.cpfInvalid);
+      return;
+    }
+    setError("");
+    void verify(pending, pending.code, cpf.data);
   }
 
   async function logout() {
@@ -220,6 +231,21 @@ export function Login() {
                 </Link>
               </li>
             </ul>
+            <label>
+              {text.cpf}
+              <input
+                id="signup-cpf"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={14}
+                required
+                aria-describedby={error ? "cpf-purpose auth-error" : "cpf-purpose"}
+              />
+            </label>
+            <p id="cpf-purpose" className="muted">
+              {text.cpfPurpose}
+            </p>
             <label className="auth-check">
               <input type="checkbox" id="accept-terms" required {...errorProps} />
               {text.acceptTerms}

@@ -1,10 +1,11 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 // Login de ponta a ponta (M0-13, RNF-QUA-04): pedir o código, digitar, aceitar os termos e entrar.
 // Roda com o mock do contrato (docs/CONTRATO-LOGIN.md, seção 7): o código é 000000 e um e-mail que começa
 // com "novo" simula uma conta nova. O fluxo com a API de verdade está nos testes da API (auth.test.ts).
 
-test("conta nova: código, aceite dos termos e entrar", async ({ page }) => {
+test("conta nova: código, CPF, aceite dos termos e entrar", async ({ page }) => {
   await page.goto("/entrar");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
@@ -17,15 +18,48 @@ test("conta nova: código, aceite dos termos e entrar", async ({ page }) => {
   await page.getByLabel("Código de 6 números").fill("000000");
   await page.getByRole("button", { name: "Confirmar código" }).click();
   await expect(page.getByRole("status")).toHaveText(
-    "Falta só aceitar os termos para criar a conta.",
+    "Falta só informar o CPF e aceitar os termos para criar a conta.",
   );
 
+  await expect(page.getByText("Usamos seu CPF para manter uma conta por pessoa.")).toBeVisible();
+  await page.getByLabel("CPF", { exact: true }).fill("529.982.247-25");
   await page.getByLabel("Li e aceito os Termos de uso e a Política de privacidade.").check();
   await page.getByLabel("Declaro que tenho 18 anos ou mais.").check();
   await page.getByRole("button", { name: "Criar minha conta" }).click();
 
   await expect(page.getByText("Você entrou como novo.teste@exemplo.com.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
+});
+
+test("CPF errado ou recusado: explica, continua na tela e dá para corrigir", async ({ page }) => {
+  await page.goto("/entrar");
+  await page.getByLabel("E-mail").fill("novo.cpf@exemplo.com");
+  await page.getByRole("button", { name: "Receber código" }).click();
+  await page.getByLabel("Código de 6 números").fill("000000");
+  await page.getByRole("button", { name: "Confirmar código" }).click();
+
+  const cpf = page.getByLabel("CPF", { exact: true });
+  const create = page.getByRole("button", { name: "Criar minha conta" });
+  await page.getByLabel("Li e aceito os Termos de uso e a Política de privacidade.").check();
+  await page.getByLabel("Declaro que tenho 18 anos ou mais.").check();
+
+  await cpf.fill("529.982.247-24");
+  await create.click();
+  await expect(page.getByText("Confira os números do CPF.")).toBeVisible();
+
+  // CPF fictício que o mock recusa. A mensagem não conta se ele já tem conta.
+  await cpf.fill("123.456.789-09");
+  await create.click();
+  await expect(page.getByText("Não deu para criar a conta com esses dados.")).toBeVisible();
+
+  const result = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(result.violations.map((v) => v.id)).toEqual([]);
+
+  await cpf.fill("52998224725");
+  await create.click();
+  await expect(page.getByText("Você entrou como novo.cpf@exemplo.com.")).toBeVisible();
 });
 
 test("quem já tem conta entra só com o código", async ({ page }) => {

@@ -5,6 +5,10 @@ model User {
   id              String    @id @default(uuid(7)) @db.Uuid
   emailCiphertext Bytes     @map("email_ciphertext")
   emailHash       Bytes     @unique @map("email_hash")
+  /// CPF (M2-24), cifrado, com índice cego para ter uma conta por CPF. Os dois juntos ou nenhum:
+  /// vazio só em conta criada antes do M2-24.
+  cpfCiphertext   Bytes?    @map("cpf_ciphertext")
+  cpfHash         Bytes?    @unique @map("cpf_hash")
   /// Perfil (RF-CON-09): os dois são opcionais; vazio é `null`.
   name            String?   @db.VarChar(80)
   city            String?   @db.VarChar(80)
