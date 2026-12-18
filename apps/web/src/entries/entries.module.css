@@ -56,7 +56,7 @@
   flex-wrap: wrap;
 }
 .pending {
-  color: #8a4b00;
+  color: var(--warning);
   font-weight: 700;
 }
 .button,
@@ -73,7 +73,7 @@
 }
 .primary {
   background: var(--blue);
-  color: var(--paper);
+  color: var(--on-primary);
 }
 .link {
   min-height: 48px;
@@ -127,7 +127,7 @@
   min-height: 48px;
 }
 .error {
-  color: #b3361f;
+  color: var(--danger);
   font-weight: 700;
 }
 .status:empty {

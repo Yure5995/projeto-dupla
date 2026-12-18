@@ -1,0 +1,143 @@
+/* Tela de contas recorrentes (M2-18). Arquivo próprio para não cruzar com o globals.css dos outros PRs. */
+.grid {
+  margin-top: 16px;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list > li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.list > li:last-child {
+  border-bottom: 0;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.info {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.side {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+  margin-left: auto;
+}
+.rowActions,
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.entries,
+.confirm {
+  margin-top: 12px;
+  padding: 16px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+}
+.entries .side {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.confirm {
+  border-color: var(--danger, #b3361f);
+}
+.confirm .actions {
+  margin-top: 12px;
+}
+.button,
+.primary,
+.danger {
+  min-height: 48px;
+  border: 2px solid var(--blue);
+  border-radius: 16px;
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 750;
+  background: var(--paper);
+  color: var(--blue);
+  cursor: pointer;
+}
+.primary {
+  background: var(--blue);
+  color: var(--on-primary, var(--paper));
+}
+.danger {
+  border-color: var(--danger, #b3361f);
+  color: var(--danger, #b3361f);
+}
+.button:disabled,
+.primary:disabled,
+.danger:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.button:focus-visible,
+.primary:focus-visible,
+.danger:focus-visible,
+.form :is(input, select):focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.form {
+  max-width: 540px;
+}
+.form select {
+  min-height: 48px;
+  width: 100%;
+  border: 2px solid var(--muted);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font: inherit;
+  background: var(--paper);
+  color: var(--ink);
+}
+.edit {
+  margin-bottom: 8px;
+}
+.choices {
+  display: flex;
+  gap: 4px 16px;
+  flex-wrap: wrap;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.choices legend {
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.choices small {
+  flex-basis: 100%;
+}
+.form .choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+}
+/* O globals.css dá largura total a todo campo do formulário; o botão de escolha fica no tamanho dele. */
+.form .choice input[type="radio"] {
+  width: 22px;
+  min-height: 22px;
+  accent-color: var(--blue);
+}
+.error {
+  color: var(--danger, #b3361f);
+  font-weight: 700;
+}
+.status:empty {
+  margin: 0;
+}

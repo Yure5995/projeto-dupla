@@ -6,27 +6,32 @@ import { cashFlowCopy } from "../../src/cash-flow/copy";
 import { Card, MoneyList } from "../../src/components";
 import { copy } from "../../src/copy";
 import { entriesCopy } from "../../src/entries/copy";
+import { recurrencesCopy } from "../../src/recurrences/copy";
+import styles from "./control.module.css";
+
+const shortcuts = [
+  { href: "/lancamentos", label: entriesCopy.open },
+  { href: "/orcamento", label: budgetCopy.open },
+  { href: "/cartoes", label: cardCopy.open },
+  { href: "/categorias", label: categoriesCopy.open },
+  { href: "/fluxo-de-caixa", label: cashFlowCopy.open },
+  { href: "/recorrentes", label: recurrencesCopy.open },
+];
 
 export default function Control() {
   const text = copy.control;
   return (
     <>
       <h1>{text.title}</h1>
-      <Link className="auth-link" href="/lancamentos">
-        {entriesCopy.open}
-      </Link>
-      <Link className="auth-link" href="/orcamento">
-        {budgetCopy.open}
-      </Link>
-      <Link className="auth-link card-entry-link" href="/cartoes">
-        {cardCopy.open}
-      </Link>
-      <Link className="auth-link" href="/categorias">
-        {categoriesCopy.open}
-      </Link>
-      <Link className="auth-link" href="/fluxo-de-caixa">
-        {cashFlowCopy.open}
-      </Link>
+      <ul className={styles.shortcuts} aria-label="Atalhos do Controle">
+        {shortcuts.map(({ href, label }) => (
+          <li key={href}>
+            <Link className="auth-link" href={href}>
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
       <div className="grid">
         <Card title={text.accounts}>
           <MoneyList
