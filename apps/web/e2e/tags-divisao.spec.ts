@@ -99,10 +99,16 @@ test("a parte nova já vem com o que falta, e a tela cabe em 320 px", async ({ p
   await form.getByRole("button", { name: "Adicionar categoria" }).click();
   const third = form.getByRole("group", { name: "Parte 3" });
   await expect(third.getByLabel("Valor (R$)")).toHaveValue("25,00");
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  // Só o conteúdo, sem o menu de baixo. Fonte larga, como a de alguns celulares e a do CI.
+  await page.addStyleTag({ content: "* { font-family: Verdana, 'DejaVu Sans' !important; }" });
+  const outside = await page
+    .locator("main > :not(nav), main > :not(nav) *")
+    .evaluateAll((all) =>
+      all
+        .filter((e) => e.getBoundingClientRect().right > innerWidth)
+        .map((e) => `${e.tagName} ${e.textContent.slice(0, 40)}`),
+    );
+  expect(outside).toEqual([]);
   await third.getByRole("button", { name: "Apagar a parte 3" }).click();
   await expect(third).toHaveCount(0);
 });
