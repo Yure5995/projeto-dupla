@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
+import { CpfGate } from "../src/auth/cpf-gate";
 import { Navigation } from "../src/navigation";
 import { copy } from "../src/copy";
 import { entriesCopy } from "../src/entries/copy";
@@ -33,7 +34,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </header>
         <main>
           <Navigation />
-          {children}
+          <CpfGate>{children}</CpfGate>
         </main>
       </body>
     </html>

@@ -1,3 +1,4 @@
+import { Cpf } from "@rumo/tipos";
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 
@@ -24,10 +25,12 @@ export const UpdateProfileBody = z
 
 export class UpdateProfileDto extends createZodDto(UpdateProfileBody) {}
 
+export class SetCpfDto extends createZodDto(z.strictObject({ cpf: Cpf })) {}
+
 export interface ProfileView {
   name: string | null;
   city: string | null;
-  /** CPF mascarado (`***.982.247-**`); `null` em conta criada antes do M2-24. Só leitura. */
+  /** CPF mascarado (`***.982.247-**`); `null` em conta antiga que ainda não informou. */
   maskedCpf: string | null;
   version: number;
 }
