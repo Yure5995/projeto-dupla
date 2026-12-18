@@ -288,3 +288,121 @@ describe("comparador (RF-CMP-03, 05, 06, 07)", () => {
     expect(result.motorVersion).toMatch(/^\d+\.\d+\.\d+/);
   });
 });
+
+describe("plano escolhido (RF-CMP-08)", () => {
+  interface Plan {
+    id: string;
+    path: string;
+    chosenAt: string;
+    motorVersion: string;
+    inputs: Record<string, unknown>;
+    today: string;
+    goal: { target: number; saved: number };
+    surplusAvailable: number;
+    option: Option;
+  }
+
+  const choose = async (user: TestUser, body: Record<string, unknown>, key?: string) => {
+    const req = user.post("/v1/plan");
+    if (key) req.set("Idempotency-Key", key);
+    return req.send(body);
+  };
+
+  it("sem plano, o GET devolve null", async () => {
+    const user = await withGoal();
+    const res = await user.get("/v1/plan");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ plan: null });
+  });
+
+  it("guarda a opção que a API recalculou, com as premissas e a versão do motor", async () => {
+    const user = await withGoal();
+    const inputs = { termMonths: 48, downPayment: 1_500_000 };
+    const result = await compare(user, inputs);
+    const sac = find(result, "financing_sac");
+
+    const res = await choose(user, { path: "financing_sac", partnerId: sac.partner!.id, inputs });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    const plan = res.body as Plan;
+    expect(plan).toMatchObject({
+      path: "financing_sac",
+      motorVersion: result.motorVersion,
+      inputs,
+      today: result.today,
+      goal: { target: price, saved },
+      surplusAvailable: result.surplus.available,
+    });
+    expect(plan.option).toEqual(sac);
+    expect((await user.get("/v1/plan")).body.plan).toEqual(plan);
+
+    const event = await t.prisma.usageEvent.findFirst({
+      where: { name: "plan_chosen" },
+      orderBy: { id: "desc" },
+    });
+    expect(event?.properties).toEqual({ path: "financing_sac", previous: "none" });
+  });
+
+  it("trocar de caminho guarda o anterior e conta a troca", async () => {
+    const user = await withGoal();
+    const result = await compare(user);
+    const consortium = find(result, "consortium");
+    const first = await choose(user, { path: "consortium", partnerId: consortium.partner!.id });
+    expect(first.status).toBe(201);
+    const second = await choose(user, { path: "savings" });
+    expect(second.status, JSON.stringify(second.body)).toBe(201);
+
+    expect((await user.get("/v1/plan")).body.plan).toMatchObject({ path: "savings" });
+    const rows = await t.prisma.plan.findMany({
+      where: { id: { in: [first.body.id, second.body.id] } },
+      orderBy: { chosenAt: "asc" },
+    });
+    expect(rows.map((r) => [r.path, r.replacedAt !== null])).toEqual([
+      ["consortium", true],
+      ["savings", false],
+    ]);
+    const event = await t.prisma.usageEvent.findFirst({
+      where: { name: "plan_chosen" },
+      orderBy: { id: "desc" },
+    });
+    expect(event?.properties).toEqual({ path: "savings", previous: "consortium" });
+  });
+
+  it("clique duplo com a mesma chave não cria dois planos", async () => {
+    const user = await withGoal();
+    const a = await choose(user, { path: "savings" }, "plano-duplo-0001");
+    const b = await choose(user, { path: "savings" }, "plano-duplo-0001");
+    expect(a.status).toBe(201);
+    expect(b.status).toBe(201);
+    expect(b.headers["idempotent-replayed"]).toBe("true");
+    expect(b.body).toEqual(a.body);
+    const goal = (await user.get("/v1/goal")).body.goal as { id: string };
+    expect(await t.prisma.plan.count({ where: { goalId: goal.id } })).toBe(1);
+  });
+
+  it("recusa caminho que não sai do comparador com essas premissas", async () => {
+    const user = await withGoal();
+    // Sem lance, não há "consórcio com lance".
+    const consortiumId = (
+      await t.prisma.partner.findFirstOrThrow({ where: { kind: "consortium" } })
+    ).id;
+    const noBid = await choose(user, { path: "consortium_bid", partnerId: consortiumId });
+    expect(noBid.status).toBe(422);
+    expect(noBid.body.code).toBe("option_unavailable");
+    // Parceiro errado para o caminho, e "juntar" com parceiro.
+    expect((await choose(user, { path: "financing_price", partnerId: consortiumId })).status).toBe(
+      422,
+    );
+    expect((await choose(user, { path: "savings", partnerId: consortiumId })).status).toBe(422);
+    expect((await user.get("/v1/plan")).body.plan).toBeNull();
+  });
+
+  it("sem meta não escolhe, e apagar a meta apaga os planos", async () => {
+    const lone = await t.signIn("bia");
+    expect((await choose(lone, { path: "savings" })).status).toBe(404);
+
+    const user = await withGoal();
+    expect((await choose(user, { path: "savings" })).status).toBe(201);
+    expect((await user.del("/v1/goal")).status).toBe(204);
+    expect((await user.get("/v1/plan")).body.plan).toBeNull();
+  });
+});

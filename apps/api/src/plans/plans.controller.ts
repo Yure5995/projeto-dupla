@@ -1,17 +1,23 @@
-import { Body, Controller, HttpCode, Post } from "@nestjs/common";
-import { ApiTags } from "@nestjs/swagger";
+import { Body, Controller, Get, Headers, HttpCode, Post, Res } from "@nestjs/common";
+import { ApiHeader, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
+import type { Response } from "express";
 
 import { CurrentAuth } from "../auth/auth.guard";
 import type { AuthContext } from "../auth/sessions.service";
-import { CompareDto } from "./plans.schemas";
+import { IdempotencyService } from "../common/idempotency.service";
+import { idempotencyHeader, respond } from "../entries/entries.controller";
+import { ChoosePlanDto, CompareDto } from "./plans.schemas";
 import { PlansService } from "./plans.service";
 
-/** Plano de compra: o comparador (M4-03) e, depois, o plano escolhido (M4-04). */
+/** Plano de compra: o comparador (M4-03) e o plano escolhido (M4-04). */
 @ApiTags("plan")
 @Controller("plan")
 export class PlansController {
-  constructor(private readonly plans: PlansService) {}
+  constructor(
+    private readonly plans: PlansService,
+    private readonly idempotency: IdempotencyService,
+  ) {}
 
   /**
    * Compara os caminhos para a meta com as premissas do corpo (RF-CMP-07). É POST porque leva as
@@ -22,5 +28,34 @@ export class PlansController {
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   async compare(@CurrentAuth() auth: AuthContext, @Body() body: CompareDto) {
     return this.plans.compare(auth.userId, body);
+  }
+
+  /** O plano escolhido agora (RF-CMP-08), ou `{ plan: null }`. */
+  @Get()
+  async current(@CurrentAuth() auth: AuthContext) {
+    return { plan: await this.plans.current(auth.userId) };
+  }
+
+  /** Escolhe um caminho do comparador. Trocar guarda o plano anterior. */
+  @Post()
+  @ApiHeader(idempotencyHeader)
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async choose(
+    @CurrentAuth() auth: AuthContext,
+    @Body() body: ChoosePlanDto,
+    @Headers("idempotency-key") key: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    // A conta vem antes da transação: ela só lê, e a transação fica curta.
+    const prepared = await this.plans.prepareChoice(auth.userId, body);
+    const result = await this.idempotency.run(
+      { userId: auth.userId, key, method: "POST", path: "/v1/plan", body },
+      201,
+      (tx) => this.plans.chooseInTx(tx, prepared),
+    );
+    if (!result.replayed) {
+      await this.plans.trackChoice(result.body.plan.path, result.body.previousPath);
+    }
+    return respond(res, { ...result, body: result.body.plan });
   }
 }

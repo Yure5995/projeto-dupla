@@ -35,4 +35,19 @@ export const CompareBody = z.strictObject({
 
 export type CompareInput = z.infer<typeof CompareBody>;
 
+/**
+ * Escolher um caminho (RF-CMP-08). A API refaz a conta com as mesmas premissas e guarda o que o motor
+ * devolver: os números nunca vêm do aparelho.
+ */
+export const ChoosePlanBody = z.strictObject({
+  path: z.enum(["savings", "consortium", "consortium_bid", "financing_price", "financing_sac"]),
+  /** Parceiro da opção. Fica de fora (ou nulo) em "juntar". */
+  partnerId: z.uuid().nullable().optional(),
+  /** As mesmas premissas mandadas ao comparador. */
+  inputs: CompareBody.default({}),
+});
+
+export type ChoosePlanInput = z.infer<typeof ChoosePlanBody>;
+
 export class CompareDto extends createZodDto(CompareBody) {}
+export class ChoosePlanDto extends createZodDto(ChoosePlanBody) {}
