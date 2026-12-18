@@ -77,7 +77,7 @@ test("os caminhos aparecem do menor custo para o maior, com o cabe e a comissão
   // RF-CMP-05: a comissão de cada parceiro.
   const consortium = option(page, "Consórcio sem lance");
   await expect(consortium.getByText("Por sorteio, em qualquer mês do prazo")).toBeVisible();
-  await expect(consortium.getByText(/o Rumo recebe R\$ 500,00 \(1,00% da carta\)/)).toBeVisible();
+  await expect(consortium.getByText("o Rumo recebe R$ 500,00 (1,00% da carta)")).toBeVisible();
 
   // RF-CMP-06: as premissas à vista.
   await consortium.getByText("Premissas da conta").click();
@@ -93,7 +93,7 @@ test("mudar o prazo e simular um lance refaz a conta na hora", async ({ page }) 
   await expect(page.getByText("Caminhos recalculados.")).toBeVisible();
   const consortium = option(page, "Consórcio sem lance");
   await expect(consortium.getByText("Não cabe no seu mês", { exact: true })).toBeVisible();
-  await expect(consortium.getByText(/Faltam R\$ 1\.037,50 por mês/)).toBeVisible();
+  await expect(consortium.getByText("Faltam R$ 1.037,50 por mês")).toBeVisible();
 
   await page.getByRole("button", { name: "Voltar ao padrão" }).click();
   await expect(
