@@ -54,24 +54,54 @@ mostra só o id da linha, nunca o conteúdo, e não mexe nela.
 
 ## Backup diário
 
-**⏳ Ainda não existe backup diário (RNF-SEG-12).** O que o Neon oferece, conferido em 2026-12-18:
+**⏳ Pronto, mas desligado** até alguém fazer os passos abaixo (RNF-SEG-12). Decisão de 2026-12-18 (Yure): cópia num
+armazenamento nosso, e não o backup agendado do Neon, que exige plano pago. O plano grátis do Neon só volta
+[até 6 horas](https://neon.com/docs/postgres/backup-restore/history-window).
 
-| Plano | Voltar no tempo | Cópias guardadas |
-|---|---|---|
-| Free | até 6 horas (e até 1 GB de mudanças) | 1, manual |
-| Launch (pago) | até 7 dias | agendadas |
-| Scale (pago) | até 30 dias | agendadas |
+Todo dia, perto das 3h17 de São Paulo, `.github/workflows/backup.yml` copia o banco, cifra e envia. O GitHub só tem
+a chave **pública**, que fecha e não abre: quem invadir o GitHub ou o armazenamento não lê as cópias. O arquivo
+aberto nunca é gravado no disco do GitHub nem vira artefato, porque o repositório é público.
 
-Fontes: [janela de histórico](https://neon.com/docs/postgres/backup-restore/history-window) e
-[backups](https://neon.com/docs/postgres/backup-restore/backups).
+### Ligar (uma vez, quem tem as contas)
 
-Falta escolher, antes de entrar gente de verdade:
+1. **Armazenamento:** escolha um serviço compatível com S3 e crie um bucket **privado**, só para isto, com:
+   - regra de ciclo de vida que **apaga os arquivos com 30 dias** (RNF-SEG-35);
+   - uma chave de acesso que só enxerga esse bucket, de preferência só para gravar.
 
-- **Cópia agendada do Neon:** a mais simples; exige plano pago.
-- **`pg_dump` diário num armazenamento nosso:** exige escolher o lugar e cifrar o arquivo antes de enviar. **Não
-  serve como artefato do GitHub Actions:** o repositório é público.
+   Fornecedor novo pede linha no `docs/MAPA-DE-DADOS.md` (seção 4), com a região.
+2. **Chave do backup:** no seu computador, na raiz do projeto, com um caminho **fora do repositório**:
 
-Nos dois casos, as cópias vencem em até 30 dias (RNF-SEG-35).
+   ```sh
+   node apps/api/scripts/backup-file.mts criar-chave CAMINHO/rumo-backup-privada.pem
+   ```
+
+   O que aparece na tela é a chave pública (passo 4). Guarde o arquivo no gerenciador de senhas, em dois lugares, e
+   apague do computador. **Sem a chave privada, nenhum backup abre.**
+3. **Papel só de leitura:** no Neon, no banco de produção e como dono, rode `apps/api/prisma/sql/backup-role.sql` e
+   defina a senha de `rumo_backup`.
+4. **GitHub**, em Settings → Environments, crie o ambiente `backup` e libere só a branch `main`. Nele, ponha:
+
+   | Tipo | Nome | Valor |
+   |---|---|---|
+   | Secret | `BACKUP_DATABASE_URL` | Conexão **direta** (sem `-pooler`) do `rumo_backup` |
+   | Secret | `BACKUP_S3_ACCESS_KEY_ID` | Do armazenamento |
+   | Secret | `BACKUP_S3_SECRET_ACCESS_KEY` | Do armazenamento |
+   | Variable | `BACKUP_PUBLIC_KEY` | A chave pública inteira, com as linhas BEGIN e END |
+   | Variable | `BACKUP_S3_ENDPOINT` | Endereço S3 do serviço, com `https://` |
+   | Variable | `BACKUP_S3_BUCKET` | Nome do bucket |
+   | Variable | `BACKUP_S3_REGION` | Região que o serviço pedir |
+
+5. Por último, em Settings → Secrets and variables → Actions → Variables, crie `BACKUP_ENABLED` = `true`. Ela fica no
+   **repositório**, não no ambiente.
+6. Em Actions → **Backup do banco** → **Run workflow**, rode uma vez e veja se o arquivo chegou ao bucket. Depois faça
+   o teste de restauração.
+
+### No dia a dia
+
+- Se uma cópia falhar, o GitHub avisa por e-mail. Confira nas configurações de notificação se o aviso está ligado.
+- O GitHub **desliga rotinas agendadas de repositório público parado há 60 dias**. Uma vez por mês, veja se o arquivo
+  de ontem está no bucket.
+- Cada PR que mexe nestes arquivos faz um ensaio completo com dados fictícios: copia, cifra, abre, restaura e confere.
 
 ## Teste de restauração
 
@@ -79,15 +109,26 @@ Faça uma vez antes do beta, depois a cada 3 meses e sempre que mudar o jeito do
 banco em uso: a cópia vai para uma **branch nova** do Neon.
 
 1. Anote a hora de início e, no banco em uso, quantas linhas há em `users`, `entries` e `movements`.
-2. No Neon, crie uma branch a partir do backup ou de um momento passado. Se for um arquivo de `pg_dump`, crie uma
-   branch vazia e use `pg_restore`.
-3. Conte as mesmas tabelas na branch restaurada. A diferença tem que caber no que mudou desde o backup.
-4. Faça o arquivo do passo 5 da troca de chave com a `DATABASE_URL` **da branch restaurada** e rode o script **sem**
+2. Baixe o arquivo mais novo do bucket e abra com a chave privada, tudo fora do repositório:
+
+   ```sh
+   node apps/api/scripts/backup-file.mts abrir CAMINHO/rumo-backup-privada.pem CAMINHO/copia.rumobkp CAMINHO/banco.dump
+   ```
+
+   No Neon, crie uma branch e nela um banco vazio, `restaurado`. Com as ferramentas do Postgres 18 instaladas:
+
+   ```sh
+   pg_restore --no-owner --no-privileges --exit-on-error --clean --if-exists --dbname="CONEXAO_DO_DONO_NO_RESTAURADO" CAMINHO/banco.dump
+   ```
+
+   Depois rode `apps/api/prisma/sql/app-role.sql` nele, porque as permissões não vão na cópia.
+3. Conte as mesmas tabelas no banco restaurado. A diferença tem que caber no que mudou desde o backup.
+4. Faça o arquivo do passo 5 da troca de chave com a `DATABASE_URL` **do banco restaurado** e rode o script **sem**
    `--gravar`. Ele abre todos os campos cifrados: "não abriram" tem que ser 0. É a prova de que o backup e as chaves
    guardadas combinam.
-5. Suba a API no seu computador apontando para essa branch, com `SCHEDULER_ENABLED=false` e `MAIL_TRANSPORT=console`
+5. Suba a API no seu computador apontando para esse banco, com `SCHEDULER_ENABLED=false` e `MAIL_TRANSPORT=console`
    para não mandar e-mail a ninguém, e entre com uma conta de teste.
-6. Apague a branch restaurada e o arquivo, e anote abaixo.
+6. Apague a branch, a cópia aberta, a chave privada baixada e o arquivo de variáveis, e anote abaixo.
 
 | Data | Quem | Backup de quando | Tempo até voltar | Deu certo? |
 |---|---|---|---|---|

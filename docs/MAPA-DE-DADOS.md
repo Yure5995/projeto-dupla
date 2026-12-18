@@ -79,7 +79,8 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | **Vercel** | Requisições do navegador, que o servidor do Next repassa para a API | Hospedar a web | ⏳ confirmar região | D-06, D-13 |
 | **Resend** | E-mail da pessoa e o texto do e-mail (código de login, aviso de aparelho novo, troca de e-mail) | Mandar e-mails | ⏳ confirmar região | D-14 |
 | **Monitoramento de erros** | Nome do erro, status e pilha, sem corpo da requisição | Saber quando a API quebra | ⏳ serviço a escolher (hoje só um endereço opcional, M0-12) | M0-12 |
-| **GitHub** | Código, sem dados de pessoas (homologação e testes usam só dados fictícios, RNF-SEG-37) | Código e CI | — | — |
+| **GitHub** | Código, sem dados de pessoas (homologação e testes usam só dados fictícios, RNF-SEG-37). ⏳ Com o backup ligado, o banco passa pela máquina do Actions só durante a cópia e sai cifrado | Código, CI e cópia diária | — | — |
+| ⏳ Armazenamento do backup | Cópia diária do banco inteiro, cifrada antes do envio; ele não tem a chave | Recuperar o banco; as cópias vencem em 30 dias | ⏳ serviço e região a escolher | M7-13 |
 | ⏳ Provedor de IA | O mínimo da D-18 | Assistente | — | D-18 |
 | ⏳ Meta (WhatsApp) | Número, mensagens e áudio | Canal WhatsApp | — | D-04 |
 | ⏳ Parceiros | Só o que a pessoa autorizou, item por item | Encaminhamento | — | M4-12, D-17 |
