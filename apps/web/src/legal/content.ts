@@ -142,6 +142,12 @@ export const storedData = {
       retention: "Enquanto a conta existir.",
     },
     {
+      name: "Nome e cidade",
+      purpose: "Mostrar no seu perfil.",
+      detail: "Os dois são opcionais. Você vê, muda e apaga na aba Mais, em Seu perfil.",
+      retention: "Enquanto a conta existir ou até você apagar.",
+    },
+    {
       name: "Aceites dos termos e da privacidade",
       purpose: "Comprovar qual versão você aceitou e quando, e a declaração de 18 anos.",
       detail: "Guardamos o tipo do aceite, a versão do texto e a data.",

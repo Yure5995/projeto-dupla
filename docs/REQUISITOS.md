@@ -103,7 +103,7 @@ Todas funcionam em Mac, Windows e Linux. Conferir as versões atuais na hora de 
 - [ ] **RF-CON-06** Ver, em linguagem simples, quais dados o app guarda e para quê.
 - [ ] **RF-CON-07** Baixar todos os seus dados (LGPD).
 - [ ] **RF-CON-08** Apagar a conta e todos os dados (LGPD), com confirmação.
-- [ ] **RF-CON-09** Editar perfil: nome e cidade.
+- [x] **RF-CON-09** Editar perfil: nome e cidade.
 
 ### 3.2 Diagnóstico
 - [x] **RF-DIA-01** Fluxo guiado em etapas, começando pelas perguntas menos sensíveis (objetivo antes de renda e dívidas).

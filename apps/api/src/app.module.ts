@@ -25,6 +25,7 @@ import { HomeModule } from "./home/home.module";
 import { HealthController } from "./health/health.controller";
 import { ImportsModule } from "./imports/imports.module";
 import { MailModule } from "./mail/mail.module";
+import { ProfileModule } from "./profile/profile.module";
 import { RecurrencesModule } from "./recurrences/recurrences.module";
 import { RemindersModule } from "./reminders/reminders.module";
 import { SchedulerModule } from "./scheduler/scheduler.module";
@@ -58,6 +59,7 @@ const env = readEnv();
     ImportsModule,
     CategoryRulesModule,
     TagsModule,
+    ProfileModule,
   ],
   controllers: [HealthController],
   providers: [

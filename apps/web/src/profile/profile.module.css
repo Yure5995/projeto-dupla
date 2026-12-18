@@ -1,0 +1,54 @@
+/* Tela de perfil (M2-20). */
+.form {
+  display: grid;
+  gap: 8px;
+  max-width: 480px;
+}
+.form label {
+  font-weight: 700;
+}
+.form input {
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 8px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.button,
+.primary {
+  justify-self: start;
+  min-height: 48px;
+  border: 2px solid var(--blue);
+  border-radius: 16px;
+  padding: 8px 16px;
+  background: var(--paper);
+  color: var(--blue);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.primary {
+  margin-top: 8px;
+  background: var(--blue);
+  color: var(--paper);
+}
+.button:disabled,
+.primary:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.button:focus-visible,
+.primary:focus-visible,
+.form input:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.problem {
+  margin-bottom: 16px;
+}
+.error {
+  color: #b3361f;
+  font-weight: 700;
+}

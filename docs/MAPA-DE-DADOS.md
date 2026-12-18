@@ -30,6 +30,7 @@ Dado financeiro não é "dado sensível" na definição da LGPD (art. 5º, II), 
 | Dado | Tabela | Para quê | Base | Como fica guardado | Por quanto tempo |
 |---|---|---|---|---|---|
 | E-mail | `users` | Identificar a conta e mandar o código de login | Contrato | Cifrado (AES-256-GCM) + índice cego (HMAC) para buscar | Enquanto a conta existir |
+| Nome e cidade (opcionais) | `users` | Mostrar e editar o perfil (RF-CON-09) | Contrato | Texto, até 80 letras cada; protegidos pelo acesso (a RNF-SEG-02 cifra e-mail, telefone e texto livre). A exportação e a exclusão da conta, quando existirem, precisam incluir os dois | Enquanto a conta existir, ou até a pessoa apagar |
 | Aceites (termos, privacidade, maioridade) | `consents` | Provar o aceite e a versão do texto (RNF-SEG-06) | Obrigação | Data, tipo e versão do documento; revogar marca a data e não apaga | Enquanto a conta existir; ⏳ prazo depois da exclusão a definir com o advogado |
 | Código de login | `login_codes` | Entrar sem senha | Contrato | Só o hash do código, do e-mail e do IP; 5 tentativas | Vale 10 minutos; ⏳ a linha vencida ainda não é apagada (RNF-SEG-34) |
 | IP de quem pede código | `login_codes` | Limitar pedidos por IP (RNF-SEG-17) | Interesse | Só o hash, nunca o IP | Igual ao código |

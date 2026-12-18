@@ -186,6 +186,27 @@ const cases: Record<string, Case> = {
     expect(me.body.id).not.toBe(ana.id);
   },
 
+  "GET /v1/me/profile": async (ana, bia) => {
+    const saved = await ana
+      .patch("/v1/me/profile")
+      .send({ version: 1, name: "Ana", city: "Recife" });
+    expect(saved.status).toBe(200);
+    expect((await bia.get("/v1/me/profile")).body).toEqual({ name: null, city: null, version: 1 });
+  },
+
+  "PATCH /v1/me/profile": async (ana, bia) => {
+    await ana.patch("/v1/me/profile").send({ version: 1, name: "Ana", city: "Recife" });
+    // A rota não recebe de quem é o perfil: mandar o id da Ana é recusado.
+    const attempt = await bia.patch("/v1/me/profile").send({ version: 1, name: "Bia", id: ana.id });
+    expect(attempt.status).toBe(400);
+    expect((await bia.patch("/v1/me/profile").send({ version: 1, name: "Bia" })).status).toBe(200);
+    expect((await ana.get("/v1/me/profile")).body).toEqual({
+      name: "Ana",
+      city: "Recife",
+      version: 2,
+    });
+  },
+
   "GET /v1/auth/sessions": async (ana, bia) => {
     const anaSessions = await sessionIds(ana);
     expect(anaSessions.length).toBeGreaterThan(0);
