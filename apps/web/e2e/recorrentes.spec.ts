@@ -153,7 +153,6 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Editar Aluguel de 10/01/2027" }).click();
     await page.getByRole("radio", { name: "Esta e as próximas" }).check();
     expect(await check()).toEqual([]);
-    await page.screenshot({ path: test.info().outputPath("tela.png"), fullPage: true });
   });
 }
 
