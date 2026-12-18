@@ -10,6 +10,7 @@ export const RequestCodeBody = z.strictObject({ email: Email });
 export const RequestCodeResponse = z.object({
   expiresInSeconds: z.number().int(),
   resendInSeconds: z.number().int(),
+  delivery: z.enum(["email", "console", "mock"]).optional(),
 });
 
 export const Consent = z.strictObject({

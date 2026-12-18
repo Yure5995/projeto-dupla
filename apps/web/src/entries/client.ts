@@ -1,3 +1,5 @@
+import { fetchWithSession } from "../auth/session-fetch";
+
 // Cliente dos lançamentos (M2-05, `GET/POST/PATCH/DELETE /v1/entries`, contas e categorias).
 // Mesmo jeito dos cartões do Oman: com NEXT_PUBLIC_AUTH_API=1 a web usa a API de verdade pelo próprio
 // endereço (/api/*, que o Next repassa para a API a partir do M0-09); a sessão vai no cookie.
@@ -82,7 +84,7 @@ const unexpected = "Não deu para falar com o servidor. Tente de novo em instant
 export async function call<T>(method: string, path: string, body?: unknown): Promise<Result<T>> {
   let response: Response;
   try {
-    response = await fetch(`/api/v1${path}`, {
+    response = await fetchWithSession(`/api/v1${path}`, {
       method,
       credentials: "include",
       headers: {

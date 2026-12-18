@@ -36,7 +36,11 @@ export class AuthService {
   async requestCode(
     email: string,
     ip: string,
-  ): Promise<{ expiresInSeconds: number; resendInSeconds: number }> {
+  ): Promise<{
+    expiresInSeconds: number;
+    resendInSeconds: number;
+    delivery: Mailer["loginDelivery"];
+  }> {
     const now = new Date();
     const since = new Date(now.getTime() - DAY_MS);
     const emailHash = this.cipher.blindIndex(email, EMAIL_CONTEXT);
@@ -75,7 +79,11 @@ export class AuthService {
       },
     });
     await this.mailer.sendLoginCode(email, code);
-    return { expiresInSeconds: CODE_TTL_SECONDS, resendInSeconds: RESEND_SECONDS };
+    return {
+      expiresInSeconds: CODE_TTL_SECONDS,
+      resendInSeconds: RESEND_SECONDS,
+      delivery: this.mailer.loginDelivery,
+    };
   }
 
   /** Confere o código. Conta nova sem aceite: `consent_required`, e o código não é gasto. */

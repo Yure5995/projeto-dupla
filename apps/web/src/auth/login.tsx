@@ -58,13 +58,21 @@ export function Login() {
     if (result.retryAfter) setWaitUntil(Date.now() + result.retryAfter * 1000);
   }
 
-  async function sendCode(from: Pending, announcement: string) {
+  async function sendCode(from: Pending) {
     const pending = pendingOf(from);
+    setStatus("");
+    setError("");
     setBusy(true);
     const result = await client.requestCode(pending.email);
     setBusy(false);
-    if (!result.ok) return fail(result);
+    if (!result.ok) return fail({ ...result, message: `${text.codeSendFailed} ${result.message}` });
     setWaitUntil(Date.now() + result.resendInSeconds * 1000);
+    const announcement = {
+      email: text.codeSent(pending.email),
+      console: text.codeConsole,
+      mock: text.codeMock,
+      unknown: text.codeRequested,
+    }[result.delivery];
     show({ phase: "verify", locked: false, ...pending }, announcement);
   }
 
@@ -74,7 +82,7 @@ export function Login() {
     const email = form.querySelector<HTMLInputElement>("#login-email")?.value.trim().toLowerCase();
     const remember = form.querySelector<HTMLInputElement>("#remember-device")?.checked ?? false;
     if (!email) return;
-    void sendCode({ email, remember }, text.codeSent(email));
+    void sendCode({ email, remember });
   }
 
   async function verify(from: Pending, code: string, withConsent: boolean) {
@@ -126,8 +134,9 @@ export function Login() {
 
   async function logout() {
     setBusy(true);
-    await client.logout();
+    const result = await client.logout();
     setBusy(false);
+    if (!result.ok) return fail(result);
     show({ phase: "email" }, text.signedOut);
   }
 
@@ -137,8 +146,12 @@ export function Login() {
     <div className="auth-preview">
       <Card title={text.label}>
         {client.mock && <p className="muted">{text.mockNotice}</p>}
-        <p className="auth-status" role="status">
-          {status}
+        <p className="auth-status" role="status" aria-atomic="true">
+          {view.phase === "verify" && status ? (
+            <span className="auth-toast">{status}</span>
+          ) : (
+            status
+          )}
         </p>
         {view.phase === "email" && (
           <form className="auth-form" method="post" onSubmit={requestCode}>
@@ -188,11 +201,7 @@ export function Login() {
             <button type="submit" disabled={busy || view.locked}>
               {busy ? text.checking : text.verify}
             </button>
-            <button
-              type="button"
-              disabled={busy || wait > 0}
-              onClick={() => void sendCode(view, text.codeResent)}
-            >
+            <button type="button" disabled={busy || wait > 0} onClick={() => void sendCode(view)}>
               {wait > 0 ? text.resendIn(wait) : text.resend}
             </button>
           </form>
@@ -239,13 +248,16 @@ export function Login() {
             </button>
           </div>
         )}
-        {error && (
-          <p id="auth-error" role="alert">
-            {error}
-          </p>
-        )}
+        <p id="auth-error" role="alert" aria-atomic="true">
+          {error && <span className="auth-toast auth-toast-error">{error}</span>}
+        </p>
         {(view.phase === "verify" || view.phase === "consent") && (
-          <button className="auth-back" type="button" onClick={() => show({ phase: "email" })}>
+          <button
+            className="auth-back"
+            type="button"
+            disabled={busy}
+            onClick={() => show({ phase: "email" })}
+          >
             {text.back}
           </button>
         )}

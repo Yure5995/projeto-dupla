@@ -2,7 +2,7 @@ export const authCopy = {
   title: "Acessar minha conta",
   open: "Entrar",
   label: "Entrar com código por e-mail",
-  intro: "Digite seu e-mail. Enviamos um código de 6 números para você entrar ou criar a conta.",
+  intro: "Digite seu e-mail para solicitar um código de 6 números e entrar ou criar a conta.",
   mockNotice:
     'Modo de teste, sem servidor: nenhum e-mail é enviado. Use o código 000000. Para simular uma conta nova, use um e-mail que comece com "novo".',
   email: "E-mail",
@@ -18,8 +18,12 @@ export const authCopy = {
   retryIn: (seconds: number) => `Tente de novo em ${seconds} s`,
   back: "Usar outro e-mail",
   logout: "Sair",
-  codeSent: (email: string) => `Enviamos um código para ${email}. Ele vale por 10 minutos.`,
-  codeResent: "Enviamos um novo código.",
+  codeSent: (email: string) =>
+    `O serviço de e-mail aceitou o envio para ${email}. Confira sua caixa de entrada ou o spam.`,
+  codeConsole: "Nenhum e-mail foi enviado. O código de desenvolvimento está no terminal da API.",
+  codeMock: "Nenhum e-mail foi enviado neste teste. Use o código 000000.",
+  codeRequested: "Código solicitado. Este servidor não informa se o envio por e-mail foi aceito.",
+  codeSendFailed: "Não foi possível confirmar o envio do código.",
   signedIn: "Você entrou.",
   signedInAs: (email: string) => `Você entrou como ${email}.`,
   accountCreated: "Sua conta foi criada.",

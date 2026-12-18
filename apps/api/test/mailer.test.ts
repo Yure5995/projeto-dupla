@@ -15,7 +15,7 @@ function respond(status: number, body: unknown) {
 }
 
 describe("e-mail pelo Resend", () => {
-  it("manda o código em texto puro, com a chave no cabeçalho e o remetente configurado", async () => {
+  it("manda o código em HTML e texto puro, com a chave no cabeçalho", async () => {
     const fetchMock = respond(200, { id: "49a3999c-0ce1-4ea6-ab68-afcd6dc2e794" });
     await new ResendMailer(KEY, FROM, fetchMock).sendLoginCode("ana@exemplo.com", "123456");
 
@@ -33,10 +33,12 @@ describe("e-mail pelo Resend", () => {
       to: ["ana@exemplo.com"],
       subject: "Seu código para entrar no Rumo",
       text: expect.stringContaining("123456"),
+      html: expect.stringContaining("123456"),
     });
     expect(body.text).toContain(`${CODE_VALID_MINUTES} minutos`);
     expect(body.text).not.toMatch(/https?:\/\//);
-    expect(body).not.toHaveProperty("html");
+    expect(body.html).toContain(`${CODE_VALID_MINUTES} minutos`);
+    expect(body.html).not.toMatch(/<a\b/i);
   });
 
   it("o código de troca de e-mail diz para qual e-mail é a troca", async () => {
@@ -51,6 +53,7 @@ describe("e-mail pelo Resend", () => {
     );
     expect(body.text).toContain("654321");
     expect(body.text).toContain("ana.nova@exemplo.com");
+    expect(body).not.toHaveProperty("html");
   });
 
   it("erro do Resend vira MailDeliveryError sem a chave, o código nem o e-mail", async () => {

@@ -1,5 +1,6 @@
 import {
   RequestCodeResponse,
+  User,
   VerifyCodeResponse,
   type ConsentInput,
   type UserView,
@@ -19,6 +20,8 @@ export type AuthFailure = {
 };
 export type AuthResult<T> = ({ ok: true } & T) | AuthFailure;
 
+export type CodeDelivery = "email" | "console" | "mock" | "unknown";
+
 export type VerifyInput = {
   email: string;
   code: string;
@@ -28,18 +31,22 @@ export type VerifyInput = {
 
 export interface AuthClient {
   readonly mock: boolean;
-  requestCode(email: string): Promise<AuthResult<{ resendInSeconds: number }>>;
+  requestCode(
+    email: string,
+  ): Promise<AuthResult<{ resendInSeconds: number; delivery: CodeDelivery }>>;
   verify(input: VerifyInput): Promise<AuthResult<{ user: UserView; isNewUser: boolean }>>;
-  logout(): Promise<void>;
+  currentUser(): Promise<AuthResult<{ user: UserView | null }>>;
+  logout(): Promise<AuthResult<object>>;
 }
 
 const unexpected = "Não deu para falar com o servidor. Tente de novo em instantes.";
 
-async function call(path: string, body?: unknown): Promise<Response | null> {
+async function call(path: string, body?: unknown, method = "POST"): Promise<Response | null> {
   try {
     return await fetch(path, {
-      method: "POST",
+      method,
       credentials: "include",
+      cache: "no-store",
       headers: {
         // Contra CSRF: sem este cabeçalho a API responde 403 (contrato, seção 4).
         "X-Requested-With": "rumo",
@@ -74,7 +81,11 @@ export const httpAuthClient: AuthClient = {
     if (response?.status !== 202) return failure(response);
     const parsed = RequestCodeResponse.safeParse(await response.json().catch(() => null));
     if (!parsed.success) return { ok: false, code: "unexpected_error", message: unexpected };
-    return { ok: true, resendInSeconds: parsed.data.resendInSeconds };
+    return {
+      ok: true,
+      resendInSeconds: parsed.data.resendInSeconds,
+      delivery: parsed.data.delivery ?? "unknown",
+    };
   },
   async verify(input) {
     const response = await call("/api/v1/auth/verify", input);
@@ -83,9 +94,24 @@ export const httpAuthClient: AuthClient = {
     if (!parsed.success) return { ok: false, code: "unexpected_error", message: unexpected };
     return { ok: true, ...parsed.data };
   },
+  async currentUser() {
+    let response = await call("/api/v1/me", undefined, "GET");
+    if (response?.status === 401) {
+      const refresh = await call("/api/v1/auth/refresh");
+      if (refresh?.status === 401) return { ok: true, user: null };
+      if (refresh?.status !== 204) return failure(refresh);
+      response = await call("/api/v1/me", undefined, "GET");
+      if (response?.status === 401) return { ok: true, user: null };
+    }
+    if (response?.status !== 200) return failure(response);
+    const parsed = User.safeParse(await response.json().catch(() => null));
+    return parsed.success
+      ? { ok: true, user: parsed.data }
+      : { ok: false, code: "unexpected_error", message: unexpected };
+  },
   async logout() {
-    // Sempre 204, mesmo sem sessão. Se a rede falhar, a tela volta ao início do mesmo jeito.
-    await call("/api/v1/auth/logout");
+    const response = await call("/api/v1/auth/logout");
+    return response?.status === 204 ? { ok: true } : failure(response);
   },
 };
 
@@ -110,7 +136,7 @@ export function createMockAuthClient(): AuthClient {
         return fail("too_many_requests", "Muitos pedidos. Espere um pouco e tente de novo.", 30);
       }
       attempts.set(email, 0);
-      return { ok: true, resendInSeconds: 60 };
+      return { ok: true, resendInSeconds: 60, delivery: "mock" };
     },
     async verify({ email, code, consent }) {
       const used = attempts.get(email) ?? 0;
@@ -139,7 +165,12 @@ export function createMockAuthClient(): AuthClient {
         },
       };
     },
-    async logout() {},
+    async currentUser() {
+      return { ok: true, user: null };
+    },
+    async logout() {
+      return { ok: true };
+    },
   };
 }
 

@@ -32,7 +32,7 @@ antes da API ficar pronta. Mudou algo aqui? É por PR, com os dois de acordo, e 
 
 | Rota | Corpo | Sucesso | Erros próprios |
 |---|---|---|---|
-| `POST /v1/auth/code` | `{ email }` | `202 { expiresInSeconds: 600, resendInSeconds: 60 }` | `429 too_many_requests` |
+| `POST /v1/auth/code` | `{ email }` | `202 { expiresInSeconds: 600, resendInSeconds: 60, delivery }` | `429 too_many_requests` |
 | `POST /v1/auth/verify` | `{ email, code, rememberDevice, consent? }` | `200 { user, isNewUser }` + cookies | `400 invalid_code`, `400 code_expired`, `400 too_many_attempts`, `400 consent_required` |
 | `POST /v1/auth/refresh` | nenhum (web) | `204` + cookies novos | `401 session_expired`, `401 session_revoked` |
 | `POST /v1/auth/logout` | nenhum | `204`, cookies apagados | nenhum (sempre 204) |
@@ -120,6 +120,7 @@ export const RequestCodeBody = z.strictObject({ email: Email });
 export const RequestCodeResponse = z.object({
   expiresInSeconds: z.number().int(),
   resendInSeconds: z.number().int(),
+  delivery: z.enum(["email", "console", "mock"]).optional(),
 });
 
 export const Consent = z.strictObject({

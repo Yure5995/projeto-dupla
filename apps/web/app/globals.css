@@ -208,8 +208,23 @@ small,
 .auth-back {
   margin-top: 16px;
 }
-.auth-status:empty {
+.auth-status:empty,
+#auth-error:empty {
   margin: 0;
+}
+.auth-toast {
+  display: block;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--blue);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.auth-toast-error {
+  border-color: #b3361f;
+  background: #fff4f1;
 }
 #auth-error {
   color: #b3361f;

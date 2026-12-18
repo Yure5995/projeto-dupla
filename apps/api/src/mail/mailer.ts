@@ -1,7 +1,9 @@
+import { renderLoginCodeEmail } from "./login-code.template";
 import { MAIL_TEXTS as T } from "./mail.texts";
 
 /** Quem manda e-mail. Em produção, o Resend (D-14); em desenvolvimento e testes, o terminal e a memória. */
 export abstract class Mailer {
+  abstract readonly loginDelivery: "email" | "console" | "mock";
   abstract sendLoginCode(to: string, code: string): Promise<void>;
   /** Aviso de entrada em aparelho novo (RNF-SEG-18). */
   abstract sendNewDeviceNotice(to: string, device: string): Promise<void>;
@@ -16,6 +18,7 @@ export abstract class Mailer {
  * Vai direto para o terminal, nunca para os logs (RNF-SEG-04). Em produção a API nem sobe com ele.
  */
 export class ConsoleMailer extends Mailer {
+  readonly loginDelivery = "console";
   async sendLoginCode(to: string, code: string): Promise<void> {
     process.stdout.write(`\n[e-mail de desenvolvimento] para ${to}: o seu código é ${code}\n\n`);
   }
@@ -39,6 +42,7 @@ export class ConsoleMailer extends Mailer {
 
 /** Testes: guarda os e-mails na memória. */
 export class MemoryMailer extends Mailer {
+  readonly loginDelivery = "mock";
   readonly sent: { to: string; code: string }[] = [];
   readonly notices: { to: string; device: string }[] = [];
   readonly accountNotices: { to: string; message: string }[] = [];
@@ -84,9 +88,10 @@ type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
 /**
  * Produção (D-14): envia pela API HTTP do Resend (`POST https://api.resend.com/emails`), sem pacote novo.
- * Só texto puro, sem link. Uma falha vira `MailDeliveryError`, que quem chama trata como hoje.
+ * Mensagens sem links. O código de login tem versões em HTML e texto puro.
  */
 export class ResendMailer extends Mailer {
+  readonly loginDelivery = "email";
   static readonly endpoint = "https://api.resend.com/emails";
 
   constructor(
@@ -98,7 +103,7 @@ export class ResendMailer extends Mailer {
   }
 
   async sendLoginCode(to: string, code: string): Promise<void> {
-    await this.send(to, T.loginCode.subject, T.loginCode.text(code));
+    await this.send(to, T.loginCode.subject, T.loginCode.text(code), renderLoginCodeEmail(code));
   }
 
   async sendNewDeviceNotice(to: string, device: string): Promise<void> {
@@ -113,13 +118,13 @@ export class ResendMailer extends Mailer {
     await this.send(to, T.emailChangeCode.subject, T.emailChangeCode.text(code, newEmail));
   }
 
-  private async send(to: string, subject: string, text: string): Promise<void> {
+  private async send(to: string, subject: string, text: string, html?: string): Promise<void> {
     let response: Response;
     try {
       response = await this.fetchImpl(ResendMailer.endpoint, {
         method: "POST",
         headers: { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from: this.from, to: [to], subject, text }),
+        body: JSON.stringify({ from: this.from, to: [to], subject, text, html }),
         signal: AbortSignal.timeout(10_000),
       });
     } catch (error) {

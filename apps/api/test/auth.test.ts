@@ -84,7 +84,7 @@ describe("login por código (M0-07)", () => {
     expect(a.status).toBe(202);
     expect(b.status).toBe(202);
     expect(a.body).toEqual(b.body);
-    expect(a.body).toEqual({ expiresInSeconds: 600, resendInSeconds: 60 });
+    expect(a.body).toEqual({ expiresInSeconds: 600, resendInSeconds: 60, delivery: "mock" });
   });
 
   it("conta nova: sem aceite dá consent_required e o código continua valendo", async () => {
