@@ -36,6 +36,7 @@ Dado financeiro não é "dado sensível" na definição da LGPD (art. 5º, II), 
 | IP de quem pede código | `login_codes` | Limitar pedidos por IP (RNF-SEG-17) | Interesse | Só o hash, nunca o IP | Igual ao código |
 | Sessão e aparelho | `sessions`, `refresh_tokens` | Manter a pessoa conectada, listar aparelhos, "sair de todos" | Contrato / Interesse | Nome curto do aparelho ("Chrome no Mac"), sem o User-Agent inteiro; tokens só como hash | Sessão de 12 horas, ou de 30 dias com "lembrar este aparelho"; ⏳ a linha encerrada ainda não é apagada |
 | Troca de e-mail | `email_changes` | Trocar o e-mail com confirmação nos dois e-mails (RNF-SEG-19) | Contrato / Interesse | E-mail novo cifrado; códigos só como hash | ⏳ a linha concluída ainda não é apagada |
+| Preferências de lembrete | `reminder_preferences` | Mandar cada lembrete só se a pessoa quiser, no canal e a partir da hora que ela escolheu (M6-05, RF-LEM-03) | Contrato | Por lembrete: ligado ou não, canal e hora; nada de conteúdo do lembrete | Enquanto a conta existir; some junto com a conta |
 
 ### 3.2 Controle financeiro
 
@@ -51,7 +52,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Dívidas do diagnóstico | `debts` | Retrato das dívidas (M3-11, M3-12) | Contrato | Tipo, parcela, parcelas restantes, saldo e juros (podem ficar vazios) | Enquanto a conta existir |
 | Histórico de mudanças | `audit_logs` | Saber quem mudou o quê e quando (RNF-DAD-10) | Interesse | Valor antigo e novo | ⏳ prazo a definir (RNF-SEG-34) |
 | Proteção contra envio duplicado | `idempotency_keys` | Clique duplo não duplica (RNF-DAD-07) | Contrato | Resposta guardada cifrada (AES-256-GCM), porque repete as observações | 24 horas; apagada quando alguém usa a chave vencida; ⏳ limpeza automática |
-| Lembrete de conta já enviado | `bill_reminders` | Não lembrar duas vezes da mesma conta (M3-14) | Contrato | Só o lançamento, o vencimento lembrado e a hora do envio | Some junto com o lançamento apagado de vez; ⏳ sem limpeza automática (RNF-SEG-34) |
+| Lembrete de conta já enviado | `bill_reminders` | Não lembrar duas vezes a mesma pessoa da mesma conta (M3-14, M6-05) | Contrato | Só o lançamento, o vencimento lembrado, a pessoa e a hora do envio | Some junto com o lançamento apagado de vez ou com a conta da pessoa; ⏳ sem limpeza automática (RNF-SEG-34) |
 | Extrato importado (M3-16, em PR) | tabela da prévia | Prévia antes de criar os lançamentos | Contrato | **O arquivo não é guardado**, só as linhas lidas | Prévia vence em 24 horas |
 | Lição concluída (da pessoa, não do espaço) | `lesson_completions` | Mostrar o progresso nas lições em qualquer aparelho (M6-04) | Contrato | Só qual lição e quando; desmarcar apaga a linha | Enquanto a conta existir |
 | Parceiros, taxas e comissão | `partners`, `partner_terms` | Comparador (M4-11) | — | **Sem dado de pessoa**: cadastro interno de empresas | Sem prazo; parceiro que sai é arquivado |
@@ -71,7 +72,6 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Envio ao parceiro (lead) e consentimento por item | M4-12 (Oman) | **Consentimento** | Vão só nome, contato e valor da meta; renda e dívidas só se a pessoa marcar (RNF-SEG-33). Linha detalhada entra com o M4-12 |
 | Conversas com a IA | M5-04 (Yure) | Contrato | ⏳ D-18: o que pode ir para a IA; RNF-SEG-34 propõe 90 dias |
 | Número de WhatsApp e áudio | M5-09/10/13 (Oman) | **Consentimento** | Só se a D-04 aprovar; áudio apagado depois de transcrito (RNF-SEG-30) |
-| Preferências de lembrete | M6 | Contrato | — |
 | Comprovante anexado | M3-21 | Contrato | Onde guardar ainda não decidido |
 
 ## 4. Quem recebe (operadores)
