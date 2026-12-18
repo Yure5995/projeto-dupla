@@ -97,4 +97,23 @@ export const recurrencesCopy = {
   farDate: (max: string) => `Escolha uma primeira data até ${max}.`,
   badEndDate: "A última data não pode ser antes da primeira.",
   badCount: "Diga quantas vezes, de 1 a 1200.",
+  // Assinaturas (M3-27, RF-ASS-01)
+  isSubscription: "É uma assinatura (streaming, academia, aplicativo)",
+  subscriptions: "Suas assinaturas",
+  subscriptionsIntro:
+    "Os gastos que você marcou como assinatura e quanto eles custam nos próximos 12 meses.",
+  subscriptionsEmpty:
+    "Nenhuma assinatura ainda. Marque um gasto da lista de contas recorrentes como assinatura, ou marque ao cadastrar.",
+  perMonth: "Por mês",
+  perYear: "Por ano",
+  perMonthShort: "por mês",
+  totalsHint: (from: string, to: string) =>
+    `Conta de ${from} a ${to}. O valor por mês é o do ano dividido por 12, então o que é anual fica espalhado.`,
+  subscriptionTag: "Assinatura",
+  mark: "Marcar como assinatura",
+  markLabel: (name: string) => `Marcar ${name} como assinatura`,
+  unmark: "Não é assinatura",
+  unmarkLabel: (name: string) => `Desmarcar ${name} como assinatura`,
+  marked: (name: string) => `${name} agora é uma assinatura.`,
+  unmarked: (name: string) => `${name} não é mais uma assinatura.`,
 } as const;
