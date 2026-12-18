@@ -1,0 +1,69 @@
+// Área: parceiros (M4-11, RF-PAR-04). Cadastro interno, carregado por script e sem tela. Não guarda dado
+// de pessoa: o encaminhamento e o consentimento são do M4-12. As taxas têm os campos do `comparePaths`.
+
+enum PartnerKind {
+  consortium
+  financing
+
+  @@map("partner_kind")
+}
+
+/// Tipo do bem (RF-MET-01). A taxa muda com ele.
+enum AssetKind {
+  car
+  motorcycle
+  real_estate
+
+  @@map("asset_kind")
+}
+
+model Partner {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  /// Nome curto e fixo do parceiro no arquivo de carga: é ele que evita duplicar.
+  key        String      @unique @db.VarChar(40)
+  kind       PartnerKind
+  name       String      @db.VarChar(80)
+  /// Parceiro de teste, com valores inventados. Nunca entra em produção.
+  fictitious Boolean     @default(false)
+  /// Fora do comparador, sem apagar o histórico.
+  archivedAt DateTime?   @map("archived_at") @db.Timestamptz(3)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  terms PartnerTerms[]
+
+  @@map("partners")
+}
+
+/// Taxas e comissão de um parceiro para um tipo de bem, a partir de uma data. Vale a linha de maior
+/// `validFrom` até hoje; a anterior fica guardada. Taxas em pontos-base (1% = 100), valores em centavos.
+/// Só um dos dois grupos é preenchido: o de consórcio ou o de financiamento (CHECK na migração).
+model PartnerTerms {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  partnerId       String    @map("partner_id") @db.Uuid
+  assetKind       AssetKind @map("asset_kind")
+  validFrom       DateTime  @map("valid_from") @db.Date
+  /// Prazo máximo, em meses.
+  maxMonths       Int       @map("max_months")
+  /// Comissão do Rumo sobre o valor da carta ou o valor financiado. Nunca muda a ordem (RF-CMP-04).
+  commissionRate  Int       @map("commission_rate")
+  /// Consórcio: taxa de administração do plano inteiro.
+  adminFeeRate    Int?      @map("admin_fee_rate")
+  /// Consórcio: fundo de reserva do plano inteiro.
+  reserveFundRate Int?      @map("reserve_fund_rate")
+  /// Financiamento: juros ao mês.
+  monthlyRate     Int?      @map("monthly_rate")
+  /// Financiamento: tarifas pagas na assinatura.
+  upfrontFees     BigInt?   @map("upfront_fees")
+  /// Financiamento: seguros e tarifas cobrados junto de cada parcela.
+  monthlyFees     BigInt?   @map("monthly_fees")
+  /// Financiamento: IOF sobre o valor financiado.
+  iofRate         Int?      @map("iof_rate")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  partner Partner @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@unique([partnerId, assetKind, validFrom])
+  @@map("partner_terms")
+}

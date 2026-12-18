@@ -51,6 +51,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Histórico de mudanças | `audit_logs` | Saber quem mudou o quê e quando (RNF-DAD-10) | Interesse | Valor antigo e novo | ⏳ prazo a definir (RNF-SEG-34) |
 | Proteção contra envio duplicado | `idempotency_keys` | Clique duplo não duplica (RNF-DAD-07) | Contrato | Resposta guardada | 24 horas; apagada quando alguém usa a chave vencida; ⏳ limpeza automática |
 | Extrato importado (M3-16, em PR) | tabela da prévia | Prévia antes de criar os lançamentos | Contrato | **O arquivo não é guardado**, só as linhas lidas | Prévia vence em 24 horas |
+| Parceiros, taxas e comissão | `partners`, `partner_terms` | Comparador (M4-11) | — | **Sem dado de pessoa**: cadastro interno de empresas | Sem prazo; parceiro que sai é arquivado |
 
 ### 3.3 Métricas de uso
 
