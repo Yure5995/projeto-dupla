@@ -3,6 +3,7 @@ import { Injectable } from "@nestjs/common";
 import { UsageEventsService } from "../analytics/usage-events.service";
 import type { ApiError } from "../common/api-error";
 import { civilDateToDb, todayInSaoPaulo } from "../common/civil-date";
+import { notesContext } from "../common/crypto/encrypted-fields";
 import { FieldCipher } from "../common/crypto/field-cipher";
 import { PrismaService } from "../database/prisma.service";
 import type { Prisma } from "../generated/prisma/client";
@@ -943,8 +944,6 @@ export class EntriesService {
     };
   }
 }
-
-const notesContext = (spaceId: string) => `entries.notes:${spaceId}`;
 
 /** Linhas de categoria de um lançamento novo: a divisão, a categoria única ou nenhuma. */
 function splitOf(amount: number, categoryId?: string, categories?: CategoryLine[]): CategoryLine[] {

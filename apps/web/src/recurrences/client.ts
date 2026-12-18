@@ -6,6 +6,7 @@ import { civilDateSchema, type RecurrenceRule } from "@rumo/tipos";
 import {
   call,
   httpEntriesClient,
+  type CategoryLine,
   type EntryChanges,
   type EntryPage,
   type EntryView,
@@ -87,6 +88,9 @@ function period(today: string): { from: string; to: string } {
 }
 
 const byDate = (a: EntryView, b: EntryView) => a.date.localeCompare(b.date);
+/** Lançamento sem divisão: uma linha só com a categoria e o valor todo (RF-LAN-10). */
+const oneLine = (categoryId: string | null, amount: number): CategoryLine[] =>
+  categoryId ? [{ categoryId, amount }] : [];
 
 export function createHttpRecurrencesClient(today: string): RecurrencesClient {
   return {
@@ -176,6 +180,8 @@ export function createMockRecurrencesClient(todayDate: string): RecurrencesClien
         date,
         toAccountId: null,
         recurrenceId: row.id,
+        categories: oneLine(template.categoryId ?? null, template.amount),
+        tagIds: [],
         paid: false,
         dueOn: date,
         deleted: false,
@@ -265,6 +271,10 @@ export function createMockRecurrencesClient(todayDate: string): RecurrencesClien
       if (!current) return { ok: false, message: mockTexts.entryNotFound };
       if (current.version !== version) return { ok: false, message: mockTexts.entryConflict };
       const updated: EntryView = { ...current, ...changes, version: version + 1 };
+      // Igual ao mock dos lançamentos: sem divisão, a única linha acompanha categoria e valor.
+      if (changes.categories) updated.categoryId = changes.categories[0]?.categoryId ?? null;
+      else if (current.categories.length < 2)
+        updated.categories = oneLine(updated.categoryId, updated.amount);
       entries = entries.map((e) => (e.id === entryId ? updated : e));
       return { ok: true, value: updated };
     },
