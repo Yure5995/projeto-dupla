@@ -1,11 +1,8 @@
--- CreateEnum
-CREATE TYPE "goal_kind" AS ENUM ('car', 'motorcycle', 'property');
-
 -- CreateTable
 CREATE TABLE "goals" (
     "id" UUID NOT NULL,
     "space_id" UUID NOT NULL,
-    "kind" "goal_kind" NOT NULL,
+    "kind" "asset_kind" NOT NULL,
     "target" BIGINT NOT NULL,
     "initial" BIGINT NOT NULL DEFAULT 0,
     "desired_month" CHAR(7) NOT NULL,
@@ -38,6 +35,7 @@ ALTER TABLE "goals" ADD CONSTRAINT "goals_space_id_fkey" FOREIGN KEY ("space_id"
 
 -- AddForeignKey
 ALTER TABLE "goal_contributions" ADD CONSTRAINT "goal_contributions_goal_id_fkey" FOREIGN KEY ("goal_id") REFERENCES "goals"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
 
 
 -- Regras que o Prisma não escreve: valores positivos e prazo no formato AAAA-MM.

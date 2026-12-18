@@ -817,7 +817,7 @@ const cases: Record<string, Case> = {
     // A Bia cria a meta dela: a da Ana não conta como "já existe".
     const own = await bia
       .post("/v1/goal")
-      .send({ kind: "property", target: 1_000, desiredMonth: todayInSaoPaulo().slice(0, 7) });
+      .send({ kind: "real_estate", target: 1_000, desiredMonth: todayInSaoPaulo().slice(0, 7) });
     expect(own.status).toBe(201);
     expect(own.body.id).not.toBe(goal.id);
     expect((await ana.get("/v1/goal")).body.goal).toMatchObject({ id: goal.id, kind: "car" });

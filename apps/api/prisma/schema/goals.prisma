@@ -1,28 +1,20 @@
 // Área: meta de compra (M4-09, RF-MET-01 a 03). O progresso é conta do motor (M4-08, `goal-progress.ts`).
 // O aporte fica separado dos lançamentos: não mexe no saldo das contas nem no retrato do mês.
 
-enum GoalKind {
-  car
-  motorcycle
-  property
-
-  @@map("goal_kind")
-}
-
 /// Meta principal do espaço: uma só por espaço (RF-MET-01).
 model Goal {
-  id           String   @id @default(uuid(7)) @db.Uuid
-  spaceId      String   @unique @map("space_id") @db.Uuid
-  kind         GoalKind
+  id           String    @id @default(uuid(7)) @db.Uuid
+  spaceId      String    @unique @map("space_id") @db.Uuid
+  kind         AssetKind
   /// Valor do bem, em centavos, positivo.
   target       BigInt
   /// O que já estava guardado quando a pessoa criou a meta, em centavos, zero ou mais.
-  initial      BigInt   @default(0)
+  initial      BigInt    @default(0)
   /// Prazo desejado, AAAA-MM.
-  desiredMonth String   @map("desired_month") @db.Char(7)
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
-  version      Int      @default(1)
+  desiredMonth String    @map("desired_month") @db.Char(7)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version      Int       @default(1)
 
   space         Space              @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   contributions GoalContribution[]

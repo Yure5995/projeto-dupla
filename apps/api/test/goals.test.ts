@@ -86,7 +86,7 @@ describe("meta (RF-MET-01 a 03)", () => {
     await newGoal(user);
     const again = await user
       .post("/v1/goal")
-      .send({ kind: "property", target: 1, desiredMonth: monthFrom(1) });
+      .send({ kind: "real_estate", target: 1, desiredMonth: monthFrom(1) });
     expect(again.status).toBe(409);
     expect(again.body.code).toBe("already_exists");
   });

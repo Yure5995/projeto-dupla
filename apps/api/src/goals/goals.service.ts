@@ -19,7 +19,7 @@ import { GoalErrors } from "./goals.errors";
 type Tx = Parameters<Parameters<PrismaService["$transaction"]>[0]>[0];
 type Db = Pick<PrismaService, "goal" | "goalContribution">;
 
-export type GoalKind = "car" | "motorcycle" | "property";
+export type GoalKind = "car" | "motorcycle" | "real_estate";
 
 /** Limite de aportes por meta: um por mês durante 50 anos cabe com folga. */
 export const MAX_CONTRIBUTIONS_PER_GOAL = 2000;

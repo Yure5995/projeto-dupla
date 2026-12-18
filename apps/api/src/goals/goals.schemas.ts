@@ -6,7 +6,7 @@ import { GOAL_TEXTS as T } from "./goals.texts";
 const Month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, T.invalidMonth);
 /** Centavos. */
 const Cents = z.int().max(999_999_999_999);
-const Kind = z.enum(["car", "motorcycle", "property"]);
+const Kind = z.enum(["car", "motorcycle", "real_estate"]);
 
 /** Criar a meta principal (RF-MET-01): carro, moto ou imóvel, valor e prazo desejado. */
 export const CreateGoalBody = z.strictObject({
