@@ -1,0 +1,77 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#eef5ff, #101827);
+  --paper: light-dark(#fff, #172338);
+  --line: light-dark(#d6e3f5, #465876);
+  --ink: light-dark(#14213d, #eef4ff);
+  --muted: light-dark(#4a5672, #bdcbe2);
+  --blue: light-dark(#1f5bd8, #a3c5ff);
+  --pale: light-dark(#dce8ff, #263b60);
+  --green: light-dark(#0e7a4e, #81e0ad);
+  --on-primary: light-dark(#fff, #13223d);
+  --danger: light-dark(#b3361f, #ffad9d);
+  --danger-bg: light-dark(#ffe4dc, #40282a);
+  --success-bg: light-dark(#e6f6ee, #17392f);
+  --warning: light-dark(#785000, #ffcd76);
+  --warning-bg: light-dark(#fff1c7, #3c301d);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+.top {
+  flex-wrap: wrap;
+}
+
+.theme-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.theme-picker select {
+  min-height: 44px;
+  padding-inline: 8px;
+  border: 1px solid var(--muted);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.theme-picker select:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.quick-entry,
+.hero,
+.hero small,
+.auth-preview button[type="submit"],
+.card-form button[type="submit"] {
+  color: var(--on-primary);
+}
+
+#auth-error,
+.card-error,
+.negative,
+.invoice-overdue .invoice-status {
+  color: var(--danger);
+}
+
+.invoice-overdue {
+  border-color: var(--danger);
+}
+
+.legal-draft {
+  background: var(--warning-bg);
+  color: var(--warning);
+}

@@ -45,4 +45,5 @@ export * from "./debt-overview.js";
 export * from "./consortium.js";
 export * from "./comparator.js";
 export * from "./monthly-surplus.js";
+export * from "./goal-progress.js";
 export * from "./version.js";
