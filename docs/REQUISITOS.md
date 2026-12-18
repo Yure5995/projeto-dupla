@@ -166,7 +166,7 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 
 **Assinaturas**
 - [x] **RF-ASS-01** Lista das assinaturas (streaming, academia, apps) com o total por mês e por ano.
-- [ ] **RF-ASS-02** ⏬ Detectar possíveis assinaturas nos lançamentos importados e perguntar se são.
+- [x] **RF-ASS-02** ⏬ Detectar possíveis assinaturas nos lançamentos importados e perguntar se são.
 
 **Orçamento — "quanto ainda posso gastar?"**
 - [x] **RF-ORC-01** Valor livre no mês e por dia.

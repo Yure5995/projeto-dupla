@@ -158,20 +158,45 @@ export class RecurrencesService implements OnModuleInit {
     today = todayInSaoPaulo(),
   ): Promise<RecurrenceView> {
     const spaceId = await this.entries.spaceOf(userId);
-    return this.prisma.$transaction(async (tx) => {
-      const current = await this.lockLive(tx, spaceId, id);
-      if (current.version !== input.version) throw RecurrenceErrors.versionConflict();
-      if (current.kind !== "expense") throw RecurrenceErrors.notAnExpense();
-      if (current.isSubscription === input.isSubscription) return toView(current, today);
-      const updated = await tx.recurrence.update({
-        where: { id },
-        data: { isSubscription: input.isSubscription, version: { increment: 1 } },
-      });
-      await this.audit(tx, spaceId, userId, id, "update", {
-        isSubscription: [current.isSubscription, input.isSubscription],
-      });
-      return toView(updated, today);
+    return this.prisma.$transaction((tx) =>
+      this.markSubscriptionInTx(tx, spaceId, userId, id, input, today),
+    );
+  }
+
+  /** O mesmo, dentro de uma transação aberta (a resposta "é assinatura" do M3-28 usa). */
+  async markSubscriptionInTx(
+    tx: Tx,
+    spaceId: string,
+    userId: string,
+    id: string,
+    input: { version: number; isSubscription: boolean },
+    today = todayInSaoPaulo(),
+  ): Promise<RecurrenceView> {
+    const current = await this.lockLive(tx, spaceId, id);
+    if (current.version !== input.version) throw RecurrenceErrors.versionConflict();
+    if (current.kind !== "expense") throw RecurrenceErrors.notAnExpense();
+    if (current.isSubscription === input.isSubscription) return toView(current, today);
+    const updated = await tx.recurrence.update({
+      where: { id },
+      data: { isSubscription: input.isSubscription, version: { increment: 1 } },
     });
+    await this.audit(tx, spaceId, userId, id, "update", {
+      isSubscription: [current.isSubscription, input.isSubscription],
+    });
+    return toView(updated, today);
+  }
+
+  /** Recorrências de gasto que ainda têm próxima data. A detecção de assinaturas (M3-28) compara com elas. */
+  async liveExpensesInTx(
+    db: Tx,
+    spaceId: string,
+    today = todayInSaoPaulo(),
+  ): Promise<RecurrenceView[]> {
+    const rows = await db.recurrence.findMany({
+      where: { spaceId, deletedAt: null, kind: "expense" },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    });
+    return rows.map((row) => toView(row, today)).filter((v) => v.nextOccurrence !== null);
   }
 
   async createInTx(
