@@ -132,20 +132,30 @@ test("apagar pede confirmação", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Ver e editar Internet" })).toHaveCount(0);
 });
 
-test("os formulários abertos não têm falha de acessibilidade", async ({ page }) => {
-  await page.getByRole("button", { name: "Apagar Internet" }).click();
-  const check = async () =>
-    (
-      await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-        .analyze()
-    ).violations.map((v) => v.id);
-  expect(await check()).toEqual([]);
-  await page.getByRole("button", { name: "Ver e editar Aluguel" }).click();
-  await page.getByRole("button", { name: "Editar Aluguel de 10/01/2027" }).click();
-  await page.getByRole("radio", { name: "Esta e as próximas" }).check();
-  expect(await check()).toEqual([]);
-});
+for (const colorScheme of ["light", "dark"] as const) {
+  const theme = colorScheme === "dark" ? "escuro" : "claro";
+  test(`a tela e os formulários não têm falha de acessibilidade no tema ${theme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    const check = async () =>
+      (
+        await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze()
+      ).violations.map((v) => v.id);
+    expect(await check()).toEqual([]);
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.locator("form").getByRole("alert")).toBeVisible();
+    await page.getByRole("button", { name: "Apagar Internet" }).click();
+    expect(await check()).toEqual([]);
+    await page.getByRole("button", { name: "Ver e editar Aluguel" }).click();
+    await page.getByRole("button", { name: "Editar Aluguel de 10/01/2027" }).click();
+    await page.getByRole("radio", { name: "Esta e as próximas" }).check();
+    expect(await check()).toEqual([]);
+    await page.screenshot({ path: test.info().outputPath("tela.png"), fullPage: true });
+  });
+}
 
 test("com a API, junta as páginas e separa os lançamentos da conta", async () => {
   const asked: string[] = [];

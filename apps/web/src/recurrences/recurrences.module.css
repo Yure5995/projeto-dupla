@@ -104,6 +104,15 @@
   background: var(--paper);
   color: var(--ink);
 }
+/* Sem isto, o tema escuro usa o cinza do navegador e o exemplo dentro do campo quase não se lê. */
+.form input:not([type="radio"]) {
+  background: var(--paper);
+  color: var(--ink);
+}
+.form input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
 .edit {
   margin-bottom: 8px;
 }

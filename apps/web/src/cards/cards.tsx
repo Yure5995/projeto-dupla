@@ -1,6 +1,7 @@
 "use client";
 
-import { invoiceForPurchase, todayInSaoPaulo } from "@rumo/motor";
+import { formatBRL, invoiceForPurchase, todayInSaoPaulo } from "@rumo/motor";
+import { moneyCentsSchema } from "@rumo/tipos";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Card, Money } from "../components";
 import { cardsClient, type CardView } from "./client";
@@ -17,12 +18,23 @@ export function parseCents(input: string): number | null {
   return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
 }
 
+function parseCreditLimit(input: string): number | null {
+  const amount = input.trim().replace(/^R\$\s*/, "");
+  return /^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(amount) ? parseCents(amount) : null;
+}
+
 const brDate = (date: string) => date.split("-").reverse().join("/");
 
 function parseDay(value: FormDataEntryValue | null): number | null {
+  if (typeof value !== "string" || !/^\d{1,2}$/.test(value)) return null;
   const day = Number(value);
   return Number.isInteger(day) && day >= 1 && day <= 31 ? day : null;
 }
+
+const billingDays = [
+  { name: "closingDay", label: text.closing },
+  { name: "dueDay", label: text.due },
+];
 
 function NextInvoice({ card }: { card: CardView }) {
   const invoice = invoiceForPurchase(
@@ -54,7 +66,7 @@ export function Cards() {
     const form = event.currentTarget;
     const data = new FormData(form);
     const name = String(data.get("name") ?? "").trim();
-    const creditLimit = parseCents(String(data.get("limit") ?? ""));
+    const creditLimit = parseCreditLimit(String(data.get("limit") ?? ""));
     const closingDay = parseDay(data.get("closingDay"));
     const dueDay = parseDay(data.get("dueDay"));
     if (!name) return setError(text.badName);
@@ -133,19 +145,47 @@ export function Cards() {
                 required
                 inputMode="decimal"
                 placeholder={text.limitPlaceholder}
+                onBlur={({ currentTarget }) => {
+                  const cents = parseCreditLimit(currentTarget.value);
+                  if (cents !== null)
+                    currentTarget.value = formatBRL(moneyCentsSchema.parse(cents));
+                }}
               />
             </label>
             <div className="card-days">
-              <label>
-                {text.closing}
-                <input name="closingDay" type="number" min={1} max={31} step={1} required />
-              </label>
-              <label>
-                {text.due}
-                <input name="dueDay" type="number" min={1} max={31} step={1} required />
-              </label>
+              {billingDays.map(({ name, label }) => (
+                <label key={name}>
+                  {label}
+                  <input
+                    name={name}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={2}
+                    pattern="0?[1-9]|[12][0-9]|3[01]"
+                    placeholder={text.dayPlaceholder}
+                    aria-describedby="card-days-hint"
+                    required
+                    onInput={({ currentTarget }) => {
+                      currentTarget.value = currentTarget.value.replace(/\D/g, "");
+                    }}
+                    onPaste={(event) => {
+                      event.preventDefault();
+                      const day = event.clipboardData.getData("text").trim();
+                      if (parseDay(day) === null) return setError(text.badDay);
+                      event.currentTarget.value = day;
+                      setError("");
+                    }}
+                    onBlur={({ currentTarget }) => {
+                      const day = parseDay(currentTarget.value);
+                      if (day !== null) currentTarget.value = String(day).padStart(2, "0");
+                    }}
+                  />
+                </label>
+              ))}
             </div>
-            <small className="muted">{text.daysHint}</small>
+            <small id="card-days-hint" className="muted">
+              {text.daysHint}
+            </small>
             {error && (
               <p className="card-error" role="alert">
                 {error}
