@@ -181,12 +181,12 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [x] **RF-FLX-05** ⏬ Simular "e se": um gasto extra ou uma entrada a mais, e ver o efeito no saldo.
 
 **Relatórios**
-- [ ] **RF-REL-01** Gastos por categoria no mês, em gráfico.
-- [ ] **RF-REL-02** Entradas e saídas mês a mês nos últimos 12 meses.
-- [ ] **RF-REL-03** Comparar o mês atual com a média dos meses anteriores, por categoria.
-- [ ] **RF-REL-04** Maiores gastos do mês.
+- [x] **RF-REL-01** Gastos por categoria no mês, em gráfico.
+- [x] **RF-REL-02** Entradas e saídas mês a mês nos últimos 12 meses.
+- [x] **RF-REL-03** Comparar o mês atual com a média dos meses anteriores, por categoria.
+- [x] **RF-REL-04** Maiores gastos do mês.
 - [ ] **RF-REL-05** ⏬ Fechamento do mês: resumo automático no dia 1 (quanto entrou, saiu, sobrou e onde mais gastou).
-- [ ] **RF-REL-06** Filtros por período, conta, cartão, categoria e tag em todos os relatórios.
+- [x] **RF-REL-06** Filtros por período, conta, cartão, categoria e tag em todos os relatórios.
 - [ ] **RF-BUS-01** Buscar lançamentos por texto ou por valor.
 
 **Contas e dívidas — "quanto devo e o que pagar primeiro?"**
