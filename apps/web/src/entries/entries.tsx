@@ -1,9 +1,16 @@
 "use client";
 
-import { todayInSaoPaulo } from "@rumo/motor";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { formatBRL, todayInSaoPaulo } from "@rumo/motor";
+import { moneyCentsSchema } from "@rumo/tipos";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card, Money } from "../components";
-import { entriesClient, type CategoryOption, type EntryView, type AccountOption } from "./client";
+import {
+  entriesClient,
+  type AccountOption,
+  type CategoryOption,
+  type EntryView,
+  type TagOption,
+} from "./client";
 import { entriesCopy as text } from "./copy";
 import { EntryForm } from "./entry-form";
 import styles from "./entries.module.css";
@@ -35,6 +42,9 @@ export function Entries() {
   const [loading, setLoading] = useState(true);
   const [accounts, setAccounts] = useState<AccountOption[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [tags, setTags] = useState<TagOption[]>([]);
+  const [tagFilter, setTagFilter] = useState("");
+  const lastLoad = useRef(0);
   const [editing, setEditing] = useState<EntryView | null>(null);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -45,25 +55,32 @@ export function Entries() {
   const categoryNames = useMemo(() => flatten(categories), [categories]);
 
   useEffect(() => {
-    void Promise.all([client.accounts(), client.categories()]).then(([acc, cat]) => {
-      if (acc.ok) setAccounts(acc.value);
-      else setError(acc.message);
-      if (cat.ok) setCategories(cat.value);
-      else setError(cat.message);
-    });
+    void Promise.all([client.accounts(), client.categories(), client.tags()]).then(
+      ([acc, cat, tag]) => {
+        if (acc.ok) setAccounts(acc.value);
+        else setError(acc.message);
+        if (cat.ok) setCategories(cat.value);
+        else setError(cat.message);
+        if (tag.ok) setTags(tag.value);
+        else setError(tag.message);
+      },
+    );
   }, [client]);
 
   const load = useCallback(
     async (more?: string) => {
       const { from, to } = monthBounds(month);
       setLoading(true);
-      const result = await client.list(from, to, more);
+      const thisLoad = ++lastLoad.current;
+      const result = await client.list(from, to, more, tagFilter || undefined);
+      // Trocou o mês ou a tag antes da resposta: só vale a última busca.
+      if (thisLoad !== lastLoad.current) return;
       setLoading(false);
       if (!result.ok) return setError(result.message);
       setEntries((current) => (more ? [...current, ...result.value.items] : result.value.items));
       setCursor(result.value.nextCursor);
     },
-    [client, month],
+    [client, month, tagFilter],
   );
 
   useEffect(() => {
@@ -74,8 +91,11 @@ export function Entries() {
     setEditing(null);
     setUndoId(null);
     setStatus(message);
+    // Sem a tag do filtro, o lançamento salvo ficaria escondido.
+    const hidden = tagFilter !== "" && !entry.tagIds.includes(tagFilter);
+    if (hidden) setTagFilter("");
     if (entry.date.slice(0, 7) !== month) setMonth(entry.date.slice(0, 7));
-    else void load();
+    else if (!hidden) void load();
   }
 
   async function markPaid(entry: EntryView) {
@@ -117,6 +137,17 @@ export function Entries() {
       text.kinds[entry.kind]
     );
   }
+
+  function categoryText(entry: EntryView): string {
+    const name = (id: string | null) => (id && categoryNames.get(id)) || text.noCategory;
+    if (entry.categories.length < 2) return name(entry.categoryId);
+    return entry.categories
+      .map((line) => `${name(line.categoryId)} ${formatBRL(moneyCentsSchema.parse(line.amount))}`)
+      .join(" + ");
+  }
+
+  const tagNames = (entry: EntryView) =>
+    tags.filter((tag) => entry.tagIds.includes(tag.id)).map((tag) => tag.name);
 
   async function exportMonth() {
     setError("");
@@ -186,10 +217,23 @@ export function Entries() {
               {text.exportMonth}
             </button>
           </p>
+          {tags.length > 0 && (
+            <label className={styles.tagFilter}>
+              {text.tagFilter}
+              <select value={tagFilter} onChange={(event) => setTagFilter(event.target.value)}>
+                <option value="">{text.allTags}</option>
+                {tags.map((tag) => (
+                  <option key={tag.id} value={tag.id}>
+                    {tag.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {loading && entries.length === 0 ? (
             <p className="muted">{text.loading}</p>
           ) : entries.length === 0 ? (
-            <p>{text.empty}</p>
+            <p>{tagFilter ? text.emptyTag : text.empty}</p>
           ) : (
             <ul className={styles.list}>
               {entries.map((entry) => (
@@ -198,9 +242,9 @@ export function Entries() {
                     <strong>{describe(entry)}</strong>
                     <small>
                       {brDate(entry.date)} · {accountNames.get(entry.accountId) ?? text.account}
-                      {editable(entry) &&
-                        ` · ${entry.categoryId ? (categoryNames.get(entry.categoryId) ?? text.noCategory) : text.noCategory}`}
+                      {editable(entry) && ` · ${categoryText(entry)}`}
                     </small>
+                    {tagNames(entry).length > 0 && <small>{text.tagsOf(tagNames(entry))}</small>}
                     {!entry.paid && (
                       <small className={styles.pending}>
                         {entry.kind === "income"
@@ -272,7 +316,9 @@ export function Entries() {
             client={client}
             accounts={accounts}
             categories={categories}
+            tags={tags}
             today={today}
+            onTagCreated={(tag) => setTags((current) => [...current, tag])}
             editing={editing}
             onSaved={saved}
             onCancel={() => setEditing(null)}

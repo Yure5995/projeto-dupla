@@ -50,7 +50,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Orçamento | `budgets`, `budget_limits` | Limite por categoria e alertas | Contrato | Valores em centavos | Enquanto a conta existir |
 | Dívidas do diagnóstico | `debts` | Retrato das dívidas (M3-11, M3-12) | Contrato | Tipo, parcela, parcelas restantes, saldo e juros (podem ficar vazios) | Enquanto a conta existir |
 | Histórico de mudanças | `audit_logs` | Saber quem mudou o quê e quando (RNF-DAD-10) | Interesse | Valor antigo e novo | ⏳ prazo a definir (RNF-SEG-34) |
-| Proteção contra envio duplicado | `idempotency_keys` | Clique duplo não duplica (RNF-DAD-07) | Contrato | Resposta guardada | 24 horas; apagada quando alguém usa a chave vencida; ⏳ limpeza automática |
+| Proteção contra envio duplicado | `idempotency_keys` | Clique duplo não duplica (RNF-DAD-07) | Contrato | Resposta guardada cifrada (AES-256-GCM), porque repete as observações | 24 horas; apagada quando alguém usa a chave vencida; ⏳ limpeza automática |
 | Lembrete de conta já enviado | `bill_reminders` | Não lembrar duas vezes da mesma conta (M3-14) | Contrato | Só o lançamento, o vencimento lembrado e a hora do envio | Some junto com o lançamento apagado de vez; ⏳ sem limpeza automática (RNF-SEG-34) |
 | Extrato importado (M3-16, em PR) | tabela da prévia | Prévia antes de criar os lançamentos | Contrato | **O arquivo não é guardado**, só as linhas lidas | Prévia vence em 24 horas |
 | Lição concluída (da pessoa, não do espaço) | `lesson_completions` | Mostrar o progresso nas lições em qualquer aparelho (M6-04) | Contrato | Só qual lição e quando; desmarcar apaga a linha | Enquanto a conta existir |
@@ -83,7 +83,8 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | **Vercel** | Requisições do navegador, que o servidor do Next repassa para a API | Hospedar a web | ⏳ confirmar região | D-06, D-13 |
 | **Resend** | E-mail da pessoa e o texto do e-mail (código de login, aviso de aparelho novo, troca de e-mail, lembrete de conta a vencer só com a quantidade de contas, sem descrição nem valor) | Mandar e-mails | ⏳ confirmar região | D-14 |
 | **Monitoramento de erros** | Nome do erro, status e pilha, sem corpo da requisição | Saber quando a API quebra | ⏳ serviço a escolher (hoje só um endereço opcional, M0-12) | M0-12 |
-| **GitHub** | Código, sem dados de pessoas (homologação e testes usam só dados fictícios, RNF-SEG-37) | Código e CI | — | — |
+| **GitHub** | Código, sem dados de pessoas (homologação e testes usam só dados fictícios, RNF-SEG-37). ⏳ Com o backup ligado, o banco passa pela máquina do Actions só durante a cópia e sai cifrado | Código, CI e cópia diária | — | — |
+| ⏳ Armazenamento do backup | Cópia diária do banco inteiro, cifrada antes do envio; ele não tem a chave | Recuperar o banco; as cópias vencem em 30 dias | ⏳ serviço e região a escolher | M7-13 |
 | ⏳ Provedor de IA | O mínimo da D-18 | Assistente | — | D-18 |
 | ⏳ Meta (WhatsApp) | Número, mensagens e áudio | Canal WhatsApp | — | D-04 |
 | ⏳ Parceiros | Só o que a pessoa autorizou, item por item | Encaminhamento | — | M4-12, D-17 |

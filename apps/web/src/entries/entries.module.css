@@ -133,3 +133,73 @@
 .status:empty {
   margin: 0;
 }
+/* Divisão por categoria e tags (M3-19 e M3-22). */
+.split {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+}
+.split legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+.splitLine {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 8px;
+}
+.splitLine > button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.splitBalance {
+  margin: 0;
+  font-weight: 700;
+}
+.tags {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.tags > label {
+  width: 100%;
+}
+.chosenTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chosenTags button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.tagFilter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+.tagFilter select {
+  min-height: 48px;
+  max-width: 100%;
+  border: 2px solid var(--muted);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font: inherit;
+  background: var(--paper);
+  color: var(--ink);
+}
+.tagFilter select:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}

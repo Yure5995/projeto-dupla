@@ -149,8 +149,8 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [x] **RF-LAN-06** Contas recorrentes (aluguel, luz, internet) cadastradas uma vez e lançadas todo mês.
 - [x] **RF-LAN-07** Status de cada lançamento: pago ou a pagar (recebido ou a receber), com data de vencimento.
 - [ ] **RF-LAN-08** ⏬ Anexar foto do comprovante ou da nota.
-- [ ] **RF-LAN-09** Tags livres, além da categoria (ex.: "viagem praia", "reforma").
-- [ ] **RF-LAN-10** ⏬ Dividir um lançamento em várias categorias (ex.: compra do mercado com comida e limpeza). O banco já nasce preparado; só a tela pode ficar para depois.
+- [x] **RF-LAN-09** Tags livres, além da categoria (ex.: "viagem praia", "reforma").
+- [x] **RF-LAN-10** ⏬ Dividir um lançamento em várias categorias (ex.: compra do mercado com comida e limpeza). O banco já nasce preparado; só a tela pode ficar para depois.
 - [x] **RF-LAN-11** ⏬ Criar regra de categoria a partir de uma correção (ex.: "tudo que tiver 'iFood' é Alimentação").
 - [ ] **RF-LAN-12** Exportar os lançamentos em CSV ou planilha.
 
