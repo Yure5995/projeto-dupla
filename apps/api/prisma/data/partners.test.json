@@ -1,0 +1,73 @@
+{
+  "fictitious": true,
+  "partners": [
+    {
+      "key": "teste-consorcio",
+      "kind": "consortium",
+      "name": "Consórcio Teste (fictício)",
+      "terms": [
+        {
+          "assetKind": "car",
+          "validFrom": "2026-12-01",
+          "maxMonths": 80,
+          "commissionRate": 100,
+          "adminFeeRate": 1500,
+          "reserveFundRate": 200
+        },
+        {
+          "assetKind": "motorcycle",
+          "validFrom": "2026-12-01",
+          "maxMonths": 60,
+          "commissionRate": 100,
+          "adminFeeRate": 1800,
+          "reserveFundRate": 200
+        },
+        {
+          "assetKind": "real_estate",
+          "validFrom": "2026-12-01",
+          "maxMonths": 200,
+          "commissionRate": 100,
+          "adminFeeRate": 2000,
+          "reserveFundRate": 200
+        }
+      ]
+    },
+    {
+      "key": "teste-financiamento",
+      "kind": "financing",
+      "name": "Financiamento Teste (fictício)",
+      "terms": [
+        {
+          "assetKind": "car",
+          "validFrom": "2026-12-01",
+          "maxMonths": 60,
+          "commissionRate": 100,
+          "monthlyRate": 200,
+          "upfrontFees": 100000,
+          "monthlyFees": 5000,
+          "iofRate": 300
+        },
+        {
+          "assetKind": "motorcycle",
+          "validFrom": "2026-12-01",
+          "maxMonths": 48,
+          "commissionRate": 100,
+          "monthlyRate": 250,
+          "upfrontFees": 50000,
+          "monthlyFees": 3000,
+          "iofRate": 300
+        },
+        {
+          "assetKind": "real_estate",
+          "validFrom": "2026-12-01",
+          "maxMonths": 360,
+          "commissionRate": 100,
+          "monthlyRate": 100,
+          "upfrontFees": 300000,
+          "monthlyFees": 10000,
+          "iofRate": 0
+        }
+      ]
+    }
+  ]
+}
