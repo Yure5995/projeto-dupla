@@ -878,6 +878,25 @@ const cases: Record<string, Case> = {
     expect((await ana.get("/v1/goal/contributions")).body.items).toHaveLength(1);
   },
 
+  "GET /v1/plan": async (ana, bia) => {
+    await anaGoal(ana);
+    // Rendendo 3% ao mês, o aporte da Ana chega ao bem só juntando: "juntar" pode ser escolhido.
+    const chosen = await ana
+      .post("/v1/plan")
+      .send({ path: "savings", inputs: { savingsRate: 300 } });
+    expect(chosen.status, JSON.stringify(chosen.body)).toBe(201);
+    const res = await bia.get("/v1/plan");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ plan: null });
+  },
+
+  "POST /v1/plan": async (ana, bia) => {
+    await anaGoal(ana);
+    // Sem meta própria, a Bia não escolhe plano na meta da Ana.
+    expect((await bia.post("/v1/plan").send({ path: "savings" })).status).toBe(404);
+    expect((await ana.get("/v1/plan")).body.plan).toBeNull();
+  },
+
   "POST /v1/plan/compare": async (ana, bia) => {
     await anaGoal(ana);
     // A Bia não tem meta: o comparador não usa a meta da Ana.
