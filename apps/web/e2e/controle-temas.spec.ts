@@ -9,7 +9,14 @@ test("atalhos do Controle quebram em telas estreitas e levam às telas corretas"
   await page.goto("/controle");
   const shortcuts = page.getByRole("list", { name: "Atalhos do Controle" });
   const links = shortcuts.getByRole("link");
-  const destinations = ["/lancamentos", "/orcamento", "/cartoes", "/categorias", "/fluxo-de-caixa"];
+  const destinations = [
+    "/lancamentos",
+    "/orcamento",
+    "/cartoes",
+    "/categorias",
+    "/fluxo-de-caixa",
+    "/recorrentes",
+  ];
   await expect(links).toHaveCount(destinations.length);
   const first = (await links.first().boundingBox())!;
   const last = (await links.last().boundingBox())!;

@@ -30,6 +30,19 @@ pnpm db:migrate --name o_que_mudou
 - Migração só anda para frente: nunca edite uma que já está na `main`.
 - O teste "as migrações batem com o schema" falha se alguém mudar o schema e esquecer a migração.
 
+## Parceiros (sem tela)
+
+Os parceiros, as taxas e a comissão (M4-11) entram por um arquivo JSON, gravado no banco do `DATABASE_URL`:
+
+```bash
+pnpm --filter @rumo/api... build
+pnpm --filter @rumo/api partners:load prisma/data/partners.test.json
+```
+
+- `prisma/data/partners.test.json` tem só valores **inventados** e serve de modelo. Com `NODE_ENV=production`, a carga recusa arquivo fictício.
+- Pode rodar de novo: não duplica. Taxa nova entra com `validFrom` de hoje em diante; a que já vale não muda.
+- Taxas em pontos-base (1% = 100) e valores em centavos. `"active": false` tira o parceiro do comparador.
+
 ## Testes
 
 `pnpm test` sobe um Postgres de verdade dentro do Node (PGlite), aplica as migrações e o `app-role.sql`, e roda tudo. Não precisa de Docker nem de internet, e funciona igual no Windows.

@@ -157,6 +157,11 @@ async function anaRule(ana: TestUser) {
   return { id: rule.body.id as string, categoryId };
 }
 
+const lessonsDone = async (user: TestUser) =>
+  ((await user.get("/v1/lessons")).body.items as { lesson: string; completedAt: string | null }[])
+    .filter((item) => item.completedAt !== null)
+    .map((item) => item.lesson);
+
 const cases: Record<string, Case> = {
   "GET /v1/calendar": async (ana, bia) => {
     const { accountId } = await anaEntry(ana);
@@ -851,6 +856,23 @@ const cases: Record<string, Case> = {
     expect((await bia.del(`/v1/goal/contributions/${contributionId}`)).status).toBe(404);
     expect((await ana.get("/v1/goal/contributions")).body.items).toHaveLength(1);
   },
+
+  "GET /v1/lessons": async (ana, bia) => {
+    await ana.put("/v1/lessons/interest/completion");
+    expect(await lessonsDone(ana)).toEqual(["interest"]);
+    expect(await lessonsDone(bia)).toEqual([]);
+  },
+
+  "PUT /v1/lessons/:lesson/completion": async (ana, bia) => {
+    expect((await bia.put("/v1/lessons/bid/completion")).status).toBe(200);
+    expect(await lessonsDone(ana)).not.toContain("bid");
+  },
+
+  "DELETE /v1/lessons/:lesson/completion": async (ana, bia) => {
+    await ana.put("/v1/lessons/financing/completion");
+    expect((await bia.del("/v1/lessons/financing/completion")).status).toBe(204);
+    expect(await lessonsDone(ana)).toContain("financing");
+  },
 };
 
 interface Route {
@@ -917,7 +939,6 @@ describe("outro usuário não acessa (RNF-SEG-13, RNF-SEG-14)", () => {
     for (const route of closed) {
       const url = route.path.replace(/:\w+/g, "0190f0f0-0000-7000-8000-000000000000");
       const verb = route.method.toLowerCase() as "get" | "post" | "delete" | "put" | "patch";
-      // IP novo por chamada: com mais de 120 rotas, um IP só bateria no limite por minuto.
       const res = await t
         .http()
         [verb](url)
