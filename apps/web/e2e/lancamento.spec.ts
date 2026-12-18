@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 // Ponta a ponta do dia a dia (RNF-QUA-04, primeiro pedaço): registrar um gasto e ver na lista do mês.
-// Usa os dados de exemplo da web. O cadastro e o saldo no Início entram quando o login (M0-09) estiver na main.
+// Usa os dados de exemplo da web. O login está no login.spec.ts; o saldo no Início entra com o M3-13,
+// quando o Início passar a ler os dados de verdade.
 test("registrar um gasto e ver na lista do mês", async ({ page }) => {
   await page.goto("/lancamentos");
   await expect(page.getByRole("heading", { level: 1, name: "Lançamentos" })).toBeVisible();
@@ -29,4 +30,16 @@ test("valor inválido não salva e explica o que digitar", async ({ page }) => {
   await form.getByRole("button", { name: "Salvar" }).click();
 
   await expect(form.getByRole("alert")).toHaveText("Digite o valor em reais, por exemplo 45,90.");
+});
+
+test("baixar o mês em CSV", async ({ page }) => {
+  await page.goto("/lancamentos");
+  await expect(page.getByText("Carregando…")).toHaveCount(0);
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Baixar o mês em planilha (CSV)" }).click();
+  const file = await download;
+
+  expect(file.suggestedFilename()).toMatch(/^rumo-lancamentos-\d{4}-\d{2}-\d{2}\.csv$/);
+  await expect(page.getByRole("status")).toContainText("Arquivo baixado.");
 });

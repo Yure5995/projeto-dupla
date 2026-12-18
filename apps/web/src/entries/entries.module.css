@@ -16,6 +16,11 @@
 .months strong::first-letter {
   text-transform: uppercase;
 }
+.export {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 12px;
+}
 .list {
   list-style: none;
   margin: 0;

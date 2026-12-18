@@ -1,0 +1,83 @@
+// Área: importação de extrato (M3-16, RF-LAN-03, RF-LAN-05). Os leitores (M3-15) viram as linhas; aqui fica
+// a prévia até a pessoa confirmar e, depois, o que já entrou, para o mesmo extrato não entrar duas vezes.
+// O arquivo em si não é guardado: só as linhas lidas.
+
+enum ImportFormat {
+  ofx
+  csv
+
+  @@map("import_format")
+}
+
+enum ImportStatus {
+  preview
+  confirmed
+
+  @@map("import_status")
+}
+
+/// Um extrato enviado para uma conta. Fica em prévia até a pessoa confirmar; a prévia vence em 24 horas.
+model StatementImport {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  spaceId     String       @map("space_id") @db.Uuid
+  accountId   String       @map("account_id") @db.Uuid
+  format      ImportFormat
+  status      ImportStatus @default(preview)
+  /// SHA-256 do arquivo, em hexadecimal. Só para saber que é o mesmo arquivo; não guarda o conteúdo.
+  fileHash    String       @map("file_hash") @db.Char(64)
+  /// Linhas lidas: `{ position, date, amount, description, bankId, fingerprint }[]`.
+  lines       Json         @db.JsonB
+  /// Linhas que ficaram de fora na leitura: `{ position, reason }[]`.
+  skipped     Json         @db.JsonB
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  confirmedAt DateTime?    @map("confirmed_at") @db.Timestamptz(3)
+  version     Int          @default(1)
+
+  space   Space          @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  account Account        @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  items   ImportedItem[]
+
+  @@index([spaceId, createdAt])
+  @@index([accountId])
+  @@map("statement_imports")
+}
+
+/// Uma linha de extrato que virou lançamento. A impressão digital é única por conta: é ela que impede o
+/// mesmo extrato de entrar duas vezes (RF-LAN-05).
+model ImportedItem {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  importId    String   @map("import_id") @db.Uuid
+  accountId   String   @map("account_id") @db.Uuid
+  /// SHA-256 do identificador do banco (OFX) ou de data, valor, descrição e ordem no arquivo (CSV).
+  fingerprint String   @db.Char(64)
+  entryId     String   @unique @map("entry_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  import  StatementImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+  account Account         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  entry   Entry           @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, fingerprint])
+  @@index([importId])
+  @@map("imported_items")
+}
+
+/// Regra de categoria da pessoa (M3-17, RF-LAN-11): "tudo que tiver 'ifood' é Alimentação".
+/// Sugere a categoria das linhas importadas; a pessoa confirma ou corrige (RF-LAN-04).
+model CategoryRule {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  spaceId    String   @map("space_id") @db.Uuid
+  categoryId String   @map("category_id") @db.Uuid
+  /// Trecho da descrição, já normalizado: minúsculas, sem acento, só letras e números separados por um espaço.
+  pattern    String   @db.VarChar(60)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version    Int      @default(1)
+
+  space    Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([spaceId, pattern])
+  @@index([categoryId])
+  @@map("category_rules")
+}

@@ -4,6 +4,8 @@
 // Em produção é sempre a API, como no login (#123): uma variável faltando na Vercel não pode mostrar
 // dados de exemplo. Fora dela, sem NEXT_PUBLIC_AUTH_API=1, usa um mock em memória com dados de exemplo.
 
+import { entriesCopy } from "./copy";
+
 export type EntryKind = "expense" | "income" | "transfer" | "adjustment" | "opening";
 
 export interface EntryView {
@@ -48,6 +50,13 @@ export interface NewEntry {
 }
 
 /** Só os campos que mudaram, mais a versão. `null` limpa o campo. */
+export interface NewTransfer {
+  fromAccountId: string;
+  toAccountId: string;
+  amount: number;
+  date: string;
+}
+
 export interface EntryChanges {
   version: number;
   amount?: number;
@@ -66,15 +75,24 @@ export interface EntryPage {
 
 export type Result<T> = { ok: true; value: T } | { ok: false; message: string };
 
+/** O arquivo para baixar (RF-LAN-12): o conteúdo e o nome que a API deu. */
+export interface CsvFile {
+  blob: Blob;
+  fileName: string;
+}
+
 export interface EntriesClient {
   readonly mock: boolean;
   list(from: string, to: string, cursor?: string): Promise<Result<EntryPage>>;
   accounts(): Promise<Result<AccountOption[]>>;
   categories(): Promise<Result<CategoryOption[]>>;
   create(input: NewEntry): Promise<Result<EntryView>>;
+  transfer(input: NewTransfer): Promise<Result<EntryView>>;
   update(id: string, changes: EntryChanges): Promise<Result<EntryView>>;
   remove(id: string): Promise<Result<null>>;
   restore(id: string): Promise<Result<EntryView>>;
+  /** CSV dos lançamentos de `from` a `to`, para abrir na planilha (M3-20). */
+  exportCsv(from: string, to: string): Promise<Result<CsvFile>>;
 }
 
 const unexpected = "Não deu para falar com o servidor. Tente de novo em instantes.";
@@ -104,6 +122,35 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
   return { ok: true, value: data as T };
 }
 
+/** Nome do arquivo no `Content-Disposition`; sem ele, um nome com a data de hoje. */
+export function fileNameFrom(disposition: string | null, today: string): string {
+  const match = /filename="([^"]+)"/.exec(disposition ?? "");
+  return match?.[1] ?? `rumo-lancamentos-${today}.csv`;
+}
+
+// O arquivo vem por `fetch`, e não por um link direto: assim um erro (sessão vencida, período grande
+// demais) aparece na tela com a frase da API, em vez de abrir uma página com o JSON do erro.
+async function downloadCsv(path: string): Promise<Result<CsvFile>> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1${path}`, { credentials: "include" });
+  } catch {
+    return { ok: false, message: unexpected };
+  }
+  if (!response.ok) {
+    const data = (await response.json().catch(() => null)) as { message?: unknown } | null;
+    return { ok: false, message: typeof data?.message === "string" ? data.message : unexpected };
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  return {
+    ok: true,
+    value: {
+      blob: await response.blob(),
+      fileName: fileNameFrom(response.headers.get("Content-Disposition"), today),
+    },
+  };
+}
+
 export const httpEntriesClient: EntriesClient = {
   mock: false,
   list(from, to, cursor) {
@@ -119,10 +166,18 @@ export const httpEntriesClient: EntriesClient = {
     return result.ok ? { ok: true, value: result.value.items } : result;
   },
   create: (input) => call<EntryView>("POST", "/entries", input),
+  transfer: (input) => call<EntryView>("POST", "/transfers", input),
   update: (id, changes) => call<EntryView>("PATCH", `/entries/${id}`, changes),
   remove: (id) => call<null>("DELETE", `/entries/${id}`),
   restore: (id) => call<EntryView>("POST", `/entries/${id}/restore`),
+  exportCsv(from, to) {
+    return downloadCsv(`/entries/export?${new URLSearchParams({ from, to })}`);
+  },
 };
+
+/** Centavos → "1234,56", para o CSV da prévia. */
+const centsText = (cents: number) =>
+  `${Math.trunc(cents / 100)},${String(cents % 100).padStart(2, "0")}`;
 
 /** Mock em memória, com contas, categorias e alguns lançamentos do mês de `today`. */
 export function createMockEntriesClient(today: string): EntriesClient {
@@ -227,6 +282,22 @@ export function createMockEntriesClient(today: string): EntriesClient {
       entries = [...entries, entry];
       return { ok: true, value: entry };
     },
+    async transfer(input) {
+      const entry = make({
+        kind: "transfer",
+        date: input.date,
+        amount: input.amount,
+        accountId: input.fromAccountId,
+        recurrenceId: null,
+        categoryId: null,
+        description: null,
+        paid: true,
+        dueOn: null,
+      });
+      entry.toAccountId = input.toAccountId;
+      entries = [...entries, entry];
+      return { ok: true, value: entry };
+    },
     async update(id, { version, ...changes }) {
       const current = find(id);
       if (!current || current.deleted)
@@ -250,10 +321,40 @@ export function createMockEntriesClient(today: string): EntriesClient {
         value: replace({ ...current, deleted: false, version: current.version + 1 }),
       };
     },
+    async exportCsv(from, to) {
+      // Só para a prévia: o formato de verdade é o da API (`entries-export.ts`).
+      const accountName = new Map(accounts.map((a) => [a.id, a.name]));
+      const lines = entries
+        .filter((e) => !e.deleted && e.date >= from && e.date <= to)
+        .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+        .map((e) =>
+          [
+            e.date.split("-").reverse().join("/"),
+            entriesCopy.kinds[e.kind],
+            `${e.kind === "expense" ? "-" : ""}${centsText(e.amount)}`,
+            accountName.get(e.accountId) ?? "",
+            e.description ?? "",
+          ].join(";"),
+        );
+      const csv = `\uFEFF${["Data;Tipo;Valor;Conta;Descrição", ...lines].join("\r\n")}\r\n`;
+      return {
+        ok: true,
+        value: {
+          blob: new Blob([csv], { type: "text/csv;charset=utf-8" }),
+          fileName: `rumo-lancamentos-${today}.csv`,
+        },
+      };
+    },
   };
 }
 
+let browserMock: { date: string; client: EntriesClient } | undefined;
+
 export function entriesClient(today: string): EntriesClient {
-  const useApi = process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_AUTH_API === "1";
-  return useApi ? httpEntriesClient : createMockEntriesClient(today);
+  if (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_AUTH_API === "1")
+    return httpEntriesClient;
+  if (typeof window === "undefined") return createMockEntriesClient(today);
+  if (browserMock?.date !== today)
+    browserMock = { date: today, client: createMockEntriesClient(today) };
+  return browserMock.client;
 }

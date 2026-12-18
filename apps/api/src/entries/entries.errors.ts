@@ -6,6 +6,12 @@ import { ENTRY_TEXTS as T } from "./entries.texts";
 const bad = (code: string, message: string) => new ApiError(HttpStatus.BAD_REQUEST, code, message);
 
 export const EntryErrors = {
+  invoiceMutation: () =>
+    new ApiError(
+      HttpStatus.CONFLICT,
+      "invoice_mutation",
+      "Este lançamento está vinculado a uma fatura com pagamento ou crédito.",
+    ),
   notFound: () => new ApiError(HttpStatus.NOT_FOUND, "not_found", T.notFound),
   accountNotFound: () => new ApiError(HttpStatus.NOT_FOUND, "not_found", T.accountNotFound),
   accountArchived: () => bad("account_archived", T.accountArchived),
@@ -22,4 +28,7 @@ export const EntryErrors = {
   adjustmentOnCard: () => bad("card_not_adjustable", T.adjustmentOnCard),
   nothingToAdjust: () => bad("nothing_to_adjust", T.nothingToAdjust),
   dateInFuture: () => bad("date_in_future", T.dateInFuture),
+  splitMismatch: () => bad("split_mismatch", T.splitMismatch),
+  splitNeedsLines: () => bad("split_needs_lines", T.splitNeedsLines),
+  exportTooLarge: () => bad("export_too_large", T.exportTooLarge),
 };

@@ -10,6 +10,9 @@ export const entriesCopy = {
   empty: "Nenhum lançamento neste mês.",
   more: "Mostrar mais",
   loading: "Carregando…",
+  exportMonth: "Baixar o mês em planilha (CSV)",
+  exporting: "Preparando o arquivo…",
+  exported: "Arquivo baixado. Ele abre no Excel e no Google Planilhas.",
   kinds: {
     expense: "Gasto",
     income: "Entrada",
@@ -32,6 +35,13 @@ export const entriesCopy = {
   receivedDone: "Pronto, marcado como recebido.",
   // Formulário
   add: "Novo lançamento",
+  quick: "Lançamento rápido",
+  listLink: "Ver lançamentos",
+  basicKinds: "Gasto ou entrada",
+  twoAccounts: "Cadastre duas contas para fazer uma transferência.",
+  distinctAccounts: "Escolha duas contas diferentes.",
+  fromAccount: "Conta de origem",
+  toAccount: "Conta de destino",
   editing: "Editar lançamento",
   kind: "Tipo",
   amount: "Valor (R$)",
