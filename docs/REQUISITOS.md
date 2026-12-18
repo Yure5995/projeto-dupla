@@ -202,10 +202,10 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 A meta de compra e o comparador ficam numa aba própria e usam os números do controle financeiro.
 
 ### 3.5 Meta de compra
-- [ ] **RF-MET-01** Criar uma meta principal: carro, moto ou imóvel, valor e prazo desejado.
-- [ ] **RF-MET-02** Ver o progresso: quanto já juntou, quanto falta e a data prevista no ritmo atual.
-- [ ] **RF-MET-03** Registrar aportes na meta.
-- [ ] **RF-MET-04** Avisar quando o ritmo de aportes atrasar a data prevista.
+- [x] **RF-MET-01** Criar uma meta principal: carro, moto ou imóvel, valor e prazo desejado.
+- [x] **RF-MET-02** Ver o progresso: quanto já juntou, quanto falta e a data prevista no ritmo atual.
+- [x] **RF-MET-03** Registrar aportes na meta.
+- [x] **RF-MET-04** Avisar quando o ritmo de aportes atrasar a data prevista.
 
 ### 3.6 Comparador
 - [ ] **RF-CMP-01** Comparar 3 caminhos para a meta: juntar e comprar à vista, consórcio (com e sem lance) e financiamento.
