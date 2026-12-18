@@ -132,6 +132,35 @@ async function anaImport(ana: TestUser): Promise<string> {
   return preview.body.id as string;
 }
 
+/** Ana com duas cobranças iguais, com um mês entre elas, importadas de um extrato (M3-28). */
+async function anaImportedSubscription(ana: TestUser) {
+  const { accountId } = await anaEntry(ana);
+  const br = (date: string) => date.split("-").reverse().join("/");
+  const today = todayInSaoPaulo();
+  const day = (offset: number) => {
+    const d = new Date(`${today}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + offset);
+    return br(d.toISOString().slice(0, 10));
+  };
+  const csv = `Data;Descrição;Valor\n${day(-40)};Streaming Bom;-39,90\n${day(-10)};Streaming Bom;-39,90\n`;
+  const preview = await ana
+    .post("/v1/imports")
+    .field("accountId", accountId)
+    .field("dateColumn", "0")
+    .field("descriptionColumn", "1")
+    .field("amountColumn", "2")
+    .attach("file", Buffer.from(csv), "extrato.csv");
+  expect(preview.status).toBe(201);
+  const id = preview.body.id as string;
+  expect((await ana.post(`/v1/imports/${id}/confirm`).send({ version: 1 })).status).toBe(200);
+  return { key: "streaming bom" };
+}
+
+const suggestionKeys = async (user: TestUser) =>
+  (
+    (await user.get("/v1/recurrences/subscriptions/suggestions")).body.items as { key: string }[]
+  ).map((s) => s.key);
+
 /** Ana com uma regra "mercado" numa categoria de gasto dela. */
 async function anaRule(ana: TestUser) {
   const category = await ana.post("/v1/categories").send({ name: "Mercado", kind: "expense" });
@@ -676,6 +705,34 @@ const cases: Record<string, Case> = {
     expect(attempt.status).toBe(404);
     const list = await ana.get("/v1/recurrences/subscriptions");
     expect(list.body.items.map((r: { id: string }) => r.id)).toContain(recurrence.id);
+  },
+
+  "GET /v1/recurrences/subscriptions/suggestions": async (ana, bia) => {
+    const { key } = await anaImportedSubscription(ana);
+    expect(await suggestionKeys(ana)).toEqual([key]);
+    const list = await bia.get("/v1/recurrences/subscriptions/suggestions");
+    expect(list.status).toBe(200);
+    expect(list.body.items).toEqual([]);
+  },
+
+  "POST /v1/recurrences/subscriptions/suggestions/accept": async (ana, bia) => {
+    const { key } = await anaImportedSubscription(ana);
+    const attempt = await bia
+      .post("/v1/recurrences/subscriptions/suggestions/accept")
+      .send({ key });
+    expect(attempt.status).toBe(404);
+    expect((await bia.get("/v1/recurrences")).body.items).toEqual([]);
+    expect(await suggestionKeys(ana)).toEqual([key]);
+  },
+
+  "POST /v1/recurrences/subscriptions/suggestions/dismiss": async (ana, bia) => {
+    const { key } = await anaImportedSubscription(ana);
+    // O "não é" da Bia vale só para o espaço dela.
+    const attempt = await bia
+      .post("/v1/recurrences/subscriptions/suggestions/dismiss")
+      .send({ key });
+    expect(attempt.status).toBe(204);
+    expect(await suggestionKeys(ana)).toEqual([key]);
   },
 
   "DELETE /v1/recurrences/:id": async (ana, bia) => {
