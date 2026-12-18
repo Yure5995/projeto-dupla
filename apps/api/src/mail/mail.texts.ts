@@ -33,4 +33,16 @@ export const MAIL_TEXTS = {
         : `Você tem ${count} contas que vencem hoje ou amanhã.`) +
       "\n\nAbra o Rumo para ver quais são e marcar como pagas.",
   },
+  identityCode: {
+    data_export: {
+      subject: "Código para baixar os seus dados do Rumo",
+      text: (code: string) =>
+        `Seu código para baixar uma cópia dos seus dados do Rumo é ${code}.\n\nEle vale por ${CODE_VALID_MINUTES} minutos. ${ignore}`,
+    },
+    account_deletion: {
+      subject: "Código para apagar a sua conta no Rumo",
+      text: (code: string) =>
+        `Seu código para apagar a sua conta no Rumo é ${code}.\n\nDepois de confirmar, a conta é apagada em 24 horas e dá para cancelar até lá. Ele vale por ${CODE_VALID_MINUTES} minutos. ${ignore}`,
+    },
+  },
 } as const;

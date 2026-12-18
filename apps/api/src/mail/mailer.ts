@@ -11,7 +11,12 @@ export abstract class Mailer {
   abstract sendEmailChangeCode(to: string, code: string, newEmail: string): Promise<void>;
   /** Lembrete de conta a vencer (M3-14). Só quantas contas: sem valor nem descrição. */
   abstract sendBillReminder(to: string, count: number): Promise<void>;
+  /** Código para confirmar a identidade antes de exportar os dados ou apagar a conta (M7-11). */
+  abstract sendIdentityCode(to: string, code: string, purpose: IdentityPurpose): Promise<void>;
 }
+
+/** Para que serve o código de confirmação de identidade. */
+export type IdentityPurpose = "data_export" | "account_deletion";
 
 /**
  * Desenvolvimento: mostra o código no terminal, para entrar sem e-mail de verdade.
@@ -43,6 +48,12 @@ export class ConsoleMailer extends Mailer {
       `\n[e-mail de desenvolvimento] para ${to}: ${T.billReminder.text(count)}\n\n`,
     );
   }
+
+  async sendIdentityCode(to: string, code: string, purpose: IdentityPurpose): Promise<void> {
+    process.stdout.write(
+      `\n[e-mail de desenvolvimento] para ${to}: ${T.identityCode[purpose].text(code)}\n\n`,
+    );
+  }
 }
 
 /** Testes: guarda os e-mails na memória. */
@@ -52,6 +63,7 @@ export class MemoryMailer extends Mailer {
   readonly accountNotices: { to: string; message: string }[] = [];
   readonly changeCodes: { to: string; code: string; newEmail: string }[] = [];
   readonly billReminders: { to: string; count: number }[] = [];
+  readonly identityCodes: { to: string; code: string; purpose: IdentityPurpose }[] = [];
 
   async sendLoginCode(to: string, code: string): Promise<void> {
     this.sent.push({ to, code });
@@ -71,6 +83,14 @@ export class MemoryMailer extends Mailer {
 
   async sendBillReminder(to: string, count: number): Promise<void> {
     this.billReminders.push({ to, count });
+  }
+
+  async sendIdentityCode(to: string, code: string, purpose: IdentityPurpose): Promise<void> {
+    this.identityCodes.push({ to, code, purpose });
+  }
+
+  lastIdentityCodeFor(to: string, purpose: IdentityPurpose): string | undefined {
+    return this.identityCodes.findLast((m) => m.to === to && m.purpose === purpose)?.code;
   }
 
   lastChangeCodeFor(to: string): string | undefined {
@@ -128,6 +148,11 @@ export class ResendMailer extends Mailer {
 
   async sendBillReminder(to: string, count: number): Promise<void> {
     await this.send(to, T.billReminder.subject, T.billReminder.text(count));
+  }
+
+  async sendIdentityCode(to: string, code: string, purpose: IdentityPurpose): Promise<void> {
+    const texts = T.identityCode[purpose];
+    await this.send(to, texts.subject, texts.text(code));
   }
 
   private async send(to: string, subject: string, text: string): Promise<void> {

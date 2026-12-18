@@ -14,12 +14,13 @@ model User {
   /// Edição em dois aparelhos: quem salvar com versão antiga recebe 409 (RNF-DAD-09).
   version         Int       @default(1)
 
-  consents         Consent[]
-  sessions         Session[]
-  emailChanges     EmailChange[]
-  spaceMemberships SpaceMember[]
-  idempotencyKeys  IdempotencyKey[]
-  lessonsCompleted LessonCompletion[]
+  consents              Consent[]
+  sessions              Session[]
+  emailChanges          EmailChange[]
+  spaceMemberships      SpaceMember[]
+  idempotencyKeys       IdempotencyKey[]
+  lessonsCompleted      LessonCompletion[]
+  identityConfirmations IdentityConfirmation[]
 
   @@map("users")
 }

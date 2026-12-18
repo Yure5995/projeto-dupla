@@ -212,6 +212,55 @@ const cases: Record<string, Case> = {
     });
   },
 
+  "POST /v1/me/identity-code": async (ana, bia) => {
+    expect((await bia.post("/v1/me/identity-code").send({ purpose: "data_export" })).status).toBe(
+      202,
+    );
+    expect(t.mailer.lastIdentityCodeFor(bia.email, "data_export")).toBeDefined();
+    expect(t.mailer.lastIdentityCodeFor(ana.email, "data_export")).toBeUndefined();
+    expect(await t.prisma.identityConfirmation.count({ where: { userId: ana.id } })).toBe(0);
+  },
+
+  "POST /v1/me/export": async (ana, bia) => {
+    await ana.post("/v1/me/identity-code").send({ purpose: "data_export" });
+    const anaCode = t.mailer.lastIdentityCodeFor(ana.email, "data_export");
+    // O código da Ana não vale na conta da Bia.
+    expect((await bia.post("/v1/me/export").send({ code: anaCode })).status).toBe(400);
+    await bia.post("/v1/me/identity-code").send({ purpose: "data_export" });
+    const file = await bia
+      .post("/v1/me/export")
+      .send({ code: t.mailer.lastIdentityCodeFor(bia.email, "data_export") });
+    expect(file.status).toBe(200);
+    const body = JSON.parse(file.text) as { tables: { User: { id: string }[] } };
+    expect(body.tables.User.map((u) => u.id)).toEqual([bia.id]);
+    expect(file.text).not.toContain(ana.id);
+  },
+
+  "POST /v1/me/deletion": async (ana, bia) => {
+    await ana.post("/v1/me/identity-code").send({ purpose: "account_deletion" });
+    const anaCode = t.mailer.lastIdentityCodeFor(ana.email, "account_deletion");
+    expect((await bia.post("/v1/me/deletion").send({ code: anaCode })).status).toBe(400);
+    expect((await ana.get("/v1/me/deletion")).body.status).toBe("none");
+  },
+
+  "GET /v1/me/deletion": async (ana, bia) => {
+    await ana.post("/v1/me/identity-code").send({ purpose: "account_deletion" });
+    await ana
+      .post("/v1/me/deletion")
+      .send({ code: t.mailer.lastIdentityCodeFor(ana.email, "account_deletion") });
+    expect((await ana.get("/v1/me/deletion")).body.status).toBe("scheduled");
+    expect((await bia.get("/v1/me/deletion")).body).toEqual({ status: "none", effectiveAt: null });
+  },
+
+  "DELETE /v1/me/deletion": async (ana, bia) => {
+    await ana.post("/v1/me/identity-code").send({ purpose: "account_deletion" });
+    await ana
+      .post("/v1/me/deletion")
+      .send({ code: t.mailer.lastIdentityCodeFor(ana.email, "account_deletion") });
+    expect((await bia.del("/v1/me/deletion")).status).toBe(404);
+    expect((await ana.get("/v1/me/deletion")).body.status).toBe("scheduled");
+  },
+
   "GET /v1/auth/sessions": async (ana, bia) => {
     const anaSessions = await sessionIds(ana);
     expect(anaSessions.length).toBeGreaterThan(0);
