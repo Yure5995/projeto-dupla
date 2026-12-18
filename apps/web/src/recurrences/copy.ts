@@ -111,9 +111,9 @@ export const recurrencesCopy = {
     `Conta de ${from} a ${to}. O valor por mês é o do ano dividido por 12, então o que é anual fica espalhado.`,
   subscriptionTag: "Assinatura",
   mark: "Marcar como assinatura",
-  markLabel: (name: string) => `Marcar ${name} como assinatura`,
+  markLabel: (name: string) => `Marcar como assinatura: ${name}`,
   unmark: "Não é assinatura",
-  unmarkLabel: (name: string) => `Desmarcar ${name} como assinatura`,
+  unmarkLabel: (name: string) => `Não é assinatura: ${name}`,
   marked: (name: string) => `${name} agora é uma assinatura.`,
   unmarked: (name: string) => `${name} não é mais uma assinatura.`,
 } as const;

@@ -28,24 +28,24 @@ test("mostra as assinaturas com o total por mês e por ano", async ({ page }) =>
 });
 
 test("marcar e desmarcar um gasto da lista muda o total", async ({ page }) => {
-  await page.getByRole("button", { name: "Marcar Internet como assinatura" }).click();
+  await page.getByRole("button", { name: "Marcar como assinatura: Internet" }).click();
   await expect(page.getByRole("status")).toHaveText("Internet agora é uma assinatura.");
   await expect(items(page).getByRole("listitem")).toHaveCount(2);
   await expect(total(page, "Por mês")).toContainText("139,80");
   await expect(total(page, "Por ano")).toContainText("1.677,60");
 
-  await page.getByRole("button", { name: "Desmarcar Streaming como assinatura" }).click();
+  await page.getByRole("button", { name: "Não é assinatura: Streaming" }).click();
   await expect(page.getByRole("status")).toHaveText("Streaming não é mais uma assinatura.");
   await expect(items(page).getByRole("listitem")).toHaveCount(1);
   await expect(total(page, "Por mês")).toContainText("99,90");
   await expect(
-    page.getByRole("button", { name: "Marcar Streaming como assinatura" }),
+    page.getByRole("button", { name: "Marcar como assinatura: Streaming" }),
   ).toBeVisible();
 });
 
 test("entrada não tem o botão de assinatura", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Ver e editar Salário" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Salário como assinatura/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /assinatura: Salário/ })).toHaveCount(0);
 });
 
 test("cadastrar já marcando como assinatura", async ({ page }) => {
@@ -66,7 +66,7 @@ test("cadastrar já marcando como assinatura", async ({ page }) => {
 });
 
 test("sem assinaturas, explica como marcar", async ({ page }) => {
-  await page.getByRole("button", { name: "Desmarcar Streaming como assinatura" }).click();
+  await page.getByRole("button", { name: "Não é assinatura: Streaming" }).click();
   await expect(card(page)).toContainText("Nenhuma assinatura ainda.");
   await expect(total(page, "Por ano")).toContainText("0,00");
 });
