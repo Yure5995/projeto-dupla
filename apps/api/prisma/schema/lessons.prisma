@@ -1,0 +1,23 @@
+// Área: lições curtas de educação financeira (RF-EDU). O texto e o áudio ficam na web; aqui só o progresso.
+
+enum LessonKey {
+  interest
+  consortium
+  bid
+  financing
+  down_payment
+
+  @@map("lesson_key")
+}
+
+/// Lição que a pessoa marcou como concluída (RF-EDU-03). Desmarcar apaga a linha.
+model LessonCompletion {
+  userId      String    @map("user_id") @db.Uuid
+  lesson      LessonKey
+  completedAt DateTime  @default(now()) @map("completed_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, lesson])
+  @@map("lesson_completions")
+}

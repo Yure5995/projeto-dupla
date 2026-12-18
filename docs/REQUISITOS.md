@@ -143,15 +143,15 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 **Lançamentos**
 - [x] **RF-LAN-01** Registrar gasto ou entrada à mão: valor, data, categoria, conta ou cartão e descrição.
 - [x] **RF-LAN-02** Editar e apagar lançamentos.
-- [ ] **RF-LAN-03** Importar extrato enviado pela pessoa: arquivo OFX, ou CSV genérico em que a pessoa indica qual coluna é data, valor e descrição.
-- [ ] **RF-LAN-04** Sugerir a categoria de cada lançamento importado; a pessoa confirma ou corrige.
-- [ ] **RF-LAN-05** Evitar lançamento duplicado ao importar o mesmo extrato duas vezes.
+- [x] **RF-LAN-03** Importar extrato enviado pela pessoa: arquivo OFX, ou CSV genérico em que a pessoa indica qual coluna é data, valor e descrição.
+- [x] **RF-LAN-04** Sugerir a categoria de cada lançamento importado; a pessoa confirma ou corrige.
+- [x] **RF-LAN-05** Evitar lançamento duplicado ao importar o mesmo extrato duas vezes.
 - [x] **RF-LAN-06** Contas recorrentes (aluguel, luz, internet) cadastradas uma vez e lançadas todo mês.
 - [x] **RF-LAN-07** Status de cada lançamento: pago ou a pagar (recebido ou a receber), com data de vencimento.
 - [ ] **RF-LAN-08** ⏬ Anexar foto do comprovante ou da nota.
 - [ ] **RF-LAN-09** Tags livres, além da categoria (ex.: "viagem praia", "reforma").
 - [ ] **RF-LAN-10** ⏬ Dividir um lançamento em várias categorias (ex.: compra do mercado com comida e limpeza). O banco já nasce preparado; só a tela pode ficar para depois.
-- [ ] **RF-LAN-11** ⏬ Criar regra de categoria a partir de uma correção (ex.: "tudo que tiver 'iFood' é Alimentação").
+- [x] **RF-LAN-11** ⏬ Criar regra de categoria a partir de uma correção (ex.: "tudo que tiver 'iFood' é Alimentação").
 - [ ] **RF-LAN-12** Exportar os lançamentos em CSV ou planilha.
 
 **Categorias**
@@ -222,7 +222,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [ ] **RF-PAR-01** Botão "quero falar com um parceiro" no plano escolhido (consórcio ou financiamento).
 - [ ] **RF-PAR-02** Pedir consentimento antes de enviar qualquer dado ao parceiro, dizendo quais dados vão.
 - [ ] **RF-PAR-03** Registrar o encaminhamento (lead) e o status: enviado, em conversa, contratado, desistiu.
-- [ ] **RF-PAR-04** Cadastro interno de parceiros com taxas e comissão (usado pelo comparador).
+- [x] **RF-PAR-04** Cadastro interno de parceiros com taxas e comissão (usado pelo comparador).
 
 ### 3.8 Assistente com IA
 - [ ] **RF-IA-01** Conversa no app para tirar dúvidas sobre o próprio plano e as próprias contas.
@@ -234,7 +234,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 
 ### 3.9 Educação
 - [ ] **RF-EDU-01** 5 lições curtas (texto e áudio) sobre compra planejada: juros, consórcio, lance, financiamento, entrada.
-- [ ] **RF-EDU-03** Marcar lição como concluída.
+- [x] **RF-EDU-03** Marcar lição como concluída.
 
 ### 3.10 Lembretes
 - [ ] **RF-LEM-01** Lembrete de conta a vencer.

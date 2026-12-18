@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { todayInSaoPaulo } from "../src/common/civil-date";
 import { IS_PUBLIC } from "../src/common/public.decorator";
-import { freshEmail, startTestApp } from "./support/test-app";
+import { freshEmail, freshIp, startTestApp } from "./support/test-app";
 import type { TestApp, TestUser } from "./support/test-app";
 
 // "Outro usuário não acessa" (M0-13, RNF-SEG-13 e RNF-SEG-14).
@@ -140,6 +140,11 @@ async function anaRule(ana: TestUser) {
   expect(rule.status).toBe(201);
   return { id: rule.body.id as string, categoryId };
 }
+
+const lessonsDone = async (user: TestUser) =>
+  ((await user.get("/v1/lessons")).body.items as { lesson: string; completedAt: string | null }[])
+    .filter((item) => item.completedAt !== null)
+    .map((item) => item.lesson);
 
 const cases: Record<string, Case> = {
   "GET /v1/calendar": async (ana, bia) => {
@@ -784,6 +789,23 @@ const cases: Record<string, Case> = {
     expect((await bia.del(`/v1/category-rules/${id}`)).status).toBe(404);
     expect((await ana.get("/v1/category-rules")).body.items).toHaveLength(1);
   },
+
+  "GET /v1/lessons": async (ana, bia) => {
+    await ana.put("/v1/lessons/interest/completion");
+    expect(await lessonsDone(ana)).toEqual(["interest"]);
+    expect(await lessonsDone(bia)).toEqual([]);
+  },
+
+  "PUT /v1/lessons/:lesson/completion": async (ana, bia) => {
+    expect((await bia.put("/v1/lessons/bid/completion")).status).toBe(200);
+    expect(await lessonsDone(ana)).not.toContain("bid");
+  },
+
+  "DELETE /v1/lessons/:lesson/completion": async (ana, bia) => {
+    await ana.put("/v1/lessons/financing/completion");
+    expect((await bia.del("/v1/lessons/financing/completion")).status).toBe(204);
+    expect(await lessonsDone(ana)).toContain("financing");
+  },
 };
 
 interface Route {
@@ -850,7 +872,11 @@ describe("outro usuário não acessa (RNF-SEG-13, RNF-SEG-14)", () => {
     for (const route of closed) {
       const url = route.path.replace(/:\w+/g, "0190f0f0-0000-7000-8000-000000000000");
       const verb = route.method.toLowerCase() as "get" | "post" | "delete" | "put" | "patch";
-      const res = await t.http()[verb](url).set("X-Requested-With", "rumo");
+      const res = await t
+        .http()
+        [verb](url)
+        .set("X-Requested-With", "rumo")
+        .set("X-Forwarded-For", freshIp());
       expect({ route: route.key, status: res.status, code: res.body.code }).toEqual({
         route: route.key,
         status: 401,

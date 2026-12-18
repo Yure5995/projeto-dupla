@@ -16,6 +16,7 @@ model User {
   emailChanges     EmailChange[]
   spaceMemberships SpaceMember[]
   idempotencyKeys  IdempotencyKey[]
+  lessonsCompleted LessonCompletion[]
 
   @@map("users")
 }
