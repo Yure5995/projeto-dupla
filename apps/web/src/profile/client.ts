@@ -1,6 +1,7 @@
 // Cliente do perfil (M2-20, `GET/PATCH /v1/me/profile`). Em produção é sempre a API; fora dela, sem
 // NEXT_PUBLIC_AUTH_API=1, usa um mock em memória com dados de exemplo.
 import { call, type Result } from "../entries/client";
+import { profileCopy } from "./copy";
 
 export interface ProfileView {
   name: string | null;
@@ -37,10 +38,7 @@ export function createMockProfileClient(): ProfileClient {
     },
     async update({ version, ...changes }) {
       if (version !== profile.version) {
-        return {
-          ok: false,
-          message: "Seu perfil mudou em outro aparelho. Recarregue e tente de novo.",
-        };
+        return { ok: false, message: profileCopy.conflict };
       }
       profile = { ...profile, ...changes, version: version + 1 };
       return { ok: true, value: profile };

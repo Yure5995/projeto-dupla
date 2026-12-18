@@ -15,4 +15,5 @@ export const profileCopy = {
   saving: "Salvando…",
   saved: "Perfil salvo.",
   back: "Voltar para Mais",
+  conflict: "Seu perfil mudou em outro aparelho. Recarregue e tente de novo.",
 } as const;

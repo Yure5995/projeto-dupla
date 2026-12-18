@@ -49,6 +49,6 @@
   margin-bottom: 16px;
 }
 .error {
-  color: #b3361f;
+  color: var(--danger, #b3361f);
   font-weight: 700;
 }
