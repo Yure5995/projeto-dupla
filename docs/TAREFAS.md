@@ -17,6 +17,10 @@ Toda tarefa segue a **definição de pronto** (seção 5.1 do REQUISITOS).
 | DEC-02 | D-12 (ferramentas) e D-14 (envio do código, monitoramento, agendador) |
 | DEC-03 | D-13 (domínios da web e da API, por causa do cookie) |
 | DEC-04 | D-15 (idioma dos nomes no código), pastas por área, uma migração por PR, D-16 (metas das métricas) |
+| DEC-05 | Fechar a **D-04**: o WhatsApp entra no MVP? Se sim, abrir já a verificação da empresa na Meta, que demora semanas. Se não, os cartões M5-09 a M5-13 e M6-07 saem do MVP |
+| DEC-06 | Fechar a **D-07**: comissão de consórcio e de financiamento, a partir da conversa com parceiros autorizados; e contratar o advogado que revisa comparador, contrato e comissão. Demora semanas, então começa já, em paralelo ao código |
+| DEC-07 | Fechar a **D-17** (CPF: a proposta é não coletar no MVP), a **D-08** (se o teste manual com 30 pessoas vai acontecer) e como o pedido da pessoa chega ao parceiro (e-mail ou outro jeito) |
+| DEC-08 | Decidir onde guardar foto e PDF de comprovante, com custo e LGPD, ou tirar do MVP (⏬) |
 
 ## M0 Fundação
 
@@ -80,6 +84,11 @@ Cada conta do motor fica em arquivo próprio. O único arquivo em comum é o `in
 | M2-14 | Diagnóstico, parte 2: renda, gastos fixos e dívidas viram dados do controle | RF-DIA-02..04, 09 | M2-13, M2-07 | A |
 | M2-15 | Retrato do mês e Início parcial (saldo total, fatura, espaço para alertas) | RF-DIA-07, NAV-03 (parcial) | M1-06, M2-03, M2-10 | B |
 | M2-16 | Tela de categorias: lista de gasto e de entrada com subcategorias, criar, renomear, trocar ícone e cor, ocultar e mostrar de novo (combinado no #83) | RF-CAT-01..03 | M2-02 | A |
+| M2-17 | Tela de contas: cadastrar conta com saldo inicial, ver o saldo de cada uma e o total, ajustar o saldo e arquivar; a aba Controle troca os valores de exemplo pelos dados de verdade. A API já existe (`/v1/accounts`, M2-03 e M2-06). Hoje quem entra não consegue criar conta pela web | RF-CTA-01, 02, 04, 05 | M2-03, M2-06 | B |
+| M2-18 | Tela de contas recorrentes: cadastrar, ver, editar ("só esta" ou "esta e as próximas") e apagar. A API já existe (`/v1/recurrences`, M2-07) | RF-LAN-06, RNF-DAD-08 | M2-07 | A |
+| M2-19 | Tela de segurança na aba Mais: aparelhos conectados, sair de um ou de todos, trocar o e-mail com os dois códigos e cancelar a troca. A API já existe (M0-08 e M0-10) | RF-CON-03, RNF-SEG-18, 19 | M0-08, M0-10 | B |
+| M2-20 | Perfil: nome e cidade na API e na tela (uma migração), com linha no mapa de dados | RF-CON-09 | M0-06 | A |
+| M2-21 | Teste de ponta a ponta (Playwright): cadastro → conta → lançamento → saldo no Início | RNF-QUA-04 | M2-17, M2-15 | A |
 
 Enquanto o M2-01 não entra, B pode adiantar o M1-09/10 ou as telas de cartão com mock, sem tocar no banco.
 
@@ -124,6 +133,7 @@ Divisão do REQUISITOS.md: A em orçamento e fluxo de caixa, B em contas a pagar
 | M3-28 | ⏬ Detectar possíveis assinaturas nos lançamentos importados e perguntar se são | RF-ASS-02 | M3-27, M3-16 | B |
 | M3-29 | Patrimônio: cadastrar investimentos e bens com valor e ver o que tem menos o que deve numa tela só (os tipos de conta já existem) | RF-PAT-01, 02 | M2-03, M2-10, M3-12 | B |
 | M3-30 | ⏬ Fechamento do mês: no dia 1, resumo de quanto entrou, saiu, sobrou e onde mais gastou, pelo agendador | RF-REL-05 | M3-23, M2-07 | B |
+| M3-31 | ⏬ Tela para organizar tags e regras de categoria: renomear e apagar. A API já existe (M3-17 e M3-19) | RF-LAN-09, 11 | M3-17, M3-19 | A |
 
 Divisão do REQUISITOS.md: A em importação (e no que mexe na tabela de lançamentos: tags, exportar, anexos, divisão), B em relatórios, busca, assinaturas e patrimônio. A importação cria lançamentos só pelo serviço de lançamentos, como o cartão. A busca (M3-26) acrescenta um filtro na rota de lançamentos, que é de A: combinar no PR. O relatório filtra por tag, então o M3-24 espera o M3-19. O M3-21 precisa de uma decisão antes (onde guardar os arquivos, com custo e LGPD); até lá, fica no fim da fila. As migrações do M3-16, M3-17, M3-19 e M3-21 vão em PRs separados (uma por PR).
 
@@ -138,15 +148,15 @@ Divisão do REQUISITOS.md: A em importação (e no que mexe na tabela de lançam
 | M4-05 | Tela do comparador na aba Planejar: os 3 caminhos lado a lado, "cabe" ou "não cabe", premissas à vista, mudar e recalcular na hora, comissão por parceiro, aviso de que é simulação e não oferta de crédito, escolher o plano | RF-CMP-01..09 | M4-03, M4-04, M4-10 | A |
 | M4-06 | Mapa de dados em `docs/`: o que coleta, para quê, base legal, onde fica, quem recebe e por quanto tempo; consentimento só para o que depende dele (parceiros, WhatsApp), separado, não pré-marcado e revogável | RNF-SEG-31 | M4-12 | A (B revisa) |
 | M4-07 | Teste de ponta a ponta (Playwright): diagnóstico → meta → comparador → parceiro | RNF-QUA-04 | M0-13, M2-13, M2-14, M4-05, M4-13 | A |
-| M4-08 | Motor: progresso da meta — quanto já juntou, quanto falta, data prevista no ritmo dos aportes e aviso quando esse ritmo passa do prazo desejado | RF-MET-02, 04 | M0-03 | B |
-| M4-09 | Meta na API: uma meta principal (carro, moto ou imóvel, valor e prazo desejado), aportes e progresso (uma migração: meta e aporte) | RF-MET-01..03 | M4-08, M2-01 | B |
+| M4-08 | Motor: progresso da meta — quanto já juntou, quanto falta, data prevista no ritmo dos aportes e aviso quando esse ritmo passa do prazo desejado | RF-MET-02, 04 | M0-03 | A |
+| M4-09 | Meta na API: uma meta principal (carro, moto ou imóvel, valor e prazo desejado), aportes e progresso (uma migração: meta e aporte) | RF-MET-01..03 | M4-08, M2-01 | A |
 | M4-10 | Tela da meta, primeira tela da aba Planejar: criar a meta, ver o progresso, registrar aporte e o aviso de ritmo | RF-MET-01..04 | M4-09 | B |
-| M4-11 | Parceiros no banco: tipo (consórcio ou financiamento), taxas e comissão, carregados por script e sem tela (uma migração) | RF-PAR-04 | M2-01 | B |
+| M4-11 | Parceiros no banco: tipo (consórcio ou financiamento), taxas e comissão, carregados por script e sem tela (uma migração) | RF-PAR-04 | M2-01 | A |
 | M4-12 | Encaminhamento na API: consentimento por parceiro e por item (vão só nome, contato e valor da meta; renda e dívidas só se a pessoa marcar), cada envio registrado, status do lead (enviado, em conversa, contratado, desistiu; até a tela de administração do M7, a dupla muda o status por script), "quem recebeu meus dados" e revogar (uma migração: consentimento de parceiro e lead) | RF-PAR-02, 03, RNF-SEG-33 | M4-04, M4-11, D-17 | B |
 | M4-13 | Tela do encaminhamento: botão "quero falar com um parceiro" no plano escolhido (consórcio ou financiamento), tela que diz quais dados vão e pede o aceite, status do pedido e a lista de quem recebeu os dados, com revogar | RF-PAR-01..03, RNF-SEG-33 | M4-12, M4-05 | B |
 | M4-14 | Relatório de impacto (RIPD) e lista de operadores (hospedagem, banco, IA, e-mail, Meta, monitoramento) com contrato de dados; começa no M4 e fecha antes do beta | RNF-SEG-32 | M4-06, advogado (RNF-REG-01) | Os dois |
 
-Divisão do REQUISITOS.md: A no comparador, B na meta e nos parceiros, cada um de ponta a ponta. O comparador (M4-03) lê a meta (M4-09) e os parceiros (M4-11) sem mexer nas tabelas deles; o plano salvo (M4-04) é de A, e o encaminhamento (M4-12) só aponta para ele. O consentimento de parceiro fica numa tabela da área de parceiros, sem mexer na `consents` do login. Antes de começar: a **D-07** (comissão) dá os valores reais do M4-11 (até lá, valores de teste só na homologação) e a **D-17** (CPF) decide o que o M4-12 pede. Falta decidir **como o lead chega ao parceiro** (e-mail pelo serviço da D-14 ou outro jeito): fechar no PR do M4-12. O consórcio do motor (M1-09/10, #79) precisa estar na `main` antes do M4-01. Por enquanto o aporte da meta fica separado dos lançamentos; se ele virar uma transferência no controle, decidir no M4-09 para não contar duas vezes. Eventos de uso da seção 8 ("valor do plano", "volta" e "conversão"): meta criada (M4-09), plano gerado e troca de caminho (M4-03, M4-04), volta à aba Planejar (M4-10) e encaminhamento e contrato (M4-12). A tela de parceiros e a de encaminhamentos para a dupla ficam no M7 (RF-ADM-03, 04). As migrações do M4-04, M4-09, M4-11 e M4-12 vão em PRs separados (uma por PR).
+Divisão do REQUISITOS.md: A no comparador, na meta e no catálogo de parceiros na API; B na tela da meta e no encaminhamento (troca de 18/12/2026, ver "Ordem do que falta"). O comparador (M4-03) lê a meta (M4-09) e os parceiros (M4-11) sem mexer nas tabelas deles; o plano salvo (M4-04) é de A, e o encaminhamento (M4-12) só aponta para ele. O consentimento de parceiro fica numa tabela da área de parceiros, sem mexer na `consents` do login. Antes de começar: a **D-07** (comissão) dá os valores reais do M4-11 (até lá, valores de teste só na homologação) e a **D-17** (CPF) decide o que o M4-12 pede. Falta decidir **como o lead chega ao parceiro** (e-mail pelo serviço da D-14 ou outro jeito): fechar no PR do M4-12. O consórcio do motor (M1-09/10, #79) precisa estar na `main` antes do M4-01. Por enquanto o aporte da meta fica separado dos lançamentos; se ele virar uma transferência no controle, decidir no M4-09 para não contar duas vezes. Eventos de uso da seção 8 ("valor do plano", "volta" e "conversão"): meta criada (M4-09), plano gerado e troca de caminho (M4-03, M4-04), volta à aba Planejar (M4-10) e encaminhamento e contrato (M4-12). A tela de parceiros e a de encaminhamentos para a dupla ficam no M7 (RF-ADM-03, 04). As migrações do M4-04, M4-09, M4-11 e M4-12 vão em PRs separados (uma por PR).
 
 O [planejamento de Oman para M4 a M7](PLANEJAMENTO-OMAN-M4-M7.md) detalha entregas, dependências e critérios de aceite.
 
@@ -210,8 +220,27 @@ Divisão do REQUISITOS.md ("um item para cada"), com os donos que o Oman propôs
 | M7-15 | Termos de uso e política de privacidade publicados na web (18 anos ou mais, operadores do mapa de dados, provedor de IA, contato do DPO), aceite com a versão do texto registrado no cadastro; páginas abertas sem login e na lista do axe | RNF-REG-04, RNF-SEG-03, 08, 37 | M7-01, M4-14, M5-14 | B |
 | M7-16 | Plano de incidente em `docs/` (responsável, como conter, prazo para avisar a ANPD e as pessoas) e um ensaio antes do beta, com o que deu errado anotado | RNF-SEG-09, 43 | M7-03 | Os dois |
 | M7-17 | Liberação do beta: revisão do advogado nos textos do comparador, no contrato com parceiros e na comissão; confirmar que só há parceiros autorizados; conferir que nenhum texto promete rendimento ou recomenda investimento; homologação só com dados fictícios; lista de verificação com responsável e evidência de cada item | RNF-REG-01, 02, 03, RNF-SEG-37 | todas do M7 | Os dois |
+| M7-18 | Medir antes do beta: primeira tela em até 2,5 s num celular comum em 4G, 95% das respostas da API em até 500 ms, aviso quando o app cai; corrigir o que passar | RNF-DES-01, 03, 04 | M0-12 | B |
+| M7-19 | ⏬ Telas principais abrindo sem internet, só para leitura (PWA). Nada financeiro fica no aparelho depois de sair da conta | RNF-DES-02 | M2-17, M3-13 | B |
 
 Divisão do REQUISITOS.md ("os dois"), com os donos do [planejamento do M4 ao M7](PLANEJAMENTO-OMAN-M4-M7.md): A na segurança do painel na API, na auditoria, nos agregados, nas rotas de admin, na limpeza, na exportação e exclusão, na criptografia e no custo; B nas telas do painel, na amostra de conversas, nas telas de direitos e nos termos publicados. As telas do painel (M7-04, 06, 08) só leem as rotas `/v1/admin` de A. A amostra de conversas (M7-09) é de B de ponta a ponta, mas só chama o serviço de auditoria do M7-03, sem mexer na tabela. Antes de começar: a **D-20** (M7-01) dá os prazos de retenção, o segundo fator do painel e o DPO. O painel fica fora do menu de 5 abas e nunca aparece para pessoa comum. O que depende de terceiros (advogado, parceiros autorizados, DPO) começa já, como diz a seção 9 do REQUISITOS, e só é conferido no M7-17. As migrações do M7-02 e do M7-03 vão em PRs separados (uma por PR).
+
+## Ordem do que falta (ondas)
+
+Feita em 18/12/2026 para os dois andarem ao mesmo tempo. Dentro da onda, cada um segue a sua coluna de cima para baixo. Quem acabar a sua pode ir para a onda seguinte, se as dependências já estiverem na `main`.
+
+| Onda | Yure (A) | Oman (B) | Os dois |
+|---|---|---|---|
+| 1 | M4-08, M4-11, M2-18, M2-20, M7-13 | M2-17, M3-23, M3-26, M3-27, M2-19 | DEC-05, DEC-06, DEC-07, DEC-08, M5-01, M6-01, M7-01, M6-02 |
+| 2 | M4-09, M4-03, M4-04, M2-21, M6-08 | M3-24, M3-25, M4-10, M3-29, M6-05, M6-11 | — |
+| 3 | M4-05, M6-09, M6-06, M5-02, M5-03 | M4-12, M4-13, M6-03, M6-10, M3-30 | — |
+| 4 | M5-04, M5-05, M5-06, M4-07, M7-02, M7-03 | M5-07, M5-08, M3-28, M7-04 | M4-14, M5-14 |
+| 5 | M7-05, M7-07, M7-10, M7-11, M7-14, M3-21, M3-31 | M7-06, M7-08, M7-09, M7-12, M7-15, M7-18, M7-19 | M7-16, M7-17 |
+
+- **Troca de dono (18/12/2026):** M4-08, M4-09 e M4-11 passam de B para A. São motor e API, e travavam o comparador (M4-03 a M4-05). Oman fica com a tela da meta (M4-10) e com tudo do M3b que era de B.
+- **Para a tela não esperar a API:** quem faz a API publica o formato da resposta no começo do PR, e a tela começa com dados de exemplo.
+- **WhatsApp (M5-09 a M5-13 e M6-07):** fora das ondas até a D-04 fechar (DEC-05).
+- **As decisões da onda 1 são o que mais trava:** a D-18 segura o assistente, a D-20 segura o painel, a D-07 e a D-17 seguram os parceiros.
 
 ## Onde os dois podem se atropelar
 
