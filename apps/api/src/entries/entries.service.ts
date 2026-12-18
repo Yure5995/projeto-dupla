@@ -105,6 +105,11 @@ export interface ListFilter {
   accountId?: string;
   tagId?: string;
   trash: boolean;
+  /** Texto na descrição ou no nome da categoria (RF-BUS-01). */
+  q?: string;
+  /** Faixa do valor do lançamento, em centavos positivos (RF-BUS-01). */
+  amountMin?: number;
+  amountMax?: number;
   limit: number;
   cursor?: string;
 }
@@ -379,6 +384,7 @@ export class EntriesService {
               ],
             }
           : {}),
+        ...searchWhere(filter),
       },
       orderBy: [{ date: "desc" }, { id: "desc" }],
       take: filter.limit + 1,
@@ -985,6 +991,41 @@ function calendarFilter(spaceId: string): Prisma.EntryWhereInput {
     dueOn: { not: null },
     movements: { some: { invoiceId: null, account: { spaceId, kind: { not: "credit_card" } } } },
   };
+}
+
+/** Aspas de LIKE: `%` e `_` digitados pela pessoa valem como texto, não como curinga. */
+const likeText = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`);
+
+/**
+ * Busca da lista (RF-BUS-01). Vai num `AND` porque o filtro de conta e o cursor já usam as chaves
+ * `movements` e `OR`. O texto procura na descrição e no nome da categoria (ou da categoria mãe), sem
+ * diferença de maiúscula. O valor compara com o movimento sem sinal: gasto, entrada e transferência.
+ */
+function searchWhere(filter: ListFilter): Prisma.EntryWhereInput {
+  const parts: Prisma.EntryWhereInput[] = [];
+  if (filter.q) {
+    const text = { contains: likeText(filter.q), mode: "insensitive" } as const;
+    parts.push({
+      OR: [
+        { description: text },
+        {
+          categories: {
+            some: { category: { OR: [{ name: text }, { parent: { name: text } }] } },
+          },
+        },
+      ],
+    });
+  }
+  if (filter.amountMin !== undefined || filter.amountMax !== undefined) {
+    const min = BigInt(filter.amountMin ?? 1);
+    const max = BigInt(filter.amountMax ?? 999_999_999_999);
+    parts.push({
+      movements: {
+        some: { OR: [{ amount: { gte: min, lte: max } }, { amount: { gte: -max, lte: -min } }] },
+      },
+    });
+  }
+  return parts.length > 0 ? { AND: parts } : {};
 }
 
 function signedAmount(kind: "income" | "expense", amount: number): bigint {

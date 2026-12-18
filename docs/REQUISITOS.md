@@ -187,7 +187,7 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [ ] **RF-REL-04** Maiores gastos do mês.
 - [ ] **RF-REL-05** ⏬ Fechamento do mês: resumo automático no dia 1 (quanto entrou, saiu, sobrou e onde mais gastou).
 - [ ] **RF-REL-06** Filtros por período, conta, cartão, categoria e tag em todos os relatórios.
-- [ ] **RF-BUS-01** Buscar lançamentos por texto ou por valor.
+- [x] **RF-BUS-01** Buscar lançamentos por texto ou por valor.
 
 **Contas e dívidas — "quanto devo e o que pagar primeiro?"**
 - [x] **RF-DIV-01** Lista de dívidas com juros por mês, parcelas restantes e peso de cada uma na renda.
