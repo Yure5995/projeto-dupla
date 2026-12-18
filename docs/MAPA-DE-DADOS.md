@@ -53,6 +53,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Lembrete de conta já enviado | `bill_reminders` | Não lembrar duas vezes da mesma conta (M3-14) | Contrato | Só o lançamento, o vencimento lembrado e a hora do envio | Some junto com o lançamento apagado de vez; ⏳ sem limpeza automática (RNF-SEG-34) |
 | Extrato importado (M3-16, em PR) | tabela da prévia | Prévia antes de criar os lançamentos | Contrato | **O arquivo não é guardado**, só as linhas lidas | Prévia vence em 24 horas |
 | Lição concluída (da pessoa, não do espaço) | `lesson_completions` | Mostrar o progresso nas lições em qualquer aparelho (M6-04) | Contrato | Só qual lição e quando; desmarcar apaga a linha | Enquanto a conta existir |
+| Parceiros, taxas e comissão | `partners`, `partner_terms` | Comparador (M4-11) | — | **Sem dado de pessoa**: cadastro interno de empresas | Sem prazo; parceiro que sai é arquivado |
 
 ### 3.3 Métricas de uso
 
