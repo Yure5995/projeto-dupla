@@ -1,4 +1,5 @@
 // Cliente das preferências de lembrete (M6-05, `GET /v1/me/reminders` e `PATCH /v1/me/reminders/:kind`).
+// Desde o M6-06, cada lembrete pode trazer `lastFailureAt` quando o último envio falhou.
 // Em produção é sempre a API; fora dela, sem NEXT_PUBLIC_AUTH_API=1, usa um mock em memória.
 import { call, type Result } from "../entries/client";
 import { reminderCopy } from "./copy";
@@ -13,6 +14,8 @@ export interface ReminderView {
   /** Hora cheia em São Paulo, de 0 a 23. */
   hour: number;
   version: number;
+  /** Quando o último envio falhou (ISO 8601). Só vem enquanto um envio não der certo de novo (M6-06). */
+  lastFailureAt?: string;
 }
 
 export interface RemindersView {

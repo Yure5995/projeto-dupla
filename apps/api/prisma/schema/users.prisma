@@ -16,6 +16,8 @@ model User {
 
   billReminders BillReminder[]
   reminderPrefs ReminderPreference[]
+  goalReminders GoalReminder[]
+  reminderFails ReminderFailure[]
 
   consents         Consent[]
   sessions         Session[]

@@ -11,6 +11,8 @@ export abstract class Mailer {
   abstract sendEmailChangeCode(to: string, code: string, newEmail: string): Promise<void>;
   /** Lembrete de conta a vencer (M3-14). Só quantas contas: sem valor nem descrição. */
   abstract sendBillReminder(to: string, count: number): Promise<void>;
+  /** Lembrete de aporte da meta (M6-06). Sem valor: só o convite para abrir o app. */
+  abstract sendGoalReminder(to: string): Promise<void>;
 }
 
 /**
@@ -43,6 +45,10 @@ export class ConsoleMailer extends Mailer {
       `\n[e-mail de desenvolvimento] para ${to}: ${T.billReminder.text(count)}\n\n`,
     );
   }
+
+  async sendGoalReminder(to: string): Promise<void> {
+    process.stdout.write(`\n[e-mail de desenvolvimento] para ${to}: ${T.goalReminder.text()}\n\n`);
+  }
 }
 
 /** Testes: guarda os e-mails na memória. */
@@ -52,6 +58,7 @@ export class MemoryMailer extends Mailer {
   readonly accountNotices: { to: string; message: string }[] = [];
   readonly changeCodes: { to: string; code: string; newEmail: string }[] = [];
   readonly billReminders: { to: string; count: number }[] = [];
+  readonly goalReminders: { to: string }[] = [];
 
   async sendLoginCode(to: string, code: string): Promise<void> {
     this.sent.push({ to, code });
@@ -71,6 +78,10 @@ export class MemoryMailer extends Mailer {
 
   async sendBillReminder(to: string, count: number): Promise<void> {
     this.billReminders.push({ to, count });
+  }
+
+  async sendGoalReminder(to: string): Promise<void> {
+    this.goalReminders.push({ to });
   }
 
   lastChangeCodeFor(to: string): string | undefined {
@@ -128,6 +139,10 @@ export class ResendMailer extends Mailer {
 
   async sendBillReminder(to: string, count: number): Promise<void> {
     await this.send(to, T.billReminder.subject, T.billReminder.text(count));
+  }
+
+  async sendGoalReminder(to: string): Promise<void> {
+    await this.send(to, T.goalReminder.subject, T.goalReminder.text());
   }
 
   private async send(to: string, subject: string, text: string): Promise<void> {
