@@ -53,3 +53,18 @@ test("a tela mostra a nota, o período e cada fator explicado", async ({ page })
 
   await expect(page.getByText(/Ele não é nota de crédito/)).toBeVisible();
 });
+
+test("cada fator que dá para melhorar leva aonde resolver", async ({ page }) => {
+  await page.goto("/indice");
+  // O fator que já está em 100% não tem link.
+  await expect(page.getByRole("link", { name: "Ver o fluxo de caixa" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Ver o calendário de contas" }).click();
+  await expect(page).toHaveURL(/\/calendario$/);
+});
+
+test("quem começou agora vê que ainda não dá para calcular", async ({ page }) => {
+  await page.goto("/indice?exemplo=novo");
+  await expect(page.getByText("Ainda não dá para calcular")).toBeVisible();
+  await expect(page.getByText("pelo menos 14 dias de uso")).toBeVisible();
+  await expect(page.getByText("de 100", { exact: true })).toHaveCount(0);
+});
