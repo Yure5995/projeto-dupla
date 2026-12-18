@@ -53,12 +53,14 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Proteção contra envio duplicado | `idempotency_keys` | Clique duplo não duplica (RNF-DAD-07) | Contrato | Resposta guardada | 24 horas; apagada quando alguém usa a chave vencida; ⏳ limpeza automática |
 | Lembrete de conta já enviado | `bill_reminders` | Não lembrar duas vezes da mesma conta (M3-14) | Contrato | Só o lançamento, o vencimento lembrado e a hora do envio | Some junto com o lançamento apagado de vez; ⏳ sem limpeza automática (RNF-SEG-34) |
 | Extrato importado (M3-16, em PR) | tabela da prévia | Prévia antes de criar os lançamentos | Contrato | **O arquivo não é guardado**, só as linhas lidas | Prévia vence em 24 horas |
+| Lição concluída (da pessoa, não do espaço) | `lesson_completions` | Mostrar o progresso nas lições em qualquer aparelho (M6-04) | Contrato | Só qual lição e quando; desmarcar apaga a linha | Enquanto a conta existir |
+| Parceiros, taxas e comissão | `partners`, `partner_terms` | Comparador (M4-11) | — | **Sem dado de pessoa**: cadastro interno de empresas | Sem prazo; parceiro que sai é arquivado |
 
 ### 3.3 Métricas de uso
 
 | Dado | Tabela | Para quê | Base | Como fica guardado | Por quanto tempo |
 |---|---|---|---|---|---|
-| Eventos `account_created`, `entry_created`, `budget_saved`, `diagnosis_completed` | `usage_events` | Medir as hipóteses da seção 8 do REQUISITOS | Interesse | **Sem ligação com a pessoa** (não há id de usuário) e sem valores; `assertSafeEvent` barra campo pessoal | ⏳ prazo a definir |
+| Eventos `account_created`, `entry_created`, `budget_saved`, `diagnosis_completed`, `lesson_completed` (só qual lição) | `usage_events` | Medir as hipóteses da seção 8 do REQUISITOS | Interesse | **Sem ligação com a pessoa** (não há id de usuário) e sem valores; `assertSafeEvent` barra campo pessoal | ⏳ prazo a definir |
 
 ### 3.4 O que vem nos próximos marcos (⏳)
 
@@ -69,7 +71,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Envio ao parceiro (lead) e consentimento por item | M4-12 (Oman) | **Consentimento** | Vão só nome, contato e valor da meta; renda e dívidas só se a pessoa marcar (RNF-SEG-33). Linha detalhada entra com o M4-12 |
 | Conversas com a IA | M5-04 (Yure) | Contrato | ⏳ D-18: o que pode ir para a IA; RNF-SEG-34 propõe 90 dias |
 | Número de WhatsApp e áudio | M5-09/10/13 (Oman) | **Consentimento** | Só se a D-04 aprovar; áudio apagado depois de transcrito (RNF-SEG-30) |
-| Lição concluída, preferências de lembrete | M6 | Contrato | — |
+| Preferências de lembrete | M6 | Contrato | — |
 | Comprovante anexado | M3-21 | Contrato | Onde guardar ainda não decidido |
 
 ## 4. Quem recebe (operadores)

@@ -6,6 +6,7 @@ import { cashFlowCopy } from "../../src/cash-flow/copy";
 import { Card, MoneyList } from "../../src/components";
 import { copy } from "../../src/copy";
 import { entriesCopy } from "../../src/entries/copy";
+import { recurrencesCopy } from "../../src/recurrences/copy";
 import styles from "./control.module.css";
 
 const shortcuts = [
@@ -14,6 +15,7 @@ const shortcuts = [
   { href: "/cartoes", label: cardCopy.open },
   { href: "/categorias", label: categoriesCopy.open },
   { href: "/fluxo-de-caixa", label: cashFlowCopy.open },
+  { href: "/recorrentes", label: recurrencesCopy.open },
 ];
 
 export default function Control() {
