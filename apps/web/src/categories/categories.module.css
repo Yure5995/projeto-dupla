@@ -97,7 +97,7 @@
 }
 .primary {
   background: var(--blue);
-  color: var(--paper);
+  color: var(--on-primary);
 }
 .button:disabled,
 .primary:disabled,
@@ -172,7 +172,7 @@
   border-radius: 50%;
 }
 .error {
-  color: #b3361f;
+  color: var(--danger);
   font-weight: 700;
 }
 .status:empty {

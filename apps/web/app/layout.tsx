@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { headers } from "next/headers";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { Navigation } from "../src/navigation";
 import { copy } from "../src/copy";
 import { entriesCopy } from "../src/entries/copy";
+import { ThemePicker, type Theme } from "../src/theme";
 import "./globals.css";
+import "./theme.css";
 
 export const metadata: Metadata = {
   title: copy.title,
@@ -13,10 +15,11 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  // A CSP usa um nonce novo a cada renderização.
-  await headers();
+  // A leitura do cookie mantém a renderização dinâmica exigida pelo nonce da CSP.
+  const savedTheme = (await cookies()).get("rumo_theme")?.value;
+  const theme: Theme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "system";
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" data-theme={theme}>
       <body>
         <header className="site-header">
           <div className="top">
@@ -25,6 +28,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <Link className="quick-entry" href="/lancamentos/novo" aria-label={entriesCopy.quick}>
               <span aria-hidden="true">+</span>
             </Link>
+            <ThemePicker initialTheme={theme} />
           </div>
         </header>
         <main>
