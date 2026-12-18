@@ -14,6 +14,7 @@ const pages = [
   { path: "/diagnostico", name: "Diagnóstico" },
   { path: "/mais", name: "Mais" },
   { path: "/perfil", name: "Perfil" },
+  { path: "/seguranca", name: "Segurança" },
   { path: "/entrar", name: "Entrar" },
 ];
 
