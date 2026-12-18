@@ -72,17 +72,32 @@ export const UpdateEntryBody = UpdateEntryFields.refine(
   oneCategoryField,
 );
 
+/** Valor da busca na query string, em centavos (vem como texto). */
+const SearchAmount = z.coerce.number().int().min(1).max(999_999_999_999);
+
 /** Lista paginada (RNF-API-08), do mais novo para o mais antigo. `trash=true` mostra a lixeira. */
-export const ListEntriesQuery = z.strictObject({
+const ListEntriesFields = z.strictObject({
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
   accountId: z.uuid().optional(),
   /** Só os lançamentos com esta tag (RF-LAN-09). */
   tagId: z.uuid().optional(),
   trash: z.enum(["true", "false"]).optional(),
+  /** Busca por texto (RF-BUS-01): na descrição ou no nome da categoria, sem diferença de maiúscula. */
+  q: z.string().trim().min(1, "Digite o que quer buscar").max(100).optional(),
+  /** Busca por valor (RF-BUS-01), em centavos: o valor do lançamento entre `amountMin` e `amountMax`. */
+  amountMin: SearchAmount.optional(),
+  amountMax: SearchAmount.optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
   cursor: z.string().max(200).optional(),
 });
+export const ListEntriesQuery = ListEntriesFields.refine(
+  (query) =>
+    query.amountMin === undefined ||
+    query.amountMax === undefined ||
+    query.amountMin <= query.amountMax,
+  { message: "O valor mínimo tem que ser menor ou igual ao máximo", path: ["amountMax"] },
+);
 
 /** Exportar em CSV (RF-LAN-12): o mesmo filtro da lista, sem página. Sem período, vai tudo. */
 export const ExportEntriesQuery = z.strictObject({

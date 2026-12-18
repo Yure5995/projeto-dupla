@@ -508,12 +508,27 @@ const cases: Record<string, Case> = {
   },
 
   "GET /v1/entries": async (ana, bia) => {
-    const { entry } = await anaEntry(ana);
+    const { entry, accountId } = await anaEntry(ana);
     const biaList = await bia.get("/v1/entries?trash=false");
     expect(biaList.status).toBe(200);
     expect(biaList.body.items.map((e: { id: string }) => e.id)).not.toContain(entry.id);
     const biaTrash = await bia.get("/v1/entries?trash=true");
     expect(biaTrash.body.items).toEqual([]);
+    // A busca (RF-BUS-01) não acha o lançamento da Ana, nem pelo texto nem pelo valor.
+    const secret = await ana.post("/v1/entries").send({
+      kind: "expense",
+      amount: 5_000,
+      date: "2026-12-01",
+      accountId,
+      description: "Presente secreto",
+    });
+    expect(secret.status).toBe(201);
+    const byText = await bia.get("/v1/entries?q=secreto");
+    expect(byText.status).toBe(200);
+    expect(byText.body.items.map((e: { id: string }) => e.id)).not.toContain(secret.body.id);
+    const byAmount = await bia.get("/v1/entries?amountMin=5000&amountMax=5000");
+    expect(byAmount.status).toBe(200);
+    expect(byAmount.body.items.map((e: { id: string }) => e.id)).not.toContain(entry.id);
   },
 
   "GET /v1/entries/export": async (ana, bia) => {
