@@ -68,6 +68,22 @@ async function anaEntry(ana: TestUser) {
   };
 }
 
+/** Ana com uma meta e um aporte de R$ 100,00 nela. */
+async function anaGoal(ana: TestUser) {
+  const goal = await ana
+    .post("/v1/goal")
+    .send({ kind: "car", target: 5_000_000, desiredMonth: todayInSaoPaulo().slice(0, 7) });
+  expect(goal.status).toBe(201);
+  const added = await ana
+    .post("/v1/goal/contributions")
+    .send({ date: todayInSaoPaulo(), amount: 10_000 });
+  expect(added.status).toBe(201);
+  return {
+    goal: goal.body as { id: string; version: number },
+    contributionId: added.body.contribution.id as string,
+  };
+}
+
 /** Ana com uma tag e um gasto marcado com ela. */
 async function anaTag(ana: TestUser) {
   const { accountId } = await anaEntry(ana);
@@ -210,6 +226,26 @@ const cases: Record<string, Case> = {
       city: "Recife",
       version: 2,
     });
+  },
+
+  "GET /v1/me/reminders": async (ana, bia) => {
+    const off = await ana.patch("/v1/me/reminders/bill").send({ version: 1, enabled: false });
+    expect(off.status).toBe(200);
+    const biaBill = (await bia.get("/v1/me/reminders")).body.items[0];
+    expect(biaBill).toEqual({ kind: "bill", enabled: true, channel: "email", hour: 8, version: 1 });
+  },
+
+  "PATCH /v1/me/reminders/:kind": async (ana, bia) => {
+    await ana.patch("/v1/me/reminders/goal_contribution").send({ version: 1, hour: 20 });
+    // A rota não recebe de quem é a preferência: mandar o id da Ana é recusado.
+    const attempt = await bia
+      .patch("/v1/me/reminders/goal_contribution")
+      .send({ version: 1, enabled: false, userId: ana.id });
+    expect(attempt.status).toBe(400);
+    const own = await bia.patch("/v1/me/reminders/goal_contribution").send({ version: 1, hour: 7 });
+    expect(own.status).toBe(200);
+    const anaGoal = (await ana.get("/v1/me/reminders")).body.items[1];
+    expect(anaGoal).toMatchObject({ kind: "goal_contribution", enabled: true, hour: 20 });
   },
 
   "GET /v1/auth/sessions": async (ana, bia) => {
@@ -809,6 +845,57 @@ const cases: Record<string, Case> = {
     const { id } = await anaRule(ana);
     expect((await bia.del(`/v1/category-rules/${id}`)).status).toBe(404);
     expect((await ana.get("/v1/category-rules")).body.items).toHaveLength(1);
+  },
+  "GET /v1/goal": async (ana, bia) => {
+    await anaGoal(ana);
+    const res = await bia.get("/v1/goal");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ goal: null });
+  },
+
+  "POST /v1/goal": async (ana, bia) => {
+    const { goal } = await anaGoal(ana);
+    // A Bia cria a meta dela: a da Ana não conta como "já existe".
+    const own = await bia
+      .post("/v1/goal")
+      .send({ kind: "real_estate", target: 1_000, desiredMonth: todayInSaoPaulo().slice(0, 7) });
+    expect(own.status).toBe(201);
+    expect(own.body.id).not.toBe(goal.id);
+    expect((await ana.get("/v1/goal")).body.goal).toMatchObject({ id: goal.id, kind: "car" });
+  },
+
+  "PATCH /v1/goal": async (ana, bia) => {
+    const { goal } = await anaGoal(ana);
+    const attempt = await bia.patch("/v1/goal").send({ version: goal.version, target: 1 });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get("/v1/goal")).body.goal).toMatchObject({ target: 5_000_000 });
+  },
+
+  "DELETE /v1/goal": async (ana, bia) => {
+    const { goal } = await anaGoal(ana);
+    expect((await bia.del("/v1/goal")).status).toBe(404);
+    expect((await ana.get("/v1/goal")).body.goal).toMatchObject({ id: goal.id });
+  },
+
+  "GET /v1/goal/contributions": async (ana, bia) => {
+    await anaGoal(ana);
+    expect((await bia.get("/v1/goal/contributions")).status).toBe(404);
+  },
+
+  "POST /v1/goal/contributions": async (ana, bia) => {
+    await anaGoal(ana);
+    // Sem meta própria, a Bia não aporta na meta da Ana.
+    const attempt = await bia
+      .post("/v1/goal/contributions")
+      .send({ date: todayInSaoPaulo(), amount: 1 });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get("/v1/goal/contributions")).body.items).toHaveLength(1);
+  },
+
+  "DELETE /v1/goal/contributions/:id": async (ana, bia) => {
+    const { contributionId } = await anaGoal(ana);
+    expect((await bia.del(`/v1/goal/contributions/${contributionId}`)).status).toBe(404);
+    expect((await ana.get("/v1/goal/contributions")).body.items).toHaveLength(1);
   },
 
   "GET /v1/lessons": async (ana, bia) => {

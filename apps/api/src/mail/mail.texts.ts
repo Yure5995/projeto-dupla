@@ -33,4 +33,9 @@ export const MAIL_TEXTS = {
         : `Você tem ${count} contas que vencem hoje ou amanhã.`) +
       "\n\nAbra o Rumo para ver quais são e marcar como pagas.",
   },
+  goalReminder: {
+    subject: "O aporte da sua meta deste mês ainda não foi registrado",
+    text: () =>
+      "O aporte da sua meta deste mês ainda não foi registrado no Rumo.\n\nAbra o app para registrar o aporte e ver como está o progresso.",
+  },
 } as const;

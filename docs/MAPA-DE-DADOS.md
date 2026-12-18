@@ -36,6 +36,8 @@ Dado financeiro não é "dado sensível" na definição da LGPD (art. 5º, II), 
 | IP de quem pede código | `login_codes` | Limitar pedidos por IP (RNF-SEG-17) | Interesse | Só o hash, nunca o IP | Igual ao código |
 | Sessão e aparelho | `sessions`, `refresh_tokens` | Manter a pessoa conectada, listar aparelhos, "sair de todos" | Contrato / Interesse | Nome curto do aparelho ("Chrome no Mac"), sem o User-Agent inteiro; tokens só como hash | Sessão de 12 horas, ou de 30 dias com "lembrar este aparelho"; ⏳ a linha encerrada ainda não é apagada |
 | Troca de e-mail | `email_changes` | Trocar o e-mail com confirmação nos dois e-mails (RNF-SEG-19) | Contrato / Interesse | E-mail novo cifrado; códigos só como hash | ⏳ a linha concluída ainda não é apagada |
+| Preferências de lembrete | `reminder_preferences` | Mandar cada lembrete só se a pessoa quiser, no canal e a partir da hora que ela escolheu (M6-05, RF-LEM-03) | Contrato | Por lembrete: ligado ou não, canal e hora; nada de conteúdo do lembrete | Enquanto a conta existir; some junto com a conta |
+| Falha de envio de lembrete | `reminder_failures` | Mostrar nas preferências que o último lembrete não chegou (M6-06, RF-LEM-03) | Contrato | Só qual lembrete e a hora da falha; nada do erro nem do conteúdo | Some no primeiro envio que der certo ou junto com a conta |
 
 ### 3.2 Controle financeiro
 
@@ -51,7 +53,9 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Dívidas do diagnóstico | `debts` | Retrato das dívidas (M3-11, M3-12) | Contrato | Tipo, parcela, parcelas restantes, saldo e juros (podem ficar vazios) | Enquanto a conta existir |
 | Histórico de mudanças | `audit_logs` | Saber quem mudou o quê e quando (RNF-DAD-10) | Interesse | Valor antigo e novo | ⏳ prazo a definir (RNF-SEG-34) |
 | Proteção contra envio duplicado | `idempotency_keys` | Clique duplo não duplica (RNF-DAD-07) | Contrato | Resposta guardada cifrada (AES-256-GCM), porque repete as observações | 24 horas; apagada quando alguém usa a chave vencida; ⏳ limpeza automática |
-| Lembrete de conta já enviado | `bill_reminders` | Não lembrar duas vezes da mesma conta (M3-14) | Contrato | Só o lançamento, o vencimento lembrado e a hora do envio | Some junto com o lançamento apagado de vez; ⏳ sem limpeza automática (RNF-SEG-34) |
+| Lembrete de conta já enviado | `bill_reminders` | Não lembrar duas vezes a mesma pessoa da mesma conta (M3-14, M6-05) | Contrato | Só o lançamento, o vencimento lembrado, a pessoa e a hora do envio | Some junto com o lançamento apagado de vez ou com a conta da pessoa; ⏳ sem limpeza automática (RNF-SEG-34) |
+| Meta e aportes | `goals`, `goal_contributions` | Progresso da meta e, depois, o comparador (M4-09, M4-03) | Contrato | Tipo do bem, valor, o que já estava guardado e mês desejado; aportes com data e valor, em centavos | Enquanto a conta existir; some junto com o espaço |
+| Lembrete de aporte já enviado | `goal_reminders` | Não lembrar duas vezes a mesma pessoa do aporte do mesmo mês (M6-06) | Contrato | Só a meta, o mês lembrado, a pessoa e a hora do envio | Some junto com a meta ou com a conta da pessoa; ⏳ sem limpeza automática (RNF-SEG-34) |
 | Extrato importado (M3-16, em PR) | tabela da prévia | Prévia antes de criar os lançamentos | Contrato | **O arquivo não é guardado**, só as linhas lidas | Prévia vence em 24 horas |
 | Lição concluída (da pessoa, não do espaço) | `lesson_completions` | Mostrar o progresso nas lições em qualquer aparelho (M6-04) | Contrato | Só qual lição e quando; desmarcar apaga a linha | Enquanto a conta existir |
 | Parceiros, taxas e comissão | `partners`, `partner_terms` | Comparador (M4-11) | — | **Sem dado de pessoa**: cadastro interno de empresas | Sem prazo; parceiro que sai é arquivado |
@@ -60,18 +64,16 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 
 | Dado | Tabela | Para quê | Base | Como fica guardado | Por quanto tempo |
 |---|---|---|---|---|---|
-| Eventos `account_created`, `entry_created`, `budget_saved`, `diagnosis_completed`, `lesson_completed` (só qual lição) | `usage_events` | Medir as hipóteses da seção 8 do REQUISITOS | Interesse | **Sem ligação com a pessoa** (não há id de usuário) e sem valores; `assertSafeEvent` barra campo pessoal | ⏳ prazo a definir |
+| Eventos `account_created`, `entry_created`, `budget_saved`, `diagnosis_completed`, `lesson_completed` (só qual lição), `goal_created` (só tipo do bem e meses até o prazo) | `usage_events` | Medir as hipóteses da seção 8 do REQUISITOS | Interesse | **Sem ligação com a pessoa** (não há id de usuário) e sem valores; `assertSafeEvent` barra campo pessoal | ⏳ prazo a definir |
 
 ### 3.4 O que vem nos próximos marcos (⏳)
 
 | Dado | Tarefa | Base proposta | Observação |
 |---|---|---|---|
-| Meta e aportes | M4-09 (Oman) | Contrato | Valor, prazo e tipo do bem |
 | Plano escolhido e premissas | M4-04 (Yure) | Contrato | Guarda a versão do motor |
 | Envio ao parceiro (lead) e consentimento por item | M4-12 (Oman) | **Consentimento** | Vão só nome, contato e valor da meta; renda e dívidas só se a pessoa marcar (RNF-SEG-33). Linha detalhada entra com o M4-12 |
 | Conversas com a IA | M5-04 (Yure) | Contrato | ⏳ D-18: o que pode ir para a IA; RNF-SEG-34 propõe 90 dias |
 | Número de WhatsApp e áudio | M5-09/10/13 (Oman) | **Consentimento** | Só se a D-04 aprovar; áudio apagado depois de transcrito (RNF-SEG-30) |
-| Preferências de lembrete | M6 | Contrato | — |
 | Comprovante anexado | M3-21 | Contrato | Onde guardar ainda não decidido |
 
 ## 4. Quem recebe (operadores)
@@ -81,7 +83,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | **Neon** | O banco inteiro | Banco de dados (Postgres) | ⏳ confirmar a região do banco de produção | D-06 |
 | **Render** | Tudo o que passa pela API (em memória) e os logs | Hospedar a API | ⏳ confirmar região | D-06, D-13 |
 | **Vercel** | Requisições do navegador, que o servidor do Next repassa para a API | Hospedar a web | ⏳ confirmar região | D-06, D-13 |
-| **Resend** | E-mail da pessoa e o texto do e-mail (código de login, aviso de aparelho novo, troca de e-mail, lembrete de conta a vencer só com a quantidade de contas, sem descrição nem valor) | Mandar e-mails | ⏳ confirmar região | D-14 |
+| **Resend** | E-mail da pessoa e o texto do e-mail (código de login, aviso de aparelho novo, troca de e-mail, lembrete de conta a vencer só com a quantidade de contas, sem descrição nem valor; lembrete de aporte da meta sem valor) | Mandar e-mails | ⏳ confirmar região | D-14 |
 | **Monitoramento de erros** | Nome do erro, status e pilha, sem corpo da requisição | Saber quando a API quebra | ⏳ serviço a escolher (hoje só um endereço opcional, M0-12) | M0-12 |
 | **GitHub** | Código, sem dados de pessoas (homologação e testes usam só dados fictícios, RNF-SEG-37). ⏳ Com o backup ligado, o banco passa pela máquina do Actions só durante a cópia e sai cifrado | Código, CI e cópia diária | — | — |
 | ⏳ Armazenamento do backup | Cópia diária do banco inteiro, cifrada antes do envio; ele não tem a chave | Recuperar o banco; as cópias vencem em 30 dias | ⏳ serviço e região a escolher | M7-13 |
@@ -102,7 +104,7 @@ Os aceites de termos, privacidade e maioridade da tabela `consents` **não** sã
 
 ## 6. Pendências que saem deste mapa
 
-- **Limpeza automática (RNF-SEG-34):** códigos de login, sessões encerradas, trocas de e-mail concluídas, chaves de idempotência vencidas, lembretes de conta já enviados, histórico de mudanças e métricas ainda não têm prazo nem tarefa no agendador.
+- **Limpeza automática (RNF-SEG-34):** códigos de login, sessões encerradas, trocas de e-mail concluídas, chaves de idempotência vencidas, lembretes de conta e de aporte já enviados, histórico de mudanças e métricas ainda não têm prazo nem tarefa no agendador.
 - **Exportar e apagar a conta (RF-CON-07/08, RNF-SEG-35/36):** ainda não existem; quando existirem, precisam cobrir todas as tabelas da seção 3.
 - **Regiões dos fornecedores** da seção 4 e contratos de dados (M4-14).
 - **Encarregado de dados** (RNF-SEG-08) e revisão do advogado (RNF-REG-01).
