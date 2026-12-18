@@ -4,7 +4,7 @@ import { todayInSaoPaulo } from "@rumo/motor";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { Card } from "../components";
-import { entriesClient, type AccountOption, type CategoryOption } from "./client";
+import { entriesClient, type AccountOption, type CategoryOption, type TagOption } from "./client";
 import { entriesCopy as text } from "./copy";
 import { EntryForm } from "./entry-form";
 import styles from "./entries.module.css";
@@ -15,6 +15,7 @@ export function QuickEntry() {
   const [client] = useState(() => entriesClient(today));
   const [accounts, setAccounts] = useState<AccountOption[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [tags, setTags] = useState<TagOption[]>([]);
   const [transfer, setTransfer] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -23,12 +24,14 @@ export function QuickEntry() {
   const [status, setStatus] = useState("");
 
   useEffect(() => {
-    void Promise.all([client.accounts(), client.categories()]).then(
-      ([accountResult, categoryResult]) => {
+    void Promise.all([client.accounts(), client.categories(), client.tags()]).then(
+      ([accountResult, categoryResult, tagResult]) => {
         if (accountResult.ok) setAccounts(accountResult.value);
         else setLoadError(accountResult.message);
         if (categoryResult.ok) setCategories(categoryResult.value);
         else setLoadError(categoryResult.message);
+        if (tagResult.ok) setTags(tagResult.value);
+        else setLoadError(tagResult.message);
         setLoading(false);
       },
     );
@@ -128,7 +131,9 @@ export function QuickEntry() {
               client={client}
               accounts={accounts}
               categories={categories}
+              tags={tags}
               today={today}
+              onTagCreated={(tag) => setTags((current) => [...current, tag])}
               editing={null}
               onSaved={(_, message) => setStatus(message)}
               onCancel={() => setStatus("")}

@@ -1,0 +1,146 @@
+name: Backup do banco
+
+# M7-13: cópia diária do banco de produção, cifrada antes de sair daqui (RNF-SEG-12).
+# Como ligar: docs/CHAVES-E-BACKUP.md. Sem a variável BACKUP_ENABLED=true, a rotina não faz nada.
+on:
+  schedule:
+    # 3h17 em São Paulo. Fora da hora cheia, quando o GitHub atrasa mais.
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/backup.yml
+      - apps/api/scripts/backup-*
+      - apps/api/prisma/sql/*-role.sql
+
+permissions:
+  contents: read
+
+jobs:
+  copiar:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Os segredos ficam neste ambiente, liberado só para a main.
+    environment: backup
+    concurrency: backup-do-banco
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Copiar e cifrar
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_PUBLIC_KEY: ${{ vars.BACKUP_PUBLIC_KEY }}
+        run: |
+          # O log é público: esconde também o endereço do banco.
+          node -e 'console.log("::add-mask::" + new URL(process.env.BACKUP_DATABASE_URL).hostname)'
+          bash apps/api/scripts/backup-dump.sh "$RUNNER_TEMP/banco.rumobkp"
+
+      - name: Guardar no nosso armazenamento
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ vars.BACKUP_S3_REGION }}
+          # Nem todo serviço compatível com S3 aceita a conferência extra que o comando manda por padrão.
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          ENDPOINT: ${{ vars.BACKUP_S3_ENDPOINT }}
+          BUCKET: ${{ vars.BACKUP_S3_BUCKET }}
+        run: |
+          : "${ENDPOINT:?falta BACKUP_S3_ENDPOINT}" "${BUCKET:?falta BACKUP_S3_BUCKET}"
+          aws s3 cp "$RUNNER_TEMP/banco.rumobkp" \
+            "s3://$BUCKET/rumo/$(date -u +%Y-%m-%dT%H%M%SZ).rumobkp" \
+            --endpoint-url "$ENDPOINT" --only-show-errors
+
+  # Ensaio com dados fictícios: copia, cifra, abre, restaura e confere. Não usa nenhum segredo.
+  ensaio:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ensaio
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DONO: postgresql://postgres:ensaio@127.0.0.1:5432/postgres
+      RESTAURADO: postgresql://postgres:ensaio@127.0.0.1:5432/restaurado
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @rumo/api...
+      - run: pnpm --filter @rumo/api... build
+
+      - name: Banco com dados fictícios
+        run: |
+          gerar() { node -e 'console.log(require("node:crypto").randomBytes(32).toString("base64"))'; }
+          {
+            echo "DATA_ENCRYPTION_KEYS=1:$(gerar)"
+            echo "DATA_ENCRYPTION_CURRENT_KEY=1"
+            echo "BLIND_INDEX_KEY=$(gerar)"
+          } > "$RUNNER_TEMP/chaves"
+          MIGRATION_DATABASE_URL="$DONO" pnpm --filter @rumo/api db:deploy
+          psql "$DONO" -v ON_ERROR_STOP=1 -q -f apps/api/prisma/sql/app-role.sql -f apps/api/prisma/sql/backup-role.sql
+          psql "$DONO" -v ON_ERROR_STOP=1 -q -c "ALTER ROLE rumo_backup PASSWORD 'ensaio'"
+          cat > apps/api/dist/ensaio.js <<'JS'
+          const { randomBytes } = require("node:crypto");
+          const { FieldCipher } = require("./common/crypto/field-cipher");
+          const { PrismaService } = require("./database/prisma.service");
+          const cipher = FieldCipher.fromEnv({ ...process.env, DATA_ENCRYPTION_CURRENT_KEY: 1 });
+          const prisma = new PrismaService(process.env.DONO);
+          prisma.user
+            .createMany({
+              data: Array.from({ length: 25 }, (_, i) => ({
+                emailCiphertext: cipher.encrypt(`pessoa${i}@exemplo.com`, "users.email"),
+                emailHash: randomBytes(32),
+              })),
+            })
+            .then(() => prisma.$disconnect());
+          JS
+          node --env-file="$RUNNER_TEMP/chaves" apps/api/dist/ensaio.js
+
+      - name: O papel da cópia só lê
+        run: |
+          url=postgresql://rumo_backup:ensaio@127.0.0.1:5432/postgres
+          test "$(psql "$url" -Atc 'select count(*) from users')" = 25
+          if psql "$url" -c 'delete from users'; then echo "::error::rumo_backup conseguiu apagar"; exit 1; fi
+
+      - name: Copiar e cifrar
+        env:
+          BACKUP_DATABASE_URL: postgresql://rumo_backup:ensaio@127.0.0.1:5432/postgres
+        run: |
+          BACKUP_PUBLIC_KEY="$(node apps/api/scripts/backup-file.mts criar-chave "$RUNNER_TEMP/privada.pem")"
+          export BACKUP_PUBLIC_KEY
+          bash apps/api/scripts/backup-dump.sh "$RUNNER_TEMP/banco.rumobkp"
+          if grep -aq PGDMP "$RUNNER_TEMP/banco.rumobkp"; then echo "::error::arquivo aberto"; exit 1; fi
+
+      - name: Banco fora do ar não vira backup
+        env:
+          BACKUP_DATABASE_URL: postgresql://rumo_backup:errada@127.0.0.1:5432/postgres
+        run: |
+          BACKUP_PUBLIC_KEY="$(node apps/api/scripts/backup-file.mts criar-chave "$RUNNER_TEMP/outra.pem")"
+          export BACKUP_PUBLIC_KEY
+          if bash apps/api/scripts/backup-dump.sh "$RUNNER_TEMP/falhou.rumobkp"; then
+            echo "::error::a falha passou despercebida"; exit 1
+          fi
+          test ! -e "$RUNNER_TEMP/falhou.rumobkp"
+
+      - name: Abrir, restaurar e conferir
+        run: |
+          node apps/api/scripts/backup-file.mts abrir "$RUNNER_TEMP/privada.pem" "$RUNNER_TEMP/banco.rumobkp" "$RUNNER_TEMP/banco.dump"
+          psql "$DONO" -q -c 'create database restaurado'
+          docker run --rm --network host -v "$RUNNER_TEMP:/b" postgres:18 \
+            pg_restore --no-owner --no-privileges --exit-on-error --clean --if-exists --dbname="$RESTAURADO" /b/banco.dump
+          MIGRATION_DATABASE_URL="$RESTAURADO" pnpm --filter @rumo/api exec prisma migrate status
+          DATABASE_URL="$RESTAURADO" node --env-file="$RUNNER_TEMP/chaves" apps/api/dist/scripts/rotate-keys.js | tee "$RUNNER_TEMP/saida"
+          grep -q 'users.email_ciphertext: 25 abriram, 0 trocados, 0 em chave antiga, 0 não abriram' "$RUNNER_TEMP/saida"

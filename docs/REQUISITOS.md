@@ -103,7 +103,7 @@ Todas funcionam em Mac, Windows e Linux. Conferir as versões atuais na hora de 
 - [ ] **RF-CON-06** Ver, em linguagem simples, quais dados o app guarda e para quê.
 - [ ] **RF-CON-07** Baixar todos os seus dados (LGPD).
 - [ ] **RF-CON-08** Apagar a conta e todos os dados (LGPD), com confirmação.
-- [ ] **RF-CON-09** Editar perfil: nome e cidade.
+- [x] **RF-CON-09** Editar perfil: nome e cidade.
 
 ### 3.2 Diagnóstico
 - [x] **RF-DIA-01** Fluxo guiado em etapas, começando pelas perguntas menos sensíveis (objetivo antes de renda e dívidas).
@@ -149,8 +149,8 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [x] **RF-LAN-06** Contas recorrentes (aluguel, luz, internet) cadastradas uma vez e lançadas todo mês.
 - [x] **RF-LAN-07** Status de cada lançamento: pago ou a pagar (recebido ou a receber), com data de vencimento.
 - [ ] **RF-LAN-08** ⏬ Anexar foto do comprovante ou da nota.
-- [ ] **RF-LAN-09** Tags livres, além da categoria (ex.: "viagem praia", "reforma").
-- [ ] **RF-LAN-10** ⏬ Dividir um lançamento em várias categorias (ex.: compra do mercado com comida e limpeza). O banco já nasce preparado; só a tela pode ficar para depois.
+- [x] **RF-LAN-09** Tags livres, além da categoria (ex.: "viagem praia", "reforma").
+- [x] **RF-LAN-10** ⏬ Dividir um lançamento em várias categorias (ex.: compra do mercado com comida e limpeza). O banco já nasce preparado; só a tela pode ficar para depois.
 - [x] **RF-LAN-11** ⏬ Criar regra de categoria a partir de uma correção (ex.: "tudo que tiver 'iFood' é Alimentação").
 - [ ] **RF-LAN-12** Exportar os lançamentos em CSV ou planilha.
 

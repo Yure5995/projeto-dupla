@@ -13,6 +13,7 @@ const pages = [
   { path: "/planejar", name: "Planejar" },
   { path: "/diagnostico", name: "Diagnóstico" },
   { path: "/mais", name: "Mais" },
+  { path: "/perfil", name: "Perfil" },
   { path: "/entrar", name: "Entrar" },
 ];
 

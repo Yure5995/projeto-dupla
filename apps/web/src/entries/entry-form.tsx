@@ -8,44 +8,28 @@ import type {
   EntryChanges,
   EntryView,
   NewEntry,
+  TagOption,
 } from "./client";
+import {
+  CategorySelect,
+  CategorySplit,
+  readSplit,
+  splitFrom,
+  startSplit,
+  type SplitLine,
+} from "./category-split";
 import { entriesCopy as text } from "./copy";
 import styles from "./entries.module.css";
 import { centsToInput, parseCents } from "./money";
+import { findTag, maxTags, TagField } from "./tag-field";
 
 // Formulário de gasto ou entrada (RF-LAN-01), pago ou a pagar com vencimento (RF-LAN-07).
 // Serve para criar e para editar (RF-LAN-02); na edição o tipo não muda, como na API.
 
 type Kind = "expense" | "income";
 
-function CategorySelect({
-  kind,
-  categories,
-  value,
-}: {
-  kind: Kind;
-  categories: CategoryOption[];
-  value: string;
-}) {
-  const visible = categories.filter((c) => c.kind === kind && (!c.hidden || c.id === value));
-  return (
-    <select name="categoryId" defaultValue={value}>
-      <option value="">{text.noCategory}</option>
-      {visible.map((category) => (
-        <optgroup key={category.id} label={category.name}>
-          <option value={category.id}>{category.name}</option>
-          {category.children
-            .filter((child) => !child.hidden || child.id === value)
-            .map((child) => (
-              <option key={child.id} value={child.id}>
-                {child.name}
-              </option>
-            ))}
-        </optgroup>
-      ))}
-    </select>
-  );
-}
+const linesOf = (entry: EntryView) =>
+  entry.categories.map(({ categoryId, amount }) => ({ categoryId, amount }));
 
 /** O que mudou em relação ao lançamento salvo, no formato do PATCH. */
 function changesFrom(entry: EntryView, input: NewEntry): EntryChanges {
@@ -54,7 +38,14 @@ function changesFrom(entry: EntryView, input: NewEntry): EntryChanges {
   if (input.date !== entry.date) changes.date = input.date;
   if (input.accountId !== entry.accountId) changes.accountId = input.accountId;
   const categoryId = input.categoryId ?? null;
-  if (categoryId !== entry.categoryId) changes.categoryId = categoryId;
+  if (input.categories) {
+    if (JSON.stringify(input.categories) !== JSON.stringify(linesOf(entry)))
+      changes.categories = input.categories;
+  } else if (categoryId !== entry.categoryId || entry.categories.length > 1)
+    changes.categoryId = categoryId;
+  const tagIds = input.tagIds ?? [];
+  if (tagIds.length !== entry.tagIds.length || tagIds.some((id) => !entry.tagIds.includes(id)))
+    changes.tagIds = tagIds;
   const description = input.description ?? null;
   if (description !== entry.description) changes.description = description;
   if (input.paid !== entry.paid) changes.paid = input.paid;
@@ -67,42 +58,89 @@ export function EntryForm({
   client,
   accounts,
   categories,
+  tags,
   today,
   editing,
+  onTagCreated,
   onSaved,
   onCancel,
 }: {
   client: EntriesClient;
   accounts: AccountOption[];
   categories: CategoryOption[];
+  tags: TagOption[];
   today: string;
   editing: EntryView | null;
+  onTagCreated: (tag: TagOption) => void;
   onSaved: (entry: EntryView, message: string) => void;
   onCancel: () => void;
 }) {
   const [kind, setKind] = useState<Kind>(editing?.kind === "income" ? "income" : "expense");
   const [paid, setPaid] = useState(editing?.paid ?? true);
+  const [amountText, setAmountText] = useState(editing ? centsToInput(editing.amount) : "");
+  const [categoryId, setCategoryId] = useState(editing?.categoryId ?? "");
+  const [split, setSplit] = useState<SplitLine[] | null>(() =>
+    splitFrom(editing?.categories ?? []),
+  );
+  const [tagIds, setTagIds] = useState<string[]>(editing?.tagIds ?? []);
+  const [tagName, setTagName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   if (accounts.length === 0) return <p>{text.noAccounts}</p>;
+
+  /** Põe a tag escrita no campo, criando se ela ainda não existe. `null` se não deu. */
+  async function addTag(): Promise<string[] | null> {
+    const existing = findTag(tags, tagName);
+    if (existing && tagIds.includes(existing.id)) {
+      setTagName("");
+      return tagIds;
+    }
+    if (tagIds.length >= maxTags) {
+      setError(text.tooManyTags);
+      return null;
+    }
+    let tag = existing;
+    if (!tag) {
+      setBusy(true);
+      const result = await client.createTag(tagName);
+      setBusy(false);
+      if (!result.ok) {
+        setError(result.message);
+        return null;
+      }
+      tag = result.value;
+      onTagCreated(tag);
+    }
+    const next = [...tagIds, tag.id];
+    setTagIds(next);
+    setTagName("");
+    setError("");
+    return next;
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
     const field = (name: string) => String(data.get(name) ?? "").trim();
-    const amount = parseCents(field("amount"));
+    const amount = parseCents(amountText);
     if (amount === null) return setError(text.badAmount);
     if (!field("date")) return setError(text.badDate);
     if (!field("accountId")) return setError(text.badAccount);
+    const lines = split && readSplit(split, amount);
+    if (typeof lines === "string") return setError(lines);
+    // Tag escrita e não adicionada também vale: a pessoa já disse o que queria.
+    const chosenTags = tagName.trim() ? await addTag() : tagIds;
+    if (!chosenTags) return;
     const input: NewEntry = {
       kind,
       amount,
       date: field("date"),
       accountId: field("accountId"),
       paid,
-      ...(field("categoryId") ? { categoryId: field("categoryId") } : {}),
+      ...(lines ? { categories: lines } : categoryId ? { categoryId } : {}),
+      ...(chosenTags.length > 0 ? { tagIds: chosenTags } : {}),
       ...(field("description") ? { description: field("description") } : {}),
       ...(!paid && field("dueOn") ? { dueOn: field("dueOn") } : {}),
     };
@@ -117,6 +155,10 @@ export function EntryForm({
     if (!editing) {
       form.reset();
       setPaid(true);
+      setAmountText("");
+      setCategoryId("");
+      setSplit(null);
+      setTagIds([]);
     }
     onSaved(result.value, editing ? text.updated : text.created);
   }
@@ -138,7 +180,12 @@ export function EntryForm({
               name="kind"
               value={option}
               checked={kind === option}
-              onChange={() => setKind(option)}
+              onChange={() => {
+                // As categorias de gasto e de entrada são outras.
+                setKind(option);
+                setCategoryId("");
+                setSplit(null);
+              }}
             />
             {text.kinds[option]}
           </label>
@@ -152,7 +199,8 @@ export function EntryForm({
           inputMode="decimal"
           autoComplete="off"
           placeholder={text.amountPlaceholder}
-          defaultValue={editing ? centsToInput(editing.amount) : ""}
+          value={amountText}
+          onChange={(event) => setAmountText(event.target.value)}
         />
       </label>
       <label>
@@ -169,15 +217,38 @@ export function EntryForm({
           ))}
         </select>
       </label>
-      <label>
-        {text.category}
-        <CategorySelect
-          key={kind}
+      {split ? (
+        <CategorySplit
           kind={kind}
           categories={categories}
-          value={editing?.kind === kind ? (editing.categoryId ?? "") : ""}
+          total={parseCents(amountText)}
+          lines={split}
+          onChange={setSplit}
+          onSingle={() => {
+            setCategoryId(split[0]?.categoryId ?? "");
+            setSplit(null);
+          }}
         />
-      </label>
+      ) : (
+        <>
+          <label>
+            {text.category}
+            <CategorySelect
+              kind={kind}
+              categories={categories}
+              value={categoryId}
+              onChange={setCategoryId}
+            />
+          </label>
+          <button
+            type="button"
+            className={styles.button}
+            onClick={() => setSplit(startSplit(categoryId))}
+          >
+            {text.split}
+          </button>
+        </>
+      )}
       <label>
         {text.description}
         <input
@@ -187,6 +258,15 @@ export function EntryForm({
           defaultValue={editing?.description ?? ""}
         />
       </label>
+      <TagField
+        tags={tags}
+        selected={tagIds}
+        name={tagName}
+        disabled={busy}
+        onName={setTagName}
+        onAdd={() => void addTag()}
+        onRemove={(id) => setTagIds(tagIds.filter((other) => other !== id))}
+      />
       <label className="auth-check">
         <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} />
         {kind === "income" ? text.paidIncome : text.paidExpense}

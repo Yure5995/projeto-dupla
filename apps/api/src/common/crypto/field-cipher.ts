@@ -25,7 +25,7 @@ function toBytes(buffer: Buffer): Bytes {
 export class FieldCipher {
   constructor(
     private readonly keys: ReadonlyMap<number, Buffer>,
-    private readonly currentVersion: number,
+    readonly currentVersion: number,
     private readonly blindIndexKey: Buffer,
   ) {
     for (const [version, key] of keys) {
