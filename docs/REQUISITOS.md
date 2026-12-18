@@ -577,7 +577,7 @@ durante o M4, nomear o encarregado de dados (RNF-SEG-08), e a verificação da e
 - [ ] **D-22** (antes do RF-IDE-43) Meio de pagamento do Rumo Plus e o que é grátis. O preço é a D-19.
 - [ ] **D-23** (com o advogado) Regras para acordo de dívida e parceiros, leitura de contrato, alerta de golpe, uso por menor de 18 anos, acesso aos dados de outra pessoa, assinatura paga e venda para empresas.
 - [ ] **D-24** (antes do RF-IDE-04) A comparação de mercados usa só as notas da própria pessoa ou também as de outras, sem identificar ninguém.
-- [ ] **D-25** (o quanto antes) Nova data de lançamento e ordem das 84 ideias. Sem isso, elas ainda não viram tarefas.
+- [ ] **D-25** (o quanto antes) Nova data de lançamento e ordem das 84 ideias (proposta no [IDEIAS-MVP.md](IDEIAS-MVP.md)). Sem isso, elas ainda não viram tarefas.
 
 ---
 

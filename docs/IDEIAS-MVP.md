@@ -173,6 +173,64 @@ As tarefas vêm depois da data e da ordem (D-25). As questões de IA ficam para 
 | 83 | Cartão da meta | Imagem para postar, sem valores | Tela |
 | 84 | Teste rápido | "Qual é o seu jeito com dinheiro?" | Texto |
 
+## Proposta de ordem
+
+As 84 ficam guardadas aqui e todas entram até o fim do MVP. A ordem continua as ondas 1 a 5 do `TAREFAS.md`.
+É uma proposta para a D-25: falta o ok dos dois e a data. Cada ideia vai de ponta a ponta com uma pessoa só
+(motor, API e tela), para não ficar uma esperando a outra.
+
+### Ondas 6 a 9: as que não esperam decisão
+
+| Onda | Foco | Yure (A) | Oman (B) |
+|---|---|---|---|
+| 6 | Rápidas e base | 10 À vista ou parcelado · 60 Preço em horas de trabalho · 78 Quanto tempo eu aguento · 51 Até quanto posso pagar · 46 Álcool ou gasolina | 81 Calculadoras abertas no site · 79 Esconder valores · 84 Teste rápido · 24 Pronto para comprar · 49 Ajudante do usado |
+| 7 | Meta e avisos | 17 "Vai faltar dinheiro" · 19 Conta fora do normal · 31 Cobrança estranha · 18 Gastos do ano · 73 Renda extra com alvo | 12 "E se eu guardar mais?" · 8 Assinaturas esquecidas · 26 Marcos da meta · 28 Desafio do mês · 83 Cartão da meta |
+| 8 | Decisões grandes | 50 Alugar ou comprar · 13 Custo real do bem · 48 Ter carro ou andar de app · 69 CLT ou PJ · 70 Quanto cobrar · 20 Modo apertado · 29 Salário próprio | 52 Reforma sem susto · 53 Custo da mudança · 76 Festa ou casamento · 38 Emprestei para alguém · 61 Espera 24 horas · 63 Valeu a pena? |
+| 9 | Vida real | 36 13º, férias e FGTS · 25 Depois da compra · 71 MEI separado · 72 Alertas do MEI | 62 Seu padrão · 54 Vilões da luz · 47 Agenda do carro · 27 Retrospectiva do ano · 11 Economia que vira meta |
+
+A 42 (comissão de parceiros) não aparece porque já é feita no M4-03 e no M4-05.
+
+**O que vem primeiro dentro da ordem**
+
+- **A 81 abre a onda 6.** Ela cria a página de calculadoras, e as 10, 46, 48, 50, 51, 54, 69 e 70 só acrescentam
+  a sua.
+- **A 52 vem antes da 53 e da 76.** Reforma, mudança e festa usam a mesma base: um projeto com etapas e valores.
+- **As 17, 19, 31 e 62 entram na rota de alertas que já existe** (M3-03). Uma por vez, para não dar conflito.
+- **A 8 depende da lista de assinaturas** (M3-27), e a parte de assinatura da 31 também.
+- **As 11, 12, 26, 28, 73 e 83 dependem da meta** na API e na tela (M4-09 e M4-10).
+- **As 13, 25, 36, 47, 54, 69 e 72 usam dados de fora**, como impostos e taxas. Começam com a pessoa digitando o valor
+  quando der. Tabela de imposto precisa de fonte oficial e data.
+
+### Onda 10: entram quando a decisão sair
+
+Podem ser adiantadas se a decisão sair antes.
+
+| Espera | Ideias |
+|---|---|
+| D-21, quem vê o quê | 16 Meta em dupla · 74 Conta justa do casal · 75 Viagem em grupo · 77 Turma da meta |
+| D-21 e D-23, advogado | 40 Mesada · 41 Cuidar dos pais · 80 Pasta de emergência |
+| D-23, advogado | 5 Quitação de dívida · 44 Rumo para empresas |
+| D-22, cobrança (a 43 também passa pelo advogado, D-23) | 43 Rumo Plus · 82 Convide e ganhe |
+| DEC-08, guardar arquivos | 37 Pasta do Imposto de Renda · 64 Áudio para mim mesmo |
+
+Na 5, a comparação das opções não depende do advogado e pode entrar na onda 8. Só o acordo e os parceiros esperam.
+
+### Onda 11: IA, por último
+
+Começa pela D-18 e pelas tarefas M5-02 a M5-08, com a M5-14, a M7-09 e a M7-14 junto. Os donos são divididos nessa hora.
+
+| Passo | Ideias |
+|---|---|
+| 1. Base | 1 Gasto por texto · 2 Gasto por áudio no app · 35 Pergunte qualquer coisa · 67 Explica fácil · 65 Escolher o jeito dela · 33 Lançar sem abrir o app |
+| 2. Conselhos | 9 "Posso comprar?" · 15 Conversa pós-salário · 68 Simulador de vida · 66 Reunião do mês · 14 Resumo da semana em áudio · 21 Roteiro de negociação |
+| 3. Fotos | 3 Nota por foto · 34 Boleto por foto · 39 Dividir a conta · 45 Custo por km · 32 Garantias |
+| 4. Mercado | 4 Comparar mercados e histórico · 7 Aviso de preço · 55 Inflação da sua casa · 56 Encolheu · 57 Vai acabar · 6 Lista de compras esperta · 58 Cardápio barato · 59 Soma no corredor |
+| 5. Documentos e golpes | 23 "Essa proposta é boa?" · 22 Raio-x do contrato · 30 "Isso é golpe?" |
+
+As de mercado dependem da 3, porque é ela que guarda os produtos e os preços.
+
+**Depois da onda 11:** ensaio de incidente e liberação do beta (M7-16 e M7-17), que saem da onda 5 e passam para o fim.
+
 ## O que muda nas regras
 
 Regras que as ideias mudam. As do item 1.3 já foram ajustadas no `REQUISITOS.md`; as outras esperam a decisão indicada.
@@ -208,7 +266,7 @@ Regras que as ideias mudam. As do item 1.3 já foram ajustadas no `REQUISITOS.md
 
 ## O que falta decidir
 
-1. **D-25:** a nova data de lançamento e a ordem das ideias.
+1. **D-25:** a nova data de lançamento e o ok na ordem proposta acima.
 2. **D-21:** quem vê o quê quando mais de uma pessoa usa os mesmos dados.
 3. **D-22 e D-19:** como cobrar o Rumo Plus e o preço.
 4. **D-23:** o que passa pelo advogado. Demora semanas, então vale começar cedo.
