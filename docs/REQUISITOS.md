@@ -234,7 +234,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 
 ### 3.9 Educação
 - [ ] **RF-EDU-01** 5 lições curtas (texto e áudio) sobre compra planejada: juros, consórcio, lance, financiamento, entrada.
-- [ ] **RF-EDU-03** Marcar lição como concluída.
+- [x] **RF-EDU-03** Marcar lição como concluída.
 
 ### 3.10 Lembretes
 - [ ] **RF-LEM-01** Lembrete de conta a vencer.
