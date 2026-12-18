@@ -4,11 +4,9 @@
 import { monthlyReport } from "@rumo/motor";
 import type { ReportLine } from "@rumo/motor";
 import { civilDateSchema, moneyCentsSchema } from "@rumo/tipos";
-import { httpCardsClient } from "../cards/client";
 import {
   call,
   httpEntriesClient,
-  type AccountOption,
   type CategoryOption,
   type Result,
   type TagOption,
@@ -78,15 +76,17 @@ export interface ReportView {
   }[];
 }
 
-export interface CardOption {
+/** Conta ou cartão do filtro. Os arquivados também valem: o relatório olha o passado (RF-CTA-05). */
+export interface MoneyPlaceOption {
   id: string;
   name: string;
+  archived?: boolean;
 }
 
 /** O que a pessoa pode escolher nos filtros. */
 export interface FilterOptions {
-  accounts: AccountOption[];
-  cards: CardOption[];
+  accounts: MoneyPlaceOption[];
+  cards: MoneyPlaceOption[];
   categories: CategoryOption[];
   tags: TagOption[];
 }
@@ -108,14 +108,20 @@ export function reportQuery(filters: ReportFilters): string {
   return text ? `?${text}` : "";
 }
 
+const place = ({ id, name, archived }: MoneyPlaceOption): MoneyPlaceOption => ({
+  id,
+  name,
+  archived: archived === true,
+});
+
 export const httpReportsClient: ReportsClient = {
   mock: false,
   get: (month, filters) =>
     call<ReportView>("GET", `/reports/${encodeURIComponent(month)}${reportQuery(filters)}`),
   async options() {
     const [accounts, cards, categories, tags] = await Promise.all([
-      httpEntriesClient.accounts(),
-      httpCardsClient.list(),
+      call<{ items: MoneyPlaceOption[] }>("GET", "/accounts?includeArchived=true"),
+      call<{ items: MoneyPlaceOption[] }>("GET", "/cards?includeArchived=true"),
       httpEntriesClient.categories(),
       httpEntriesClient.tags(),
     ]);
@@ -126,8 +132,8 @@ export const httpReportsClient: ReportsClient = {
     return {
       ok: true,
       value: {
-        accounts: accounts.value,
-        cards: cards.value.map(({ id, name }) => ({ id, name })),
+        accounts: accounts.value.items.map(place),
+        cards: cards.value.items.map(place),
         categories: categories.value,
         tags: tags.value,
       },
@@ -166,8 +172,12 @@ export function createMockReportsClient(today: string): ReportsClient {
     accounts: [
       { id: "conta-1", name: "Conta corrente" },
       { id: "conta-2", name: "Carteira digital" },
+      { id: "conta-3", name: "Conta antiga", archived: true },
     ],
-    cards: [{ id: "cartao-1", name: "Cartão Roxo" }],
+    cards: [
+      { id: "cartao-1", name: "Cartão Roxo" },
+      { id: "cartao-2", name: "Cartão antigo", archived: true },
+    ],
     categories: [
       {
         ...leaf("cat-alimentacao", "Alimentação", "expense"),
