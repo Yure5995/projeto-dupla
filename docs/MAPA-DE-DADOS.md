@@ -43,7 +43,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 
 | Dado | Tabela | Para quê | Base | Como fica guardado | Por quanto tempo |
 |---|---|---|---|---|---|
-| Contas e cartões (nome, tipo, limite, fechamento e vencimento) | `accounts`, `card_settings`, `invoices` | Saldo, fatura e limite disponível | Contrato | Valores em centavos; nome em texto | Enquanto a conta existir |
+| Contas, cartões, investimentos e bens (nome, tipo, limite, fechamento e vencimento; o valor do investimento ou bem é o saldo da conta, M3-29) | `accounts`, `card_settings`, `invoices` | Saldo, fatura, limite disponível e patrimônio | Contrato | Valores em centavos; nome em texto | Enquanto a conta existir |
 | Lançamentos (data, valor, descrição, categoria, pago) | `entries`, `movements`, `entry_categories` | Controle do dia a dia, retrato do mês, fluxo de caixa | Contrato | Observações cifradas (`notesCiphertext`); valores em texto claro, protegidos pelo acesso (RNF-SEG-02) | Enquanto a conta existir; apagado vai para a lixeira (RNF-DAD-10) |
 | Parcelamentos e recorrências | `installment_purchases`, `recurrences` | Gerar parcelas e contas fixas | Contrato | Regra e valores | Enquanto a conta existir |
 | Categorias | `categories` | Organizar os gastos | Contrato | Texto | Enquanto a conta existir |
@@ -60,7 +60,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 
 | Dado | Tabela | Para quê | Base | Como fica guardado | Por quanto tempo |
 |---|---|---|---|---|---|
-| Eventos `account_created`, `entry_created`, `budget_saved`, `diagnosis_completed`, `lesson_completed` (só qual lição) | `usage_events` | Medir as hipóteses da seção 8 do REQUISITOS | Interesse | **Sem ligação com a pessoa** (não há id de usuário) e sem valores; `assertSafeEvent` barra campo pessoal | ⏳ prazo a definir |
+| Eventos `account_created`, `entry_created`, `budget_saved`, `diagnosis_completed`, `lesson_completed` (só qual lição), `net_worth_item_created` (só o tipo, investimento ou bem, e se é o primeiro) | `usage_events` | Medir as hipóteses da seção 8 do REQUISITOS | Interesse | **Sem ligação com a pessoa** (não há id de usuário) e sem valores; `assertSafeEvent` barra campo pessoal | ⏳ prazo a definir |
 
 ### 3.4 O que vem nos próximos marcos (⏳)
 
