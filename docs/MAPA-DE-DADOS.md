@@ -49,7 +49,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Orçamento | `budgets`, `budget_limits` | Limite por categoria e alertas | Contrato | Valores em centavos | Enquanto a conta existir |
 | Dívidas do diagnóstico | `debts` | Retrato das dívidas (M3-11, M3-12) | Contrato | Tipo, parcela, parcelas restantes, saldo e juros (podem ficar vazios) | Enquanto a conta existir |
 | Histórico de mudanças | `audit_logs` | Saber quem mudou o quê e quando (RNF-DAD-10) | Interesse | Valor antigo e novo | ⏳ prazo a definir (RNF-SEG-34) |
-| Proteção contra envio duplicado | `idempotency_keys` | Clique duplo não duplica (RNF-DAD-07) | Contrato | Resposta guardada | 24 horas; apagada quando alguém usa a chave vencida; ⏳ limpeza automática |
+| Proteção contra envio duplicado | `idempotency_keys` | Clique duplo não duplica (RNF-DAD-07) | Contrato | Resposta guardada cifrada (AES-256-GCM), porque repete as observações | 24 horas; apagada quando alguém usa a chave vencida; ⏳ limpeza automática |
 | Extrato importado (M3-16, em PR) | tabela da prévia | Prévia antes de criar os lançamentos | Contrato | **O arquivo não é guardado**, só as linhas lidas | Prévia vence em 24 horas |
 
 ### 3.3 Métricas de uso
