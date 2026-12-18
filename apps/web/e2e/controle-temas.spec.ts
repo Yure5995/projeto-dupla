@@ -16,6 +16,7 @@ test("atalhos do Controle quebram em telas estreitas e levam às telas corretas"
     "/categorias",
     "/fluxo-de-caixa",
     "/recorrentes",
+    "/relatorios",
   ];
   await expect(links).toHaveCount(destinations.length);
   const first = (await links.first().boundingBox())!;
