@@ -5,6 +5,7 @@ import { Card } from "../../src/components";
 import { debtCopy } from "../../src/debts/copy";
 import { legalCopy } from "../../src/legal/content";
 import { profileCopy } from "../../src/profile/copy";
+import { rightsCopy } from "../../src/rights/copy";
 
 export default function Page() {
   const text = copy.sections.mais;
@@ -21,6 +22,11 @@ export default function Page() {
         <Card title={debtCopy.title}>
           <Link className="auth-link" href="/dividas">
             {debtCopy.title}
+          </Link>
+        </Card>
+        <Card title={rightsCopy.card}>
+          <Link className="auth-link" href="/direitos">
+            {rightsCopy.open}
           </Link>
         </Card>
         <Card title={text.privacy}>
