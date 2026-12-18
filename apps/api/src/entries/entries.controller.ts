@@ -51,6 +51,7 @@ export class EntriesController {
       to: query.to,
       accountId: query.accountId,
       tagId: query.tagId,
+      recurrenceId: query.recurrenceId,
       trash: query.trash === "true",
       limit: query.limit ?? 50,
       cursor: query.cursor,

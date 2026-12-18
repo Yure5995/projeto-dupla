@@ -634,6 +634,12 @@ const cases: Record<string, Case> = {
 
   "GET /v1/recurrences": async (ana, bia) => {
     const { recurrence } = await anaRecurrence(ana);
+    // Filtrar pela recorrência da Ana não mostra os lançamentos dela.
+    const path = `/v1/entries?recurrenceId=${recurrence.id}`;
+    expect((await ana.get(path)).body.items).not.toEqual([]);
+    const filtered = await bia.get(path);
+    expect(filtered.status).toBe(200);
+    expect(filtered.body.items).toEqual([]);
     const list = await bia.get("/v1/recurrences");
     expect(list.status).toBe(200);
     expect(list.body.items.map((r: { id: string }) => r.id)).not.toContain(recurrence.id);
