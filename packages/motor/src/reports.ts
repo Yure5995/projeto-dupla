@@ -115,7 +115,10 @@ const byCategoryId = (a: string | null, b: string | null) => String(a).localeCom
 
 // Gastos por categoria no mês, para o gráfico (RF-REL-01). As partes somam exatamente 10.000:
 // a sobra do arredondamento vai para as categorias com a maior fração perdida.
-export function spendingByCategory(lines: readonly ReportLine[], month: string): SpendingByCategory {
+export function spendingByCategory(
+  lines: readonly ReportLine[],
+  month: string,
+): SpendingByCategory {
   const { from, to } = monthRange(month);
   const sums = new Map<string | null, bigint>();
   for (const line of lines) {
@@ -132,10 +135,12 @@ export function spendingByCategory(lines: readonly ReportLine[], month: string):
     lost: (amount * 10_000n) % total,
   }));
   let left = 10_000n - shares.reduce((sum, share) => sum + share.floor, 0n);
-  const order = shares.map((_, index) => index).sort((a, b) => {
-    const diff = shares[b]!.lost - shares[a]!.lost;
-    return diff === 0n ? a - b : diff > 0n ? 1 : -1;
-  });
+  const order = shares
+    .map((_, index) => index)
+    .sort((a, b) => {
+      const diff = shares[b]!.lost - shares[a]!.lost;
+      return diff === 0n ? a - b : diff > 0n ? 1 : -1;
+    });
   for (const index of order) {
     if (left === 0n) break;
     shares[index]!.floor += 1n;

@@ -17,7 +17,12 @@ const c = (value: number) => value as MoneyCents;
 const d = (value: string) => value as CivilDate;
 const spend = (entryId: string, date: string, amount: number, categoryId: string | null) =>
   ({ entryId, kind: "expense", date: d(date), amount: c(amount), categoryId }) satisfies ReportLine;
-const earn = (entryId: string, date: string, amount: number, categoryId: string | null = "salario") =>
+const earn = (
+  entryId: string,
+  date: string,
+  amount: number,
+  categoryId: string | null = "salario",
+) =>
   ({ entryId, kind: "income", date: d(date), amount: c(amount), categoryId }) satisfies ReportLine;
 
 /** Setembro a novembro de 2026 com mercado e moradia; em dezembro, o mercado sobe e aparece lazer. */
@@ -175,7 +180,13 @@ describe("compareToAverage", () => {
   it("categoria que sumiu no mês aparece com zero e queda de 100%", () => {
     const report = compareToAverage(lines, "2027-01");
     expect(report.categories).toEqual([
-      { categoryId: "moradia", current: 0, average: 150_000, difference: -150_000, change: -10_000 },
+      {
+        categoryId: "moradia",
+        current: 0,
+        average: 150_000,
+        difference: -150_000,
+        change: -10_000,
+      },
       {
         categoryId: "mercado",
         current: 0,
