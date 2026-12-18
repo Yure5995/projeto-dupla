@@ -212,6 +212,26 @@ const cases: Record<string, Case> = {
     });
   },
 
+  "GET /v1/me/reminders": async (ana, bia) => {
+    const off = await ana.patch("/v1/me/reminders/bill").send({ version: 1, enabled: false });
+    expect(off.status).toBe(200);
+    const biaBill = (await bia.get("/v1/me/reminders")).body.items[0];
+    expect(biaBill).toEqual({ kind: "bill", enabled: true, channel: "email", hour: 8, version: 1 });
+  },
+
+  "PATCH /v1/me/reminders/:kind": async (ana, bia) => {
+    await ana.patch("/v1/me/reminders/goal_contribution").send({ version: 1, hour: 20 });
+    // A rota não recebe de quem é a preferência: mandar o id da Ana é recusado.
+    const attempt = await bia
+      .patch("/v1/me/reminders/goal_contribution")
+      .send({ version: 1, enabled: false, userId: ana.id });
+    expect(attempt.status).toBe(400);
+    const own = await bia.patch("/v1/me/reminders/goal_contribution").send({ version: 1, hour: 7 });
+    expect(own.status).toBe(200);
+    const anaGoal = (await ana.get("/v1/me/reminders")).body.items[1];
+    expect(anaGoal).toMatchObject({ kind: "goal_contribution", enabled: true, hour: 20 });
+  },
+
   "GET /v1/auth/sessions": async (ana, bia) => {
     const anaSessions = await sessionIds(ana);
     expect(anaSessions.length).toBeGreaterThan(0);

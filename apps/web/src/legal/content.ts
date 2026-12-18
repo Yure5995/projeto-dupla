@@ -149,6 +149,13 @@ export const storedData = {
       retention: "Enquanto a conta existir ou até você apagar.",
     },
     {
+      name: "Preferências de lembrete",
+      purpose: "Mandar os lembretes de conta a vencer e de aporte da meta só se você quiser.",
+      detail:
+        "Se cada lembrete está ligado, por onde chega e a partir de que horas. Você muda na aba Mais, em Lembretes.",
+      retention: "Enquanto a conta existir.",
+    },
+    {
       name: "Aceites dos termos e da privacidade",
       purpose: "Comprovar qual versão você aceitou e quando, e a declaração de 18 anos.",
       detail: "Guardamos o tipo do aceite, a versão do texto e a data.",
