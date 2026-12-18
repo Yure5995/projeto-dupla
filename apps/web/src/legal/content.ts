@@ -11,7 +11,7 @@ export type LegalDocument = {
 
 export const legalVersions = {
   terms: "2026-12-15",
-  privacy: "2026-12-15",
+  privacy: "2026-12-18",
 } as const;
 
 export const legalCopy = {
@@ -86,13 +86,14 @@ export const privacy: LegalDocument = {
     {
       heading: "O que coletamos",
       paragraphs: [
-        "Só o necessário para o app funcionar: seu e-mail, os registros de aceite destes documentos, os aparelhos conectados à sua conta e os dados financeiros que você mesmo cadastrar. A lista completa está na página Que dados guardamos.",
+        "Só o necessário para o app funcionar: seu e-mail, seu nome e sua cidade (opcionais, se você informar no perfil), os registros de aceite destes documentos, os aparelhos conectados à sua conta e os dados financeiros que você mesmo cadastrar. A lista completa está na página Que dados guardamos.",
       ],
     },
     {
       heading: "Para que usamos",
       items: [
         "Entrar na sua conta e manter você conectado com segurança.",
+        "Mostrar seu nome e sua cidade no seu perfil.",
         "Calcular saldos, resumos e planos a partir do que você cadastrou.",
         "Avisar sobre segurança, como uma entrada em um aparelho novo.",
         "Entender o uso do app com métricas que não identificam você.",
