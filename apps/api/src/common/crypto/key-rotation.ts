@@ -86,6 +86,8 @@ async function rotateField(
   }
 
   // Contado no banco, e não na passada: pega também o que a API gravou enquanto isso.
+  // A versão da chave ocupa só o 1º byte do valor cifrado, por isso o `substring` compara um byte.
+  // Isso vale enquanto a versão for de 1 a 255 (limite do `field-cipher.ts`); subir o limite muda aqui.
   const [left] = await prisma.$queryRaw<{ count: bigint }[]>(Prisma.sql`
     SELECT count(*) AS count FROM ${field.table}
     WHERE substring(${field.payload} from 1 for 1) <> ${Buffer.of(cipher.currentVersion)}`);
