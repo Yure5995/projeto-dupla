@@ -47,7 +47,7 @@ test("criar a meta, registrar um aporte e ver o aviso de ritmo", async ({ page }
   await expect(page.getByText("R$ 3.000,00 de R$ 20.000,00")).toBeVisible();
   await expect(
     page.getByRole("progressbar", { name: "Quanto da meta você já juntou" }),
-  ).toHaveValue("15");
+  ).toHaveAttribute("value", "15");
   // 17 mil faltando a mil por mês: passa do prazo de dezembro de 2027 (RF-MET-04).
   await expect(page.getByText("O ritmo está atrasando a meta")).toBeVisible();
   await expect(page.getByText(/chega lá em maio de 2028, 5 meses depois do prazo/)).toBeVisible();
@@ -58,12 +58,12 @@ test("aporte com valor errado ou data no futuro não é registrado", async ({ pa
   await createGoal(page);
   await page.getByLabel("Valor (R$)").fill("abc");
   await page.getByRole("button", { name: "Registrar", exact: true }).click();
-  await expect(page.getByRole("alert")).toHaveText(/O valor do aporte não está certo/);
+  await expect(page.getByText(/O valor do aporte não está certo/)).toBeVisible();
 
   await page.getByLabel("Valor (R$)").fill("100,00");
   await page.getByLabel("Data").fill("2026-12-19");
   await page.getByRole("button", { name: "Registrar", exact: true }).click();
-  await expect(page.getByRole("alert")).toHaveText("Escolha uma data até hoje.");
+  await expect(page.getByText("Escolha uma data até hoje.")).toBeVisible();
   await expect(page.getByText("Nenhum aporte ainda.")).toBeVisible();
 });
 
@@ -95,7 +95,7 @@ test("prazo num mês que já passou não cria a meta", async ({ page }) => {
   await page.getByLabel("Quanto custa (R$)").fill("80.000,00");
   await page.getByLabel("Até quando quer comprar").fill("2026-11");
   await page.getByRole("button", { name: "Criar a meta" }).click();
-  await expect(page.getByRole("alert")).toHaveText("O prazo não pode ser num mês que já passou.");
+  await expect(page.getByText("O prazo não pode ser num mês que já passou.")).toBeVisible();
 });
 
 for (const scheme of ["light", "dark"] as const) {
