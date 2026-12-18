@@ -72,24 +72,24 @@
   border-radius: 999px;
 }
 .warning .bar::-webkit-progress-value {
-  background: #b26a00;
+  background: var(--warning);
 }
 .warning .bar::-moz-progress-bar {
-  background: #b26a00;
+  background: var(--warning);
 }
 .exceeded .bar::-webkit-progress-value {
-  background: #b3361f;
+  background: var(--danger);
 }
 .exceeded .bar::-moz-progress-bar {
-  background: #b3361f;
+  background: var(--danger);
 }
 li.warning strong.warning,
 li.warning > small {
-  color: #8a4b00;
+  color: var(--warning);
 }
 li.exceeded strong.warning,
 li.exceeded > small {
-  color: #b3361f;
+  color: var(--danger);
 }
 .actions {
   display: flex;
@@ -111,7 +111,7 @@ li.exceeded > small {
 }
 .primary {
   background: var(--blue);
-  color: var(--paper);
+  color: var(--on-primary);
 }
 .button:disabled,
 .primary:disabled {
@@ -128,7 +128,7 @@ li.exceeded > small {
   padding-left: 20px;
 }
 .error {
-  color: #b3361f;
+  color: var(--danger);
   font-weight: 700;
 }
 .status:empty {
