@@ -60,7 +60,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 
 | Dado | Tabela | Para quê | Base | Como fica guardado | Por quanto tempo |
 |---|---|---|---|---|---|
-| Eventos `account_created`, `entry_created`, `budget_saved`, `diagnosis_completed`, `lesson_completed` (só qual lição), `goal_created` (só tipo do bem e meses até o prazo) | `usage_events` | Medir as hipóteses da seção 8 do REQUISITOS | Interesse | **Sem ligação com a pessoa** (não há id de usuário) e sem valores; `assertSafeEvent` barra campo pessoal | ⏳ prazo a definir |
+| Eventos `account_created`, `entry_created`, `budget_saved`, `diagnosis_completed`, `lesson_completed` (só qual lição), `goal_created` (só tipo do bem e meses até o prazo), `plan_generated` (só tipo do bem e quantas opções saíram) | `usage_events` | Medir as hipóteses da seção 8 do REQUISITOS | Interesse | **Sem ligação com a pessoa** (não há id de usuário) e sem valores; `assertSafeEvent` barra campo pessoal | ⏳ prazo a definir |
 
 ### 3.4 O que vem nos próximos marcos (⏳)
 
