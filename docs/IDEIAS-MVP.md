@@ -1,9 +1,9 @@
 # Ideias para o MVP
 
-Lista do brainstorm de Yure em 2026-12-18. **Proposta de Yure: as 84 entram no MVP.** Falta Oman ver.
+Lista do brainstorm de Yure em 2026-12-18. **As 84 entram no MVP**, com o ok dos dois no mesmo dia.
 
-Este documento não muda o `REQUISITOS.md` nem o `TAREFAS.md`. Depois da reunião, cada ideia aprovada ganha
-código de requisito e tarefa, por PR.
+Cada ideia é um requisito na seção 3.14 do `REQUISITOS.md`, com o mesmo número (a 9 é o RF-IDE-09).
+As tarefas vêm depois da data e da ordem (D-25). As questões de IA ficam para o fim (D-18).
 
 **O que significa a coluna "Precisa de"**
 
@@ -173,20 +173,20 @@ código de requisito e tarefa, por PR.
 | 83 | Cartão da meta | Imagem para postar, sem valores | Tela |
 | 84 | Teste rápido | "Qual é o seu jeito com dinheiro?" | Texto |
 
-## O que muda nas regras de hoje
+## O que muda nas regras
 
-Estas ideias não combinam com o que está escrito no `REQUISITOS.md`. Aprovar a ideia é aprovar a mudança.
+Regras que as ideias mudam. As do item 1.3 já foram ajustadas no `REQUISITOS.md`; as outras esperam a decisão indicada.
 
 | Regra de hoje | Ideias | O que precisa mudar |
 |---|---|---|
 | Voz dentro do app está fora do MVP (1.3) | 2, 14, 33, 59 | Pôr a voz no MVP |
 | Simulação de quitação está fora do MVP (1.3, RF-DIV-02) | 5 | Pôr no MVP |
-| Metas compartilhadas e modo Casa estão fora do MVP (1.3) | 16, 40, 41, 74 | Pôr no MVP, com regra de quem vê o quê |
-| Cobrança de assinatura está fora do MVP (1.3) | 43, 82 | Escolher o meio de pagamento e o preço (D-19) |
-| Foto de comprovante não vai para a IA (RNF-SEG-26) | 3, 34, 39, 45 | Permitir com aviso, sem treino com os dados e apagando a foto depois |
-| Vai para a IA só o mínimo, sem dados pessoais (RNF-SEG-26) | 22, 23, 30 | Decidir se foto de contrato, proposta e mensagem pode ir |
-| CPF não é coletado (D-17, proposta) | 5 | Só se o parceiro de acordo exigir |
-| Uso só para 18 anos ou mais (RNF-SEG-37) | 40 | Decidir como o filho usa, com o advogado |
+| Metas compartilhadas e modo Casa estão fora do MVP (1.3) | 16, 40, 41, 74 | Pôr no MVP, com regra de quem vê o quê (D-21) |
+| Cobrança de assinatura está fora do MVP (1.3) | 43, 82 | Escolher o meio de pagamento (D-22) e o preço (D-19) |
+| Foto de comprovante não vai para a IA (RNF-SEG-26) | 3, 34, 39, 45 | D-18. Proposta: permitir com aviso, sem treino com os dados e apagando a foto depois |
+| Vai para a IA só o mínimo, sem dados pessoais (RNF-SEG-26) | 22, 23, 30 | D-18: decidir se foto de contrato, proposta e mensagem pode ir |
+| CPF não é coletado (D-17, proposta) | 5 | D-17: só se o parceiro de acordo exigir |
+| Uso só para 18 anos ou mais (RNF-SEG-37) | 40 | D-23: decidir como o filho usa, com o advogado |
 
 ## O que continua valendo
 
@@ -206,13 +206,13 @@ Estas ideias não combinam com o que está escrito no `REQUISITOS.md`. Aprovar a
 - **35:** é parte da conversa do RF-IA-01.
 - **42:** já está nos requisitos (RF-CMP-05 e RF-PAR-04).
 
-## Para decidir na reunião
+## O que falta decidir
 
-1. Oman concorda com as 84 no MVP? Qual é a nova data de lançamento?
-2. Por onde começar. As ideias de mercado dependem da 3, e quase tudo de IA depende da D-18.
-3. Qual IA usar para texto, áudio e imagem: paga por uso ou servidor próprio (D-18), e o teto de gasto por pessoa.
-4. Áudio no app, no WhatsApp ou nos dois (D-04).
-5. Mudar a regra da foto (RNF-SEG-26).
-6. Onde guardar arquivos (DEC-08) e por quanto tempo (D-20).
-7. A comparação de mercados usa só as notas da própria pessoa ou também as de outras, sem identificar ninguém?
-8. Quem procura os parceiros de dívida e fala com o advogado.
+1. **D-25:** a nova data de lançamento e a ordem das ideias.
+2. **D-21:** quem vê o quê quando mais de uma pessoa usa os mesmos dados.
+3. **D-22 e D-19:** como cobrar o Rumo Plus e o preço.
+4. **D-23:** o que passa pelo advogado. Demora semanas, então vale começar cedo.
+5. **D-24:** comparar mercados só com as notas da própria pessoa ou também com as de outras.
+6. **DEC-08 e D-20:** onde guardar arquivos e por quanto tempo.
+7. **D-04:** se o áudio também entra pelo WhatsApp.
+8. **D-18, por último:** qual IA usar, o gasto por pessoa e a regra da foto.
