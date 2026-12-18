@@ -2,6 +2,7 @@
 // Segue a mesma escolha dos lançamentos: em produção, ou com NEXT_PUBLIC_AUTH_API=1, usa a API de verdade;
 // fora disso, um mock em memória que não lê o arquivo e mostra sempre o mesmo extrato de exemplo.
 
+import { fetchWithSession } from "../auth/session-fetch";
 import { call, type Result } from "../entries/client";
 import { importsCopy } from "./copy";
 import type { CsvColumns } from "./csv-preview";
@@ -63,9 +64,10 @@ const httpImportsClient: ImportsClient = {
     }
     form.set("file", file);
     // Não usa o `call`, que só manda JSON. Sem Content-Type: o navegador põe o do formulário.
+    // `fetchWithSession` renova a sessão vencida e repete o envio uma vez (o FormData pode ir de novo).
     const failed = { ok: false, message: importsCopy.unexpected } as const;
     try {
-      const response = await fetch("/api/v1/imports", {
+      const response = await fetchWithSession("/api/v1/imports", {
         method: "POST",
         credentials: "include",
         headers: { "X-Requested-With": "rumo" },
