@@ -10,6 +10,7 @@ const pages = [
   { path: "/importar", name: "Importar extrato" },
   { path: "/orcamento", name: "Orçamento" },
   { path: "/recorrentes", name: "Contas recorrentes" },
+  { path: "/relatorios", name: "Relatórios" },
   { path: "/planejar", name: "Planejar" },
   { path: "/diagnostico", name: "Diagnóstico" },
   { path: "/mais", name: "Mais" },
