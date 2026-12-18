@@ -14,6 +14,9 @@ export const profileCopy = {
   cpfHeading: "CPF",
   cpfHint: "Mostramos só uma parte, para sua segurança.",
   cpfMissing: "Ainda não informado.",
+  // Usado só nos dados de exemplo; com a API, o texto vem dela.
+  cpfRefused:
+    "Não deu para salvar com esses dados. Confira o CPF e tente de novo. Se continuar, fale com o suporte.",
   save: "Salvar",
   saving: "Salvando…",
   saved: "Perfil salvo.",
