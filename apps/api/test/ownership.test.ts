@@ -5,6 +5,7 @@ import path from "node:path";
 import { RequestMethod } from "@nestjs/common";
 import { METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
 import { ModulesContainer } from "@nestjs/core";
+import { maskCpf } from "@rumo/tipos";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { todayInSaoPaulo } from "../src/common/civil-date";
@@ -196,7 +197,12 @@ const cases: Record<string, Case> = {
       .patch("/v1/me/profile")
       .send({ version: 1, name: "Ana", city: "Recife" });
     expect(saved.status).toBe(200);
-    expect((await bia.get("/v1/me/profile")).body).toEqual({ name: null, city: null, version: 1 });
+    expect((await bia.get("/v1/me/profile")).body).toEqual({
+      name: null,
+      city: null,
+      maskedCpf: maskCpf(bia.cpf),
+      version: 1,
+    });
   },
 
   "PATCH /v1/me/profile": async (ana, bia) => {
@@ -208,6 +214,7 @@ const cases: Record<string, Case> = {
     expect((await ana.get("/v1/me/profile")).body).toEqual({
       name: "Ana",
       city: "Recife",
+      maskedCpf: maskCpf(ana.cpf),
       version: 2,
     });
   },

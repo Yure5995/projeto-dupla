@@ -281,8 +281,8 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 
 ### 4.3 Segurança e LGPD
 - [ ] **RNF-SEG-01** HTTPS em tudo.
-- [ ] **RNF-SEG-02** Banco e backups criptografados em disco. Criptografia na aplicação (AES-256-GCM, chave em cofre, com rotação) só em texto livre sensível, conversas da IA, e-mail e telefone; valores usados em somas e relatórios ficam protegidos pelo controle de acesso.
-- [ ] **RNF-SEG-03** Guardar só o necessário. 🟡 (D-17) Sem CPF no MVP; se um parceiro exigir, pedir só no momento do encaminhamento.
+- [ ] **RNF-SEG-02** Banco e backups criptografados em disco. Criptografia na aplicação (AES-256-GCM, chave em cofre, com rotação) só em texto livre sensível, conversas da IA, e-mail, telefone e CPF; valores usados em somas e relatórios ficam protegidos pelo controle de acesso.
+- [ ] **RNF-SEG-03** Guardar só o necessário. (D-17) O CPF é pedido no cadastro, cifrado e mascarado na tela; só vai a um parceiro com autorização da pessoa. 🟡 Falta o ok de Oman.
 - [ ] **RNF-SEG-04** Logs sem dados financeiros nem dados pessoais.
 - [ ] **RNF-SEG-05** Segredos só em variáveis de ambiente (nunca no git); `.env.example` com os nomes.
 - [ ] **RNF-SEG-06** Consentimentos registrados com data, versão do texto e finalidade.
@@ -445,7 +445,7 @@ durante o M4, nomear o encarregado de dados (RNF-SEG-08), e a verificação da e
 - [x] **D-14** (antes do M0) Serviço de envio do código de login (e-mail primeiro, por custo e segurança), monitoramento de erros e agendador de tarefas.
 - [x] **D-15** (2026-12-15) Nomes no código em inglês; comentários, commits, PRs e textos das telas em português.
 - [x] **D-16** (2026-12-15) Metas de cada métrica para o novo foco: tabela da seção 8.
-- [ ] **D-17** (antes do M4) CPF: proposta é não coletar no MVP, e só pedir no encaminhamento se o parceiro exigir.
+- [ ] **D-17** (antes do M4) CPF: Yure decidiu em 18/12/2026 que o MVP tem CPF, pedido já no cadastro (M2-24). Falta o ok de Oman.
 - [ ] **D-18** (antes do M5) Provedor de IA e de transcrição (sem treino com os dados, retenção mínima, custo) e a lista do que pode e do que não pode ir para a IA (RNF-SEG-26, 27). Tarefa M5-01.
 - [ ] **D-19** (antes do M6) Preço do Premium que o botão mostra e o que ele promete, só para medir o interesse, sem cobrança (RF-PRE-01, seção 8). Tarefa M6-01.
 - [ ] **D-20** (antes do M7) Tabela de retenção com o prazo de cada dado, segundo fator do painel interno e encarregado de dados (DPO) com o contato publicado (RNF-SEG-08, 10, 34, 40). Tarefa M7-01.

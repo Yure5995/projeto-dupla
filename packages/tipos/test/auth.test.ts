@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { Consent, Email, OneTimeCode, VerifyCodeBody } from "../src/index.js";
+import {
+  Consent,
+  Cpf,
+  Email,
+  isValidCpf,
+  maskCpf,
+  OneTimeCode,
+  VerifyCodeBody,
+} from "../src/index.js";
 
 describe("contrato do login", () => {
   it("normaliza o e-mail e exige código de seis dígitos", () => {
@@ -14,6 +22,17 @@ describe("contrato do login", () => {
     expect(Consent.safeParse({ ...consent, isAdult: false }).success).toBe(false);
     expect(Consent.safeParse({ ...consent, termsVersion: "" }).success).toBe(false);
     expect(Consent.safeParse({ ...consent, extra: 1 }).success).toBe(false);
+  });
+
+  it("confere os dígitos do CPF e guarda só os números", () => {
+    for (const typed of ["529.982.247-25", "52998224725", " 529 982 247 25 "]) {
+      expect(Cpf.parse(typed)).toBe("52998224725");
+    }
+    expect(isValidCpf("12345678909")).toBe(true);
+    for (const wrong of ["529.982.247-24", "529.982.247-2", "111.111.111-11", "", "a52998224725"]) {
+      expect(Cpf.safeParse(wrong).success).toBe(false);
+    }
+    expect(maskCpf("52998224725")).toBe("***.982.247-**");
   });
 
   it("aceita o verify com e sem consentimento", () => {

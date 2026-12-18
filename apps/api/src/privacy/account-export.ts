@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 
-import { EMAIL_CONTEXT } from "../auth/auth.constants";
+import { CPF_CONTEXT, EMAIL_CONTEXT } from "../auth/auth.constants";
 import { notesContext } from "../common/crypto/encrypted-fields";
 import { FieldCipher } from "../common/crypto/field-cipher";
 import { PrismaService } from "../database/prisma.service";
@@ -49,7 +49,11 @@ export class AccountExporter {
 
     const tables: ExportedTables = {};
     tables.User = [
-      { ...plain(user), email: this.cipher.decrypt(user.emailCiphertext, EMAIL_CONTEXT) },
+      {
+        ...plain(user),
+        email: this.cipher.decrypt(user.emailCiphertext, EMAIL_CONTEXT),
+        cpf: user.cpfCiphertext ? this.cipher.decrypt(user.cpfCiphertext, CPF_CONTEXT) : null,
+      },
     ];
     tables.Consent = (await db.consent.findMany({ where: { userId } })).map(plain);
     tables.Session = (await db.session.findMany({ where: { userId } })).map(plain);

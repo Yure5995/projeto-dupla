@@ -7,7 +7,7 @@ import { profileClient, type ProfileView } from "./client";
 import { profileCopy as text } from "./copy";
 import styles from "./profile.module.css";
 
-// Tela de perfil (M2-20, RF-CON-09): ver e editar nome e cidade.
+// Tela de perfil (M2-20, RF-CON-09): ver e editar nome e cidade, e ver o CPF mascarado (M2-24).
 
 const MAX_LENGTH = 80;
 
@@ -118,6 +118,12 @@ export function Profile() {
               {busy ? text.saving : text.save}
             </button>
           </form>
+        </Card>
+      )}
+      {profile && (
+        <Card title={text.cpfHeading} variant="full">
+          <p>{profile.maskedCpf ?? text.cpfMissing}</p>
+          {profile.maskedCpf && <p className="muted">{text.cpfHint}</p>}
         </Card>
       )}
       <p role="status">{status}</p>

@@ -14,7 +14,7 @@ da IA) entra nela no mesmo PR.**
 |---|---|---|
 | `DATA_ENCRYPTION_KEYS` | Chaves dos campos, `1:<chave>,2:<chave>` | Sim, com os passos abaixo |
 | `DATA_ENCRYPTION_CURRENT_KEY` | Número da chave usada para gravar | Sim, junto com a de cima |
-| `BLIND_INDEX_KEY` | Achar o e-mail sem abrir | **Não.** Sem ela ninguém entra na conta |
+| `BLIND_INDEX_KEY` | Achar o e-mail sem abrir e manter uma conta por CPF | **Não.** Sem ela ninguém entra na conta |
 
 Guarde as chaves também fora do Render, num gerenciador de senhas. **Backup sem a chave não serve:** os e-mails e
 as observações não abrem mais.
