@@ -200,9 +200,15 @@ export function NetWorth() {
       {error && <p role="alert">{error}</p>}
       <div className="grid">
         <Card title={text.summary} variant="hero">
-          <Money cents={view.netWorth} className={view.netWorth >= 0 ? "positive" : ""} />
-          <p className="muted">{text.summaryHint}</p>
-          {view.hasEstimates && <p className="muted">{text.estimateHint}</p>}
+          <Money cents={view.netWorth} className="total" />
+          <p>
+            <small>{text.summaryHint}</small>
+          </p>
+          {view.hasEstimates && (
+            <p>
+              <small>{text.estimateHint}</small>
+            </p>
+          )}
         </Card>
         <Card title={text.have}>
           <ul className="rows">

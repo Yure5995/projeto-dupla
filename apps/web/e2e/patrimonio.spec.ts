@@ -34,5 +34,8 @@ test("recusa valor que não é em reais", async ({ page }) => {
   await page.getByLabel("Nome").fill("Tesouro");
   await page.getByLabel("Valor hoje (R$)").fill("dez mil");
   await page.getByRole("button", { name: "Cadastrar" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Informe o valor em reais, como 45.000,00.");
+  // O Next também tem um `role="alert"` (o anúncio de rota), então filtra pelo texto.
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Informe o valor em reais, como 45.000,00." }),
+  ).toBeVisible();
 });
