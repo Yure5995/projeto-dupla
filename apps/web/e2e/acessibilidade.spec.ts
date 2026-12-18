@@ -11,6 +11,7 @@ const pages = [
   { path: "/orcamento", name: "Orçamento" },
   { path: "/recorrentes", name: "Contas recorrentes" },
   { path: "/planejar", name: "Planejar" },
+  { path: "/indice", name: "Índice Rumo" },
   { path: "/diagnostico", name: "Diagnóstico" },
   { path: "/mais", name: "Mais" },
   { path: "/entrar", name: "Entrar" },
