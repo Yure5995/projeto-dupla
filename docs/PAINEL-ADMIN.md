@@ -13,6 +13,8 @@ Regras do papel de admin e contrato das rotas para a tela (M7-04). Texto para a 
   adiantado ou atrasado. Cada código vale uma vez. Com 5 erros seguidos, trava por 15 minutos.
 - **Sessão curta.** Cai com 15 minutos sem uso e, mesmo em uso, 4 horas depois de entrar. Até completar o segundo
   fator, a sessão dura 10 minutos e só serve para isso.
+- **"Mostrar" grava antes de revelar.** Dado pessoal só sai sem máscara pelo `RevealService`, que grava na auditoria
+  (`admin_access`) quem viu, de quem é o dado e o nome do campo, nunca o valor. Se não gravar, dá erro e nada aparece.
 - **Tudo fechado por padrão.** Toda rota com endereço `admin/...` exige as três coisas sem ninguém marcar nada, e a
   resposta sai com `email`, `phone`, `cpf` e `personName` mascarados. Nome de pessoa precisa usar o campo
   `personName`. Resposta que não é JSON (como CSV) não passa pela máscara.
@@ -27,6 +29,7 @@ Regras do papel de admin e contrato das rotas para a tela (M7-04). Texto para a 
 | `POST /v1/admin/second-factor/confirm` | `{ code }` | `204` + cookie novo: já está dentro | `400 invalid_code`, `400 invalid_setup_code`, `409 second_factor_setup_required`, `429 too_many_attempts` |
 | `POST /v1/admin/second-factor` | `{ code }` | `204` + cookie novo: já está dentro | `400 invalid_code`, `409 second_factor_setup_required`, `429 too_many_attempts` |
 | `GET /v1/admin/me` | — | `200 { email, sessionExpiresAt }`, e-mail mascarado | — |
+| `POST /v1/admin/me/email/reveal` | nenhum | `200 { email }`, sem máscara; cada chamada grava na auditoria | — |
 | `POST /v1/admin/logout` | nenhum | `204` | nenhum |
 
 Qualquer rota do painel pode responder `401` (`unauthenticated`, `session_expired`, `session_revoked`: voltar ao
@@ -34,6 +37,17 @@ login) ou `403 second_factor_required`. Não existe renovação: venceu, entra d
 
 Na tela de cadastro, desenhe o QR code no próprio navegador. O `otpauthUrl` leva o segredo: não pode ir para um site
 que gera QR code, para o log nem para o armazenamento do navegador.
+
+## Tela (M7-04)
+
+Fica em `/painel`, fora das 5 abas e sem link no app. O `AdminPanel` (layout de `/painel`) mostra a entrada ou, para
+quem já entrou, o menu com a tela pedida.
+
+**Tela nova do painel (M7-06, M7-08):**
+1. Crie `apps/web/app/painel/<tela>/page.tsx` e acrescente a linha em `menuItems`, no `apps/web/src/admin/copy.ts`.
+2. Passe todo erro da API pelo `closedBy` do `useAdmin()`: se a sessão acabou, ele volta para a entrada.
+3. Para dado pessoal, use o `MaskedValue`. Ele precisa de uma rota `POST` própria na API que chame o `RevealService`.
+   O dado se esconde de novo depois de 1 minuto.
 
 ## Dar, refazer e retirar o papel
 
