@@ -4,6 +4,7 @@ import { copy } from "../../src/copy";
 import { Card } from "../../src/components";
 import { debtCopy } from "../../src/debts/copy";
 import { legalCopy } from "../../src/legal/content";
+import { PremiumCard } from "../../src/premium/premium";
 import { profileCopy } from "../../src/profile/copy";
 
 export default function Page() {
@@ -23,6 +24,7 @@ export default function Page() {
             {debtCopy.title}
           </Link>
         </Card>
+        <PremiumCard />
         <Card title={text.privacy}>
           <ul className="rows">
             {legalCopy.links.map(({ href, label }) => (
