@@ -24,6 +24,7 @@ model User {
   partnerLeads     PartnerLead[]
   admin            Admin?
   premiumInterests PremiumInterest[]
+  activityMarks    ActivityMark[]
 
   @@map("users")
 }

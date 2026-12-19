@@ -996,6 +996,7 @@ const cases: Record<string, Case> = {
   "POST /v1/admin/second-factor/confirm": adminOnly("post", "/v1/admin/second-factor/confirm", {
     code: "123456",
   }),
+  "GET /v1/admin/metrics": adminOnly("get", "/v1/admin/metrics"),
 
   "GET /v1/premium": async (ana, bia) => {
     await ana.put("/v1/premium/interest");

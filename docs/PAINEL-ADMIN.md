@@ -28,12 +28,28 @@ Regras do papel de admin e contrato das rotas para a tela (M7-04). Texto para a 
 | `POST /v1/admin/second-factor` | `{ code }` | `204` + cookie novo: já está dentro | `400 invalid_code`, `409 second_factor_setup_required`, `429 too_many_attempts` |
 | `GET /v1/admin/me` | — | `200 { email, sessionExpiresAt }`, e-mail mascarado | — |
 | `POST /v1/admin/logout` | nenhum | `204` | nenhum |
+| `GET /v1/admin/metrics?cohorts=8&months=6` | — | `200` com as métricas das hipóteses (veja abaixo) | `400` se `cohorts` sair de 1 a 26 ou `months` de 1 a 12 |
 
 Qualquer rota do painel pode responder `401` (`unauthenticated`, `session_expired`, `session_revoked`: voltar ao
 login) ou `403 second_factor_required`. Não existe renovação: venceu, entra de novo.
 
 Na tela de cadastro, desenhe o QR code no próprio navegador. O `otpauthUrl` leva o segredo: não pode ir para um site
 que gera QR code, para o log nem para o armazenamento do navegador.
+
+## Métricas das hipóteses (M7-05)
+
+`GET /v1/admin/metrics` devolve só números somados, sem quem. Turma é a semana do cadastro (`cohort`, a segunda-feira,
+em São Paulo); a lista vem da turma mais nova para a mais antiga, e os meses do atual para o mais antigo. Toda taxa
+vem com `count`, `rate` (fração de 0 a 1) e `target` (a meta da D-16). `rate` é `null` quando a base tem menos de 30
+pessoas (`minPeople`). `final: false` quer dizer que o número ainda pode subir (turma nova ou mês corrente).
+
+- **Por turma:** `signups`; `diagnosisIn7Days` (concluiu o diagnóstico em até 7 dias depois do cadastro);
+  `activeInWeek4` (fez uma ação nos dias 21 a 27 depois do cadastro); `pathChange` (de quem escolheu um plano,
+  `planners`, quantos já trocaram de caminho).
+- **Por mês:** `active` (fez pelo menos uma ação no app); `premiumClicks` (sobre os ativos); `leadsSent`; `contracts`;
+  `contractsPerPlan` (sobre os primeiros planos escolhidos no mês, `plans`); `contractsPerActive`.
+
+Os nomes das métricas na tela ficam com a web (M7-06).
 
 ## Dar, refazer e retirar o papel
 
