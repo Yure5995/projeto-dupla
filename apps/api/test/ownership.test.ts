@@ -187,6 +187,17 @@ const lessonsDone = async (user: TestUser) =>
     .filter((item) => item.completedAt !== null)
     .map((item) => item.lesson);
 
+/** Nem a pessoa comum nem a sessão dela no app servem no painel (M7-02). Os casos de admin: admin.test.ts. */
+const adminOnly =
+  (method: "get" | "post" | "patch" | "put", url: string, body?: object): Case =>
+  async (_ana, bia) => {
+    const res = await bia[method](url).send(body);
+    expect({ status: res.status, code: res.body.code }).toEqual({
+      status: 401,
+      code: "unauthenticated",
+    });
+  };
+
 const cases: Record<string, Case> = {
   "GET /v1/calendar": async (ana, bia) => {
     const { accountId } = await anaEntry(ana);
@@ -976,6 +987,38 @@ const cases: Record<string, Case> = {
     expect((await bia.del("/v1/lessons/financing/completion")).status).toBe(204);
     expect(await lessonsDone(ana)).toContain("financing");
   },
+
+  "GET /v1/admin/me": adminOnly("get", "/v1/admin/me"),
+  "POST /v1/admin/second-factor": adminOnly("post", "/v1/admin/second-factor", { code: "123456" }),
+  "POST /v1/admin/second-factor/setup": adminOnly("post", "/v1/admin/second-factor/setup", {
+    setupCode: "AAAA",
+  }),
+  "POST /v1/admin/second-factor/confirm": adminOnly("post", "/v1/admin/second-factor/confirm", {
+    code: "123456",
+  }),
+  "GET /v1/admin/partner-leads": adminOnly("get", "/v1/admin/partner-leads"),
+  "PATCH /v1/admin/partner-leads/:id": async (ana, bia) => {
+    const { leadId } = await anaLead(ana);
+    await adminOnly("patch", `/v1/admin/partner-leads/${leadId}`, { status: "contracted" })(
+      ana,
+      bia,
+      t,
+    );
+    const lead = await t.prisma.partnerLead.findUniqueOrThrow({ where: { id: leadId } });
+    expect(lead.status).toBe("sent");
+  },
+  "GET /v1/admin/partners": adminOnly("get", "/v1/admin/partners"),
+  "POST /v1/admin/partners": adminOnly("post", "/v1/admin/partners", { key: "x" }),
+  "PATCH /v1/admin/partners/:id": adminOnly(
+    "patch",
+    "/v1/admin/partners/0190f0f0-0000-7000-8000-000000000000",
+    { name: "X" },
+  ),
+  "PUT /v1/admin/partners/:id/terms": adminOnly(
+    "put",
+    "/v1/admin/partners/0190f0f0-0000-7000-8000-000000000000/terms",
+    {},
+  ),
 };
 
 interface Route {

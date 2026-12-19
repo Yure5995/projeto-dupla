@@ -1,0 +1,41 @@
+// Área: log de auditoria de segurança (M7-03, RNF-SEG-10 e RNF-SEG-38). Separado da auditoria dos
+// lançamentos (`audit_logs`, do controle) e dos eventos de uso (`usage_events`, sem quem fez).
+
+/// O que aconteceu. Toda área que precisa registrar algo acrescenta um valor no fim (uma migração).
+enum SecurityEventKind {
+  login_succeeded
+  login_failed
+  contact_change_requested
+  contact_change_confirmed
+  contact_change_cancelled
+  contact_change_completed
+  data_exported
+  account_deleted
+  consent_given
+  consent_revoked
+  partner_shared
+  admin_access
+  admin_lead_status_changed
+  admin_partner_changed
+
+  @@map("security_event_kind")
+}
+
+/// Uma linha por acontecimento. Só de acréscimo: o banco recusa UPDATE, TRUNCATE e DELETE de linha
+/// com menos de 6 meses (gatilho na migração). Sem chave estrangeira para `users`: o registro fica
+/// depois que a conta é apagada. Sem e-mail, telefone, IP nem valores: só ids e o tipo do evento.
+model SecurityEvent {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  kind        SecurityEventKind
+  /// De quem é a conta ou o dado. Nulo quando não se sabe (ex.: código errado de e-mail sem conta).
+  userId      String?           @map("user_id") @db.Uuid
+  /// Quem fez, quando não é a própria pessoa (ex.: o admin que viu um dado, no M7-02).
+  actorUserId String?           @map("actor_user_id") @db.Uuid
+  /// Detalhes sem dado pessoal (motivo da falha, tipo de consentimento, formato da exportação).
+  details     Json              @default("{}") @db.JsonB
+  occurredAt  DateTime          @default(now()) @map("occurred_at") @db.Timestamptz(3)
+
+  @@index([userId, occurredAt])
+  @@index([kind, occurredAt])
+  @@map("security_events")
+}
