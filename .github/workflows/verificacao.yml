@@ -89,6 +89,10 @@ jobs:
       - name: Testes de ponta a ponta e acessibilidade
         run: pnpm --filter @rumo/web e2e
 
+      # M2-21: cadastro até o saldo no Início, na API de verdade com banco em memória. Sem segredos.
+      - name: Ponta a ponta com a API
+        run: pnpm --filter @rumo/web e2e:api
+
       - name: Guardar o relatório se falhar
         if: failure()
         uses: actions/upload-artifact@v7
