@@ -5,8 +5,9 @@ import { METHOD_METADATA } from "@nestjs/common/constants";
 import { Test } from "@nestjs/testing";
 import pino from "pino";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { AdminAuthService } from "../src/admin/admin-auth.service";
 import { ADMIN_IDLE_MS, ADMIN_MAX_MS } from "../src/admin/admin-sessions.service";
 import { AdminController } from "../src/admin/admin.controller";
 import { grantAdmin, resetSecondFactor, revokeAdmin } from "../src/admin/manage-admins";
@@ -25,6 +26,7 @@ import { REDACTED_PATHS } from "../src/common/logging";
 import { IS_PUBLIC } from "../src/common/public.decorator";
 import { readEnv } from "../src/config/env";
 import { setupApp } from "../src/setup-app";
+import { SecurityAuditService } from "../src/security-audit/security-audit.service";
 import { freshIp, startTestApp, type TestApp, type TestUser } from "./support/test-app";
 
 // Papel de admin e segundo fator (M7-02, RF-ADM-01, RNF-SEG-10, RNF-SEG-40). Só contas e segredos fictícios.
@@ -65,6 +67,9 @@ const post = (url: string, cookie = "") =>
     .set("X-Forwarded-For", freshIp())
     .set("Cookie", cookie);
 const getMe = (cookie: string) => t.http().get("/v1/admin/me").set("Cookie", cookie);
+const reveal = (cookie: string) => post("/v1/admin/me/email/reveal", cookie);
+const viewsOf = (user: TestUser) =>
+  t.prisma.securityEvent.findMany({ where: { kind: "admin_access", actorUserId: user.id } });
 const getProbe = (cookie: string) =>
   request(probe.getHttpServer()).get("/v1/admin/probe").set("Cookie", cookie);
 
@@ -387,6 +392,59 @@ describe("sessão curta e papel conferido no servidor (RNF-SEG-40)", () => {
     expect(out.status).toBe(204);
     expect((await getMe(other.cookie)).status).toBe(401);
     expect((await post("/v1/admin/logout")).status).toBe(204);
+  });
+});
+
+describe('"mostrar" grava na auditoria antes de revelar (M7-04, RNF-SEG-10)', () => {
+  it("mostra o e-mail inteiro e grava quem viu o quê, sem o dado", async () => {
+    const { user, cookie } = await newAdmin();
+    const res = await reveal(cookie);
+    expect({ status: res.status, body: res.body }).toEqual({
+      status: 200,
+      body: { email: user.email },
+    });
+    expect(res.headers["cache-control"]).toBe("no-store");
+    const views = await viewsOf(user);
+    expect(views).toHaveLength(1);
+    expect(views[0]).toMatchObject({
+      userId: user.id,
+      details: { action: "reveal", fields: ["email"] },
+    });
+    // O "mostrar" não muda o padrão: a consulta continua mascarada.
+    expect((await getMe(cookie)).body.email).not.toBe(user.email);
+  });
+
+  it("se a auditoria não gravar, não lê nem revela", async () => {
+    const { user, cookie } = await newAdmin();
+    const audit = vi
+      .spyOn(t.app.get(SecurityAuditService), "record")
+      .mockRejectedValue(new Error("banco fora"));
+    const read = vi.spyOn(t.app.get(AdminAuthService), "emailOf");
+    try {
+      const res = await reveal(cookie);
+      expect(res.status).toBe(500);
+      expect(JSON.stringify(res.body)).not.toContain(user.email);
+      expect(read).not.toHaveBeenCalled();
+    } finally {
+      audit.mockRestore();
+      read.mockRestore();
+    }
+    expect(await viewsOf(user)).toHaveLength(0);
+  });
+
+  it("pessoa comum e admin sem segundo fator não revelam nem gravam", async () => {
+    const ana = await t.signIn("comum");
+    expect((await reveal(ana.cookie)).status).toBe(401);
+    const { user, cookie } = await newAdmin();
+    const pending = cookieOf(await emailLogin(user));
+    const res = await reveal(pending);
+    expect({ status: res.status, code: res.body.code }).toEqual({
+      status: 403,
+      code: "second_factor_required",
+    });
+    await revokeAdmin(t.prisma, cipher, user.email);
+    expect((await reveal(cookie)).status).toBe(401);
+    expect([...(await viewsOf(ana)), ...(await viewsOf(user))]).toEqual([]);
   });
 });
 
