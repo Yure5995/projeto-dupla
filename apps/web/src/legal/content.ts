@@ -187,6 +187,14 @@ export const storedData = {
       detail: "Contas, lançamentos e metas que você digitar. Não pedimos a senha do seu banco.",
       retention: "Enquanto a conta existir ou até você apagar.",
     },
+    {
+      name: "Pedidos a parceiros",
+      purpose: "Mandar o seu pedido de contato e mostrar quem recebeu os seus dados.",
+      detail:
+        "Só existe se você pedir. Guardamos a sua autorização e, cifrado, o que foi enviado: nome, e-mail e valor da meta, e renda e dívidas se você marcar. O CPF não vai.",
+      retention:
+        "Enquanto a conta existir. Revogar não apaga o registro nem o e-mail que o parceiro já recebeu.",
+    },
   ],
   labels: { purpose: "Para quê", detail: "Como", retention: "Por quanto tempo" },
 };

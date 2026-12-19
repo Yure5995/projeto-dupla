@@ -11,6 +11,7 @@ const pages = [
   { path: "/orcamento", name: "Orçamento" },
   { path: "/recorrentes", name: "Contas recorrentes" },
   { path: "/planejar", name: "Planejar" },
+  { path: "/encaminhamentos", name: "Quem recebeu meus dados" },
   { path: "/diagnostico", name: "Diagnóstico" },
   { path: "/mais", name: "Mais" },
   { path: "/perfil", name: "Perfil" },
