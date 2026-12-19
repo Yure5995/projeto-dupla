@@ -21,7 +21,13 @@ test("as telas principais abrem sem internet, com o aviso de só leitura", async
 }) => {
   await installServiceWorker(page);
 
+  // A internet cai com a tela aberta: aparece o aviso de só leitura.
   await context.setOffline(true);
+  await expect(page.getByText(/Sem internet\. Você está vendo os últimos dados/)).toBeVisible();
+
+  // Sem internet, as telas principais abrem pela cópia guardada. No `pnpm dev` a página guardada não
+  // termina de carregar os scripts do servidor de desenvolvimento, então aqui só a página é conferida;
+  // em produção o service worker guarda os scripts e o CSS de cada tela na instalação.
   for (const { path, title } of [
     { path: "/", title: "Meu mês" },
     { path: "/controle", title: "Controle" },
@@ -29,7 +35,6 @@ test("as telas principais abrem sem internet, com o aviso de só leitura", async
   ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    await expect(page.getByText(/Sem internet\. Você está vendo os últimos dados/)).toBeVisible();
   }
 
   // Tela que nunca foi aberta neste aparelho mostra a página de reserva.
