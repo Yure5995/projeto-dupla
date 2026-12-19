@@ -36,6 +36,8 @@ Dado financeiro não é "dado sensível" na definição da LGPD (art. 5º, II), 
 | IP de quem pede código | `login_codes` | Limitar pedidos por IP (RNF-SEG-17) | Interesse | Só o hash, nunca o IP | Igual ao código |
 | Sessão e aparelho | `sessions`, `refresh_tokens` | Manter a pessoa conectada, listar aparelhos, "sair de todos" | Contrato / Interesse | Nome curto do aparelho ("Chrome no Mac"), sem o User-Agent inteiro; tokens só como hash | Sessão de 12 horas, ou de 30 dias com "lembrar este aparelho"; ⏳ a linha encerrada ainda não é apagada |
 | Troca de e-mail | `email_changes` | Trocar o e-mail com confirmação nos dois e-mails (RNF-SEG-19) | Contrato / Interesse | E-mail novo cifrado; códigos só como hash | ⏳ a linha concluída ainda não é apagada |
+| Papel de admin e segundo fator (só quem cuida do Rumo) | `admins` | Abrir o painel interno só para quem pode (RNF-SEG-10 e 40, M7-02) | Interesse | Segredo do app autenticador cifrado (AES-256-GCM); código de cadastro só como hash | Papel e segredo enquanto for admin: o segredo é apagado ao retirar o papel; a linha some com a conta |
+| Sessão do painel | `admin_sessions` | Manter o admin conectado por pouco tempo | Interesse | Só o hash do token, sem aparelho nem IP | Vale 15 minutos sem uso, no máximo 4 horas; ⏳ a linha encerrada ainda não é apagada (RNF-SEG-34) |
 
 ### 3.2 Controle financeiro
 
