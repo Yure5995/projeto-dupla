@@ -56,6 +56,10 @@ pnpm --filter @rumo/api leads:status <código do pedido> in_conversation
 - Sem nada, lista os pedidos abertos, sem dado da pessoa. Estados: `sent`, `in_conversation`, `contracted` e `gave_up`.
 - `contracted` e `gave_up` encerram o pedido. Pedido que falhou no envio não muda de estado.
 
+## Painel interno (admin)
+
+Toda rota com endereço `admin/...` já exige papel de admin e segundo fator, e sai com dados pessoais mascarados. Quem está logado vem com `@CurrentAdmin()`. Como dar o papel e recuperar o acesso: [PAINEL-ADMIN.md](../../docs/PAINEL-ADMIN.md).
+
 ## Testes
 
 `pnpm test` sobe um Postgres de verdade dentro do Node (PGlite), aplica as migrações e o `app-role.sql`, e roda tudo. Não precisa de Docker nem de internet, e funciona igual no Windows.
