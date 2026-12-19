@@ -245,7 +245,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [ ] **RF-IND-01** Nota simples de organização + progresso da meta, com explicação de como melhorar.
 
 ### 3.12 Teste do Premium
-- [ ] **RF-PRE-01** Botão "Quero o Premium" com preço, sem cobrança; registra o clique e agradece.
+- [x] **RF-PRE-01** Botão "Quero o Premium" com preço, sem cobrança; registra o clique e agradece.
 
 ### 3.13 Painel interno (só para vocês dois)
 - [ ] **RF-ADM-01** Login separado, só para administradores.

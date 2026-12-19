@@ -996,6 +996,17 @@ const cases: Record<string, Case> = {
   "POST /v1/admin/second-factor/confirm": adminOnly("post", "/v1/admin/second-factor/confirm", {
     code: "123456",
   }),
+
+  "GET /v1/premium": async (ana, bia) => {
+    await ana.put("/v1/premium/interest");
+    expect((await ana.get("/v1/premium")).body.interestedThisMonth).toBe(true);
+    expect((await bia.get("/v1/premium")).body.interestedThisMonth).toBe(false);
+  },
+
+  "PUT /v1/premium/interest": async (ana, bia) => {
+    expect((await bia.put("/v1/premium/interest")).status).toBe(200);
+    expect((await ana.get("/v1/premium")).body.interestedThisMonth).toBe(false);
+  },
 };
 
 interface Route {

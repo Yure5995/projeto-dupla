@@ -1,0 +1,14 @@
+// Área: teste do Premium (RF-PRE-01). Só mede o interesse: sem cobrança, sem cartão, sem checkout.
+
+/// A pessoa clicou em "Quero o Premium" neste mês. Uma linha por pessoa e mês, para o clique contar uma vez só.
+model PremiumInterest {
+  userId    String   @map("user_id") @db.Uuid
+  /// Primeiro dia do mês do clique, no fuso de São Paulo.
+  month     DateTime @db.Date
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, month])
+  @@map("premium_interests")
+}

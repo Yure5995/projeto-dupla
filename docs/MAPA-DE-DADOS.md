@@ -60,13 +60,14 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Lição concluída (da pessoa, não do espaço) | `lesson_completions` | Mostrar o progresso nas lições em qualquer aparelho (M6-04) | Contrato | Só qual lição e quando; desmarcar apaga a linha | Enquanto a conta existir |
 | Aceite para enviar dados a um parceiro | `partner_consents` | Provar o que a pessoa autorizou, para quem e com qual texto (M4-12, RF-PAR-02) | **Consentimento** | Parceiro, itens autorizados, versão do texto e datas; revogar marca a data e não apaga | Enquanto a conta existir; ⏳ prazo depois da exclusão a definir com o advogado |
 | Pedido ao parceiro (lead) e o que foi enviado | `partner_leads` | Mandar o pedido, acompanhar o estado e mostrar "quem recebeu meus dados" (M4-12, RF-PAR-03, RNF-SEG-33) | **Consentimento** | Nome, e-mail e valor da meta; renda média e total das dívidas só se a pessoa marcar. Os valores e o e-mail do parceiro ficam cifrados (AES-256-GCM); parceiro, caminho, estado e datas em texto. **Sem CPF** | Enquanto a conta existir, mesmo revogado ou sem a meta |
+| Interesse no Premium (da pessoa, não do espaço) | `premium_interests` | Mostrar "obrigado" e contar o clique uma vez por pessoa no mês (M6-11) | Interesse | Só o mês do clique e quando; sem cartão e sem cobrança | Enquanto a conta existir; ⏳ sem limpeza automática (RNF-SEG-34) |
 | Parceiros, taxas e comissão | `partners`, `partner_terms` | Comparador (M4-11) e para onde vai o pedido (M4-12) | — | **Sem dado de pessoa que usa o app**: cadastro interno de empresas, com o e-mail de contato da empresa | Sem prazo; parceiro que sai é arquivado |
 
 ### 3.3 Métricas de uso
 
 | Dado | Tabela | Para quê | Base | Como fica guardado | Por quanto tempo |
 |---|---|---|---|---|---|
-| Eventos `account_created`, `entry_created`, `budget_saved`, `diagnosis_completed`, `lesson_completed` (só qual lição), `goal_created` (só tipo do bem e meses até o prazo), `plan_generated` (só tipo do bem e quantas opções saíram), `plan_chosen` (só o caminho novo e o anterior), `partner_lead_sent` (só o caminho e se renda e dívidas foram marcadas), `partner_lead_status_changed` (só o estado anterior e o novo) | `usage_events` | Medir as hipóteses da seção 8 do REQUISITOS | Interesse | **Sem ligação com a pessoa** (não há id de usuário) e sem valores; `assertSafeEvent` barra campo pessoal | ⏳ prazo a definir |
+| Eventos `account_created`, `entry_created`, `budget_saved`, `diagnosis_completed`, `lesson_completed` (só qual lição), `goal_created` (só tipo do bem e meses até o prazo), `plan_generated` (só tipo do bem e quantas opções saíram), `plan_chosen` (só o caminho novo e o anterior), `partner_lead_sent` (só o caminho e se renda e dívidas foram marcadas), `partner_lead_status_changed` (só o estado anterior e o novo), `premium_interest` (só o preço mostrado, uma vez por pessoa no mês) | `usage_events` | Medir as hipóteses da seção 8 do REQUISITOS | Interesse | **Sem ligação com a pessoa** (não há id de usuário) e sem valores; `assertSafeEvent` barra campo pessoal | ⏳ prazo a definir |
 
 ### 3.4 O que vem nos próximos marcos (⏳)
 
