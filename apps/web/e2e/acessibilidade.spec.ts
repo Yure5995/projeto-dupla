@@ -12,6 +12,8 @@ const pages = [
   { path: "/recorrentes", name: "Contas recorrentes" },
   { path: "/planejar", name: "Planejar" },
   { path: "/diagnostico", name: "Diagnóstico" },
+  { path: "/licoes", name: "Lições" },
+  { path: "/licoes/juros", name: "Lição de juros" },
   { path: "/mais", name: "Mais" },
   { path: "/perfil", name: "Perfil" },
   { path: "/entrar", name: "Entrar" },
