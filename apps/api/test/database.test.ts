@@ -130,6 +130,20 @@ describe("usuário do banco com o mínimo de permissão (RNF-SEG-15)", () => {
     await expect(asAppRole("DROP TABLE users")).rejects.toThrow(/must be owner|permission denied/);
   });
 
+  it("grava o segundo fator, mas não cria admin nem devolve um papel retirado (M7-02)", async () => {
+    await expect(
+      asAppRole("UPDATE admins SET failed_attempts = 0, totp_secret_ciphertext = NULL"),
+    ).resolves.toBeDefined();
+    for (const sql of [
+      "INSERT INTO admins (id, user_id) SELECT id, id FROM users",
+      "UPDATE admins SET revoked_at = NULL",
+      "UPDATE admins SET user_id = id",
+      "DELETE FROM admins",
+    ]) {
+      await expect(asAppRole(sql), sql).rejects.toThrow(/permission denied/);
+    }
+  });
+
   it("não mexe no histórico de migrações", async () => {
     await expect(asAppRole("SELECT * FROM _prisma_migrations")).rejects.toThrow(
       /permission denied/,
