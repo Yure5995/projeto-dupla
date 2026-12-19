@@ -34,6 +34,7 @@ import { ProfileModule } from "./profile/profile.module";
 import { RecurrencesModule } from "./recurrences/recurrences.module";
 import { RemindersModule } from "./reminders/reminders.module";
 import { SchedulerModule } from "./scheduler/scheduler.module";
+import { SecurityAuditModule } from "./security-audit/security-audit.module";
 import { TagsModule } from "./tags/tags.module";
 
 const env = readEnv();
@@ -70,6 +71,7 @@ const env = readEnv();
     PlansModule,
     PartnerLeadsModule,
     AdminModule,
+    SecurityAuditModule,
   ],
   controllers: [HealthController],
   providers: [
