@@ -2,17 +2,21 @@
 
 /// Pessoa com conta. O e-mail fica cifrado (RNF-SEG-02); a busca usa o índice cego `emailHash`.
 model User {
-  id              String    @id @default(uuid(7)) @db.Uuid
-  emailCiphertext Bytes     @map("email_ciphertext")
-  emailHash       Bytes     @unique @map("email_hash")
+  id                        String    @id @default(uuid(7)) @db.Uuid
+  emailCiphertext           Bytes     @map("email_ciphertext")
+  emailHash                 Bytes     @unique @map("email_hash")
   /// Perfil (RF-CON-09): os dois são opcionais; vazio é `null`.
-  name            String?   @db.VarChar(80)
-  city            String?   @db.VarChar(80)
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
-  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(3)
+  name                      String?   @db.VarChar(80)
+  city                      String?   @db.VarChar(80)
+  createdAt                 DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                 DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt                 DateTime? @map("deleted_at") @db.Timestamptz(3)
   /// Edição em dois aparelhos: quem salvar com versão antiga recebe 409 (RNF-DAD-09).
-  version         Int       @default(1)
+  version                   Int       @default(1)
+  /// Conta parada (M7-10): último uso de uma sessão já apagada e o aviso enviado antes de apagar.
+  lastUsedAt                DateTime? @map("last_used_at") @db.Timestamptz(3)
+  inactivityNoticeClaimedAt DateTime? @map("inactivity_notice_claimed_at") @db.Timestamptz(3)
+  inactivityNoticeSentAt    DateTime? @map("inactivity_notice_sent_at") @db.Timestamptz(3)
 
   consents              Consent[]
   sessions              Session[]
