@@ -49,6 +49,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Categorias | `categories` | Organizar os gastos | Contrato | Texto | Enquanto a conta existir |
 | Orçamento | `budgets`, `budget_limits` | Limite por categoria e alertas | Contrato | Valores em centavos | Enquanto a conta existir |
 | Dívidas do diagnóstico | `debts` | Retrato das dívidas (M3-11, M3-12) | Contrato | Tipo, parcela, parcelas restantes, saldo e juros (podem ficar vazios) | Enquanto a conta existir |
+| Respostas do diagnóstico em andamento (renda, gastos fixos e dívidas) | Só no navegador da pessoa (`localStorage`, `rumo.diagnosis.answers.v1`) | Continuar o diagnóstico de onde parou (RF-DIA-06) | Contrato | Valores em texto claro, só depois do login, com o id da conta | Até concluir ou sair da conta; sem mexer por 24 horas, deixam de valer e são apagadas na próxima vez que o diagnóstico abrir |
 | Histórico de mudanças | `audit_logs` | Saber quem mudou o quê e quando (RNF-DAD-10) | Interesse | Valor antigo e novo | ⏳ prazo a definir (RNF-SEG-34) |
 | Proteção contra envio duplicado | `idempotency_keys` | Clique duplo não duplica (RNF-DAD-07) | Contrato | Resposta guardada cifrada (AES-256-GCM), porque repete as observações | 24 horas; apagada quando alguém usa a chave vencida; ⏳ limpeza automática |
 | Lembrete de conta já enviado | `bill_reminders` | Não lembrar duas vezes da mesma conta (M3-14) | Contrato | Só o lançamento, o vencimento lembrado e a hora do envio | Some junto com o lançamento apagado de vez; ⏳ sem limpeza automática (RNF-SEG-34) |

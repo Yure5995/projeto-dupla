@@ -7,7 +7,8 @@ import { Card } from "../components";
 import { legalVersions } from "../legal/content";
 import { authClient, type AuthFailure } from "./client";
 import { authCopy as text } from "./copy";
-import { clearDiagnosisDraft } from "../diagnosis/draft";
+import { diagnosisCopy } from "../diagnosis/copy";
+import { clearDiagnosisDraft, hasOpenDiagnosis } from "../diagnosis/draft";
 
 // Fluxo da D-05 e do docs/CONTRATO-LOGIN.md: e-mail → código → aceite (só conta nova) → dentro.
 type Pending = { email: string; remember: boolean };
@@ -237,6 +238,11 @@ export function Login() {
           <div className="auth-actions">
             <p>{text.signedInAs(view.email)}</p>
             <p>{view.remember ? text.remembered : text.notRemembered}</p>
+            {hasOpenDiagnosis() && (
+              <Link className="auth-link" href="/diagnostico">
+                {diagnosisCopy.resume}
+              </Link>
+            )}
             <button type="button" disabled={busy} onClick={() => void logout()}>
               {text.logout}
             </button>
