@@ -9,6 +9,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { todayInSaoPaulo } from "../src/common/civil-date";
 import { IS_PUBLIC } from "../src/common/public.decorator";
+import { loadPartners } from "../src/partners/load-partners";
+import { PARTNER_CONSENT_VERSION } from "../src/partners/partner-leads.texts";
 import { freshEmail, freshIp, startTestApp } from "./support/test-app";
 import type { TestApp, TestUser } from "./support/test-app";
 
@@ -25,6 +27,10 @@ beforeAll(async () => {
   t = await startTestApp();
 });
 afterAll(async () => {
+  // Os outros arquivos usam o mesmo banco e apagam os parceiros.
+  await t.prisma.partnerLead.deleteMany();
+  await t.prisma.partnerConsent.deleteMany();
+  await t.prisma.partner.deleteMany();
   await t.close();
 });
 
@@ -65,6 +71,41 @@ async function anaEntry(ana: TestUser) {
   return {
     accountId: account.body.id as string,
     entry: entry.body as { id: string; version: number },
+  };
+}
+
+/** Ana com o consórcio fictício escolhido e o pedido mandado a ele (e-mail na memória). */
+async function anaLead(ana: TestUser) {
+  const file = path.resolve(__dirname, "../prisma/data/partners.test.json");
+  await loadPartners(t.prisma, JSON.parse(readFileSync(file, "utf8")), {
+    production: false,
+    today: "2026-12-01",
+  });
+  const partner = await t.prisma.partner.findUniqueOrThrow({ where: { key: "teste-consorcio" } });
+  const { version } = (await ana.get("/v1/me/profile")).body as { version: number };
+  await ana.patch("/v1/me/profile").send({ version, name: "Ana Teste" });
+  await anaGoal(ana);
+  const plan = await ana.post("/v1/plan").send({ path: "consortium", partnerId: partner.id });
+  expect(plan.status, JSON.stringify(plan.body)).toBe(201);
+  const body = { planId: plan.body.id, accepted: true, consentVersion: PARTNER_CONSENT_VERSION };
+  const lead = await ana.post("/v1/partner-leads").send(body);
+  expect(lead.status, JSON.stringify(lead.body)).toBe(201);
+  return { leadId: lead.body.id as string, body };
+}
+
+/** Ana com uma meta e um aporte de R$ 100,00 nela. */
+async function anaGoal(ana: TestUser) {
+  const goal = await ana
+    .post("/v1/goal")
+    .send({ kind: "car", target: 5_000_000, desiredMonth: todayInSaoPaulo().slice(0, 7) });
+  expect(goal.status).toBe(201);
+  const added = await ana
+    .post("/v1/goal/contributions")
+    .send({ date: todayInSaoPaulo(), amount: 10_000 });
+  expect(added.status).toBe(201);
+  return {
+    goal: goal.body as { id: string; version: number },
+    contributionId: added.body.contribution.id as string,
   };
 }
 
@@ -145,6 +186,17 @@ const lessonsDone = async (user: TestUser) =>
   ((await user.get("/v1/lessons")).body.items as { lesson: string; completedAt: string | null }[])
     .filter((item) => item.completedAt !== null)
     .map((item) => item.lesson);
+
+/** Nem a pessoa comum nem a sessão dela no app servem no painel (M7-02). Os casos de admin: admin.test.ts. */
+const adminOnly =
+  (method: "get" | "post", url: string, body?: object): Case =>
+  async (_ana, bia) => {
+    const res = await bia[method](url).send(body);
+    expect({ status: res.status, code: res.body.code }).toEqual({
+      status: 401,
+      code: "unauthenticated",
+    });
+  };
 
 const cases: Record<string, Case> = {
   "GET /v1/calendar": async (ana, bia) => {
@@ -810,6 +862,114 @@ const cases: Record<string, Case> = {
     expect((await bia.del(`/v1/category-rules/${id}`)).status).toBe(404);
     expect((await ana.get("/v1/category-rules")).body.items).toHaveLength(1);
   },
+  "GET /v1/goal": async (ana, bia) => {
+    await anaGoal(ana);
+    const res = await bia.get("/v1/goal");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ goal: null });
+  },
+
+  "POST /v1/goal": async (ana, bia) => {
+    const { goal } = await anaGoal(ana);
+    // A Bia cria a meta dela: a da Ana não conta como "já existe".
+    const own = await bia
+      .post("/v1/goal")
+      .send({ kind: "real_estate", target: 1_000, desiredMonth: todayInSaoPaulo().slice(0, 7) });
+    expect(own.status).toBe(201);
+    expect(own.body.id).not.toBe(goal.id);
+    expect((await ana.get("/v1/goal")).body.goal).toMatchObject({ id: goal.id, kind: "car" });
+  },
+
+  "PATCH /v1/goal": async (ana, bia) => {
+    const { goal } = await anaGoal(ana);
+    const attempt = await bia.patch("/v1/goal").send({ version: goal.version, target: 1 });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get("/v1/goal")).body.goal).toMatchObject({ target: 5_000_000 });
+  },
+
+  "DELETE /v1/goal": async (ana, bia) => {
+    const { goal } = await anaGoal(ana);
+    expect((await bia.del("/v1/goal")).status).toBe(404);
+    expect((await ana.get("/v1/goal")).body.goal).toMatchObject({ id: goal.id });
+  },
+
+  "GET /v1/goal/contributions": async (ana, bia) => {
+    await anaGoal(ana);
+    expect((await bia.get("/v1/goal/contributions")).status).toBe(404);
+  },
+
+  "POST /v1/goal/contributions": async (ana, bia) => {
+    await anaGoal(ana);
+    // Sem meta própria, a Bia não aporta na meta da Ana.
+    const attempt = await bia
+      .post("/v1/goal/contributions")
+      .send({ date: todayInSaoPaulo(), amount: 1 });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get("/v1/goal/contributions")).body.items).toHaveLength(1);
+  },
+
+  "DELETE /v1/goal/contributions/:id": async (ana, bia) => {
+    const { contributionId } = await anaGoal(ana);
+    expect((await bia.del(`/v1/goal/contributions/${contributionId}`)).status).toBe(404);
+    expect((await ana.get("/v1/goal/contributions")).body.items).toHaveLength(1);
+  },
+
+  "GET /v1/plan": async (ana, bia) => {
+    await anaGoal(ana);
+    // Rendendo 3% ao mês, o aporte da Ana chega ao bem só juntando: "juntar" pode ser escolhido.
+    const chosen = await ana
+      .post("/v1/plan")
+      .send({ path: "savings", inputs: { savingsRate: 300 } });
+    expect(chosen.status, JSON.stringify(chosen.body)).toBe(201);
+    const res = await bia.get("/v1/plan");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ plan: null });
+  },
+
+  "POST /v1/plan": async (ana, bia) => {
+    await anaGoal(ana);
+    // Sem meta própria, a Bia não escolhe plano na meta da Ana.
+    expect((await bia.post("/v1/plan").send({ path: "savings" })).status).toBe(404);
+    expect((await ana.get("/v1/plan")).body.plan).toBeNull();
+  },
+
+  "POST /v1/plan/compare": async (ana, bia) => {
+    await anaGoal(ana);
+    // A Bia não tem meta: o comparador não usa a meta da Ana.
+    const res = await bia.post("/v1/plan/compare").send({});
+    expect(res.status).toBe(404);
+    expect((await ana.post("/v1/plan/compare").send({})).status).toBe(200);
+  },
+
+  "GET /v1/partner-leads": async (ana, bia) => {
+    const { leadId } = await anaLead(ana);
+    expect((await bia.get("/v1/partner-leads")).body).toEqual({ items: [] });
+    expect((await ana.get("/v1/partner-leads")).body.items).toMatchObject([{ id: leadId }]);
+  },
+
+  "GET /v1/partner-leads/preview": async (ana, bia) => {
+    await anaLead(ana);
+    const res = await bia.get("/v1/partner-leads/preview");
+    expect(res.status).toBe(404);
+    expect(res.text).not.toContain("Ana Teste");
+  },
+
+  "POST /v1/partner-leads": async (ana, bia) => {
+    const { body } = await anaLead(ana);
+    const sent = t.mailer.partnerLeads.length;
+    // O plano é o da Ana: a Bia não manda pedido com ele, com ou sem plano próprio.
+    expect((await bia.post("/v1/partner-leads").send(body)).status).toBe(404);
+    await anaLead(bia);
+    expect((await bia.post("/v1/partner-leads").send(body)).status).toBe(409);
+    expect(t.mailer.partnerLeads).toHaveLength(sent + 1);
+    expect((await ana.get("/v1/partner-leads")).body.items).toHaveLength(1);
+  },
+
+  "POST /v1/partner-leads/:id/revoke": async (ana, bia) => {
+    const { leadId } = await anaLead(ana);
+    expect((await bia.post(`/v1/partner-leads/${leadId}/revoke`).send({})).status).toBe(404);
+    expect((await ana.get("/v1/partner-leads")).body.items).toMatchObject([{ revokedAt: null }]);
+  },
 
   "GET /v1/lessons": async (ana, bia) => {
     await ana.put("/v1/lessons/interest/completion");
@@ -827,6 +987,16 @@ const cases: Record<string, Case> = {
     expect((await bia.del("/v1/lessons/financing/completion")).status).toBe(204);
     expect(await lessonsDone(ana)).toContain("financing");
   },
+
+  "GET /v1/admin/me": adminOnly("get", "/v1/admin/me"),
+  "POST /v1/admin/second-factor": adminOnly("post", "/v1/admin/second-factor", { code: "123456" }),
+  "POST /v1/admin/second-factor/setup": adminOnly("post", "/v1/admin/second-factor/setup", {
+    setupCode: "AAAA",
+  }),
+  "POST /v1/admin/second-factor/confirm": adminOnly("post", "/v1/admin/second-factor/confirm", {
+    code: "123456",
+  }),
+  "GET /v1/admin/metrics": adminOnly("get", "/v1/admin/metrics"),
 
   "GET /v1/premium": async (ana, bia) => {
     await ana.put("/v1/premium/interest");

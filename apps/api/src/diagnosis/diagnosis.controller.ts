@@ -2,6 +2,7 @@ import { Body, Controller, Headers, Post, Res } from "@nestjs/common";
 import { ApiHeader, ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
 
+import { ActivityService } from "../analytics/activity.service";
 import { CurrentAuth } from "../auth/auth.guard";
 import type { AuthContext } from "../auth/sessions.service";
 import { IdempotencyService } from "../common/idempotency.service";
@@ -17,6 +18,7 @@ export class DiagnosisController {
     private readonly diagnosis: DiagnosisService,
     private readonly entries: EntriesService,
     private readonly idempotency: IdempotencyService,
+    private readonly activity: ActivityService,
   ) {}
 
   /** Conclui o diagnóstico: tudo numa transação só; com a mesma chave, não duplica. */
@@ -34,7 +36,10 @@ export class DiagnosisController {
       201,
       (tx) => this.diagnosis.completeInTx(tx, spaceId, auth.userId, body),
     );
-    if (!result.replayed) await this.diagnosis.trackCompleted(body);
+    if (!result.replayed) {
+      await this.diagnosis.trackCompleted(body);
+      await this.activity.markFirst(auth.userId, "diagnosis");
+    }
     return respond(res, result);
   }
 }

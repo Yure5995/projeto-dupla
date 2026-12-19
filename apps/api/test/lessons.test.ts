@@ -39,6 +39,8 @@ describe("lições", () => {
   it("marca e desmarca; repetir não muda a data nem conta outro evento", async () => {
     const user = await t.signIn("marca");
     const track = vi.spyOn(t.app.get(UsageEventsService), "track");
+    // Os eventos de pessoa ativa (M7-05) ficam de fora.
+    const lessonCalls = () => track.mock.calls.filter(([name]) => !name.startsWith("active_"));
 
     const first = await user.put("/v1/lessons/bid/completion");
     expect(first.status).toBe(200);
@@ -46,12 +48,12 @@ describe("lições", () => {
     const again = await user.put("/v1/lessons/bid/completion");
     expect(again.body).toEqual(first.body);
     expect(await completed(user)).toEqual([first.body]);
-    expect(track.mock.calls).toEqual([["lesson_completed", { lesson: "bid" }]]);
+    expect(lessonCalls()).toEqual([["lesson_completed", { lesson: "bid" }]]);
 
     expect((await user.del("/v1/lessons/bid/completion")).status).toBe(204);
     expect((await user.del("/v1/lessons/bid/completion")).status).toBe(204);
     expect(await completed(user)).toEqual([]);
-    expect(track).toHaveBeenCalledTimes(1);
+    expect(lessonCalls()).toHaveLength(1);
   });
 
   it("a conclusão vale em outro aparelho", async () => {

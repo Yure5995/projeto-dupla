@@ -4,6 +4,8 @@ export const PARTNER_TEXTS = {
   repeatedKey: "Cada parceiro aparece uma vez só no arquivo.",
   repeatedTerms: "O parceiro tem duas taxas para o mesmo bem na mesma data.",
   fictitiousInProduction: "Parceiro fictício não entra em produção. Nada foi gravado.",
+  realEmailInFictitious:
+    "Parceiro fictício só aceita e-mail de teste, de domínio reservado (ex.: contato@parceiro.test).",
   kindChanged: (key: string) =>
     `O parceiro "${key}" já existe com outro tipo, ou trocou entre fictício e real. Use outra chave.`,
   pastTerms: (key: string, asset: string, date: string) =>
