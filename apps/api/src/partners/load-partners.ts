@@ -10,6 +10,9 @@ export interface LoadPartnersResult {
   unchanged: number;
 }
 
+/** Domínios reservados, que não entregam e-mail a ninguém (RFC 2606). */
+const RESERVED_DOMAIN = /[@.](test|example|invalid|example\.(com|net|org))$/i;
+
 type Terms = PartnersFile["partners"][number]["terms"][number];
 
 /** Colunas da linha, com os campos do outro tipo de parceiro nulos. */
@@ -40,6 +43,9 @@ export async function loadPartners(
 ): Promise<LoadPartnersResult> {
   const file = PartnersFile.parse(input);
   if (file.fictitious && options.production) throw new Error(T.fictitiousInProduction);
+  const realEmail = ({ contactEmail }: { contactEmail?: string | null }) =>
+    !!contactEmail && !RESERVED_DOMAIN.test(contactEmail);
+  if (file.fictitious && file.partners.some(realEmail)) throw new Error(T.realEmailInFictitious);
   const today = options.today ?? todayInSaoPaulo();
   const result: LoadPartnersResult = {
     partners: file.partners.length,
@@ -59,6 +65,8 @@ export async function loadPartners(
       }
       const data = {
         name: item.name,
+        // Sem o campo no arquivo, o contato fica como está; nulo apaga.
+        ...(item.contactEmail === undefined ? {} : { contactEmail: item.contactEmail }),
         archivedAt: item.active ? null : (current?.archivedAt ?? new Date()),
       };
       const { id: partnerId } = current

@@ -40,6 +40,8 @@ const partnerBase = {
     .max(40)
     .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, T.invalidKey),
   name: z.string().trim().min(1).max(80),
+  /** Quem recebe os encaminhamentos (M4-12). Nulo apaga; sem o campo, fica como está. */
+  contactEmail: z.email().max(254).nullable().optional(),
   /** Falso tira o parceiro do comparador, sem apagar. */
   active: z.boolean().default(true),
 };

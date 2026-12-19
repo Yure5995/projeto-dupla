@@ -42,6 +42,19 @@ pnpm --filter @rumo/api partners:load prisma/data/partners.test.json
 - `prisma/data/partners.test.json` tem só valores **inventados** e serve de modelo. Com `NODE_ENV=production`, a carga recusa arquivo fictício.
 - Pode rodar de novo: não duplica. Taxa nova entra com `validFrom` de hoje em diante; a que já vale não muda.
 - Taxas em pontos-base (1% = 100) e valores em centavos. `"active": false` tira o parceiro do comparador.
+- `contactEmail` é quem recebe os pedidos das pessoas (M4-12). Sem ele, o parceiro não recebe pedido. Parceiro fictício só aceita e-mail de domínio reservado (ex.: `contato@parceiro.test`).
+
+### Estado dos pedidos (M4-12)
+
+Até a tela de administração (M7), a dupla muda o estado pelo terminal. O código do pedido vai no e-mail do parceiro:
+
+```bash
+pnpm --filter @rumo/api leads:status
+pnpm --filter @rumo/api leads:status <código do pedido> in_conversation
+```
+
+- Sem nada, lista os pedidos abertos, sem dado da pessoa. Estados: `sent`, `in_conversation`, `contracted` e `gave_up`.
+- `contracted` e `gave_up` encerram o pedido. Pedido que falhou no envio não muda de estado.
 
 ## Testes
 
