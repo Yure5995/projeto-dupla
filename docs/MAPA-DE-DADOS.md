@@ -55,6 +55,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Extrato importado (M3-16, em PR) | tabela da prévia | Prévia antes de criar os lançamentos | Contrato | **O arquivo não é guardado**, só as linhas lidas | Prévia vence em 24 horas |
 | Lição concluída (da pessoa, não do espaço) | `lesson_completions` | Mostrar o progresso nas lições em qualquer aparelho (M6-04) | Contrato | Só qual lição e quando; desmarcar apaga a linha | Enquanto a conta existir |
 | Parceiros, taxas e comissão | `partners`, `partner_terms` | Comparador (M4-11) | — | **Sem dado de pessoa**: cadastro interno de empresas | Sem prazo; parceiro que sai é arquivado |
+| Cópia para abrir sem internet (M7-19) | No aparelho da pessoa: cache `rumo-dados` do navegador (`apps/web/public/sw.js`) | Mostrar as telas já abertas sem internet, só para leitura (RNF-DES-02) | Contrato | Última resposta de cada leitura da API (saldos, lançamentos e o resto que a tela abriu); nunca login, exportação ou arquivo baixado. As páginas guardadas em `rumo-paginas-*` não têm dado da pessoa | Até sair da conta, entrar de novo (pode ser outra pessoa) ou a sessão acabar: nessas horas o cache é apagado |
 
 ### 3.3 Métricas de uso
 
