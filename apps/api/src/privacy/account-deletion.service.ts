@@ -14,6 +14,15 @@ export const ACCOUNT_DELETION_JOB = "privacy.account-deletion";
 const EVERY_MS = 10 * 60_000;
 const BATCH = 20;
 
+export interface EraseOptions {
+  /** Roda dentro da transação, antes de apagar: `false` desiste sem mexer em nada. */
+  claim: (tx: Prisma.TransactionClient) => Promise<boolean>;
+  /** O e-mail de "foi apagada". */
+  notice: string;
+  /** Vai junto no log de auditoria, sem dado pessoal. */
+  details?: { reason: string };
+}
+
 /**
  * Apaga as contas cuja exclusão venceu as 24 h (RNF-SEG-35, RF-CON-08), pelo agendador.
  * Segue o `DATA_REGISTRY`: o espaço em que a pessoa é a única membro some em cascata com tudo o que
@@ -67,19 +76,30 @@ export class AccountDeletionService implements OnModuleInit {
     return deleted;
   }
 
-  private async deleteAccount(confirmation: IdentityConfirmation): Promise<boolean> {
-    const userId = confirmation.userId;
+  private deleteAccount(confirmation: IdentityConfirmation): Promise<boolean> {
+    return this.eraseAccount(confirmation.userId, {
+      notice: T.noticeDeletionCompleted,
+      claim: async (tx) => {
+        // Marca primeiro: duas rodadas ao mesmo tempo não apagam duas vezes.
+        const claimed = await tx.identityConfirmation.updateMany({
+          where: { id: confirmation.id, completedAt: null, cancelledAt: null },
+          data: { completedAt: new Date() },
+        });
+        return claimed.count > 0;
+      },
+    });
+  }
+
+  /**
+   * O único caminho que apaga uma conta: o pedido da pessoa e a conta parada (M7-10) passam por aqui.
+   */
+  async eraseAccount(userId: string, { claim, notice, details }: EraseOptions): Promise<boolean> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) return false;
     const email = this.cipher.decrypt(user.emailCiphertext, EMAIL_CONTEXT);
 
     const done = await this.prisma.$transaction(async (tx) => {
-      // Marca primeiro: duas rodadas ao mesmo tempo não apagam duas vezes.
-      const claimed = await tx.identityConfirmation.updateMany({
-        where: { id: confirmation.id, completedAt: null, cancelledAt: null },
-        data: { completedAt: new Date() },
-      });
-      if (claimed.count === 0) return false;
+      if (!(await claim(tx))) return false;
 
       const memberships = await tx.spaceMember.findMany({
         where: { userId },
@@ -104,7 +124,7 @@ export class AccountDeletionService implements OnModuleInit {
         {
           kind: "account_deleted",
           userId,
-          details: { spacesDeleted: solo.length, spacesLeft: shared.length },
+          details: { spacesDeleted: solo.length, spacesLeft: shared.length, ...details },
         },
         tx,
       );
@@ -112,7 +132,7 @@ export class AccountDeletionService implements OnModuleInit {
     });
     if (!done) return false;
     try {
-      await this.mailer.sendAccountNotice(email, T.noticeDeletionCompleted);
+      await this.mailer.sendAccountNotice(email, notice);
     } catch (error) {
       this.logger.error({ err: error }, "Aviso de conta apagada não enviado.");
     }

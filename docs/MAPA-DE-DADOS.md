@@ -29,15 +29,16 @@ Dado financeiro não é "dado sensível" na definição da LGPD (art. 5º, II), 
 
 | Dado | Tabela | Para quê | Base | Como fica guardado | Por quanto tempo |
 |---|---|---|---|---|---|
-| E-mail | `users` | Identificar a conta e mandar o código de login | Contrato | Cifrado (AES-256-GCM) + índice cego (HMAC) para buscar | Enquanto a conta existir |
+| E-mail | `users` | Identificar a conta e mandar o código de login | Contrato | Cifrado (AES-256-GCM) + índice cego (HMAC) para buscar | Enquanto a conta existir; conta parada há 24 meses é apagada (desligado até o ok do advogado) |
 | Nome e cidade (opcionais) | `users` | Mostrar e editar o perfil (RF-CON-09) | Contrato | Texto, até 80 letras cada; protegidos pelo acesso (a RNF-SEG-02 cifra e-mail, telefone e texto livre). A exportação e a exclusão da conta, quando existirem, precisam incluir os dois | Enquanto a conta existir, ou até a pessoa apagar |
 | Aceites (termos, privacidade, maioridade) | `consents` | Provar o aceite e a versão do texto (RNF-SEG-06) | Obrigação | Data, tipo e versão do documento; revogar marca a data e não apaga | Enquanto a conta existir; ⏳ prazo depois da exclusão a definir com o advogado |
-| Código de login | `login_codes` | Entrar sem senha | Contrato | Só o hash do código, do e-mail e do IP; 5 tentativas | Vale 10 minutos; ⏳ a linha vencida ainda não é apagada (RNF-SEG-34) |
+| Código de login | `login_codes` | Entrar sem senha | Contrato | Só o hash do código, do e-mail e do IP; 5 tentativas | Vale 10 minutos; a linha é apagada 1 dia depois de vencer |
 | IP de quem pede código | `login_codes` | Limitar pedidos por IP (RNF-SEG-17) | Interesse | Só o hash, nunca o IP | Igual ao código |
-| Sessão e aparelho | `sessions`, `refresh_tokens` | Manter a pessoa conectada, listar aparelhos, "sair de todos" | Contrato / Interesse | Nome curto do aparelho ("Chrome no Mac"), sem o User-Agent inteiro; tokens só como hash | Sessão de 12 horas, ou de 30 dias com "lembrar este aparelho"; ⏳ a linha encerrada ainda não é apagada |
+| Sessão e aparelho | `sessions`, `refresh_tokens` | Manter a pessoa conectada, listar aparelhos, "sair de todos" | Contrato / Interesse | Nome curto do aparelho ("Chrome no Mac"), sem o User-Agent inteiro; tokens só como hash | Sessão de 12 horas, ou de 30 dias com "lembrar este aparelho"; a linha é apagada 30 dias depois de encerrada |
+| Último uso e aviso de conta parada | `users` | Saber se a conta está parada e se o aviso saiu antes de apagar (RNF-SEG-34) | Interesse | Só datas. O uso é a última chamada com login (`sessions.last_used_at`), copiado para cá quando a sessão é apagada | Enquanto a conta existir |
 | Troca de e-mail | `email_changes` | Trocar o e-mail com confirmação nos dois e-mails (RNF-SEG-19) | Contrato / Interesse | E-mail novo cifrado; códigos só como hash | ⏳ a linha concluída ainda não é apagada |
 | Confirmação de identidade para exportar ou apagar a conta | `identity_confirmations` | Pedir o código de novo antes da exportação e da exclusão, e marcar a exclusão para 24 h depois (RNF-SEG-36, RNF-SEG-19) | Contrato / Obrigação | Só o hash do código, o tipo e as datas; 5 tentativas | Vale 10 minutos; some junto com a conta; ⏳ limpeza das antigas (RNF-SEG-34) |
-| Log de auditoria de segurança (login, falha, troca de contato, exportação, consentimento; depois exclusão, envio a parceiro e acesso de admin) | `security_events` | Saber quem fez o quê na conta e investigar incidente (RNF-SEG-38, RNF-SEG-10) | Interesse / Obrigação | **Só ids, tipo do evento e detalhes sem dado pessoal** (motivo, formato); nada de e-mail, IP ou valor, e `assertSafeDetails` barra. Sem chave para `users`: fica depois da exclusão | No mínimo 6 meses, garantido no banco (só acréscimo); ⏳ limpeza depois disso no M7-10 |
+| Log de auditoria de segurança (login, falha, troca de contato, exportação, consentimento; depois exclusão, envio a parceiro e acesso de admin) | `security_events` | Saber quem fez o quê na conta e investigar incidente (RNF-SEG-38, RNF-SEG-10) | Interesse / Obrigação | **Só ids, tipo do evento e detalhes sem dado pessoal** (motivo, formato); nada de e-mail, IP ou valor, e `assertSafeDetails` barra. Sem chave para `users`: fica depois da exclusão | No mínimo 6 meses, garantido no banco (só acréscimo); ⏳ prazo máximo não aprovado, nada é apagado |
 
 ### 3.2 Controle financeiro
 
@@ -51,7 +52,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Categorias | `categories` | Organizar os gastos | Contrato | Texto | Enquanto a conta existir |
 | Orçamento | `budgets`, `budget_limits` | Limite por categoria e alertas | Contrato | Valores em centavos | Enquanto a conta existir |
 | Dívidas do diagnóstico | `debts` | Retrato das dívidas (M3-11, M3-12) | Contrato | Tipo, parcela, parcelas restantes, saldo e juros (podem ficar vazios) | Enquanto a conta existir |
-| Histórico de mudanças | `audit_logs` | Saber quem mudou o quê e quando (RNF-DAD-10) | Interesse | Valor antigo e novo | ⏳ prazo a definir (RNF-SEG-34) |
+| Histórico de mudanças | `audit_logs` | Saber quem mudou o quê e quando (RNF-DAD-10) | Interesse | Valor antigo e novo | 12 meses, depois é apagado |
 | Proteção contra envio duplicado | `idempotency_keys` | Clique duplo não duplica (RNF-DAD-07) | Contrato | Resposta guardada cifrada (AES-256-GCM), porque repete as observações | 24 horas; apagada quando alguém usa a chave vencida; ⏳ limpeza automática |
 | Lembrete de conta já enviado | `bill_reminders` | Não lembrar duas vezes da mesma conta (M3-14) | Contrato | Só o lançamento, o vencimento lembrado e a hora do envio | Some junto com o lançamento apagado de vez; ⏳ sem limpeza automática (RNF-SEG-34) |
 | Extrato importado (M3-16, em PR) | tabela da prévia | Prévia antes de criar os lançamentos | Contrato | **O arquivo não é guardado**, só as linhas lidas | Prévia vence em 24 horas |
@@ -104,7 +105,7 @@ Os aceites de termos, privacidade e maioridade da tabela `consents` **não** sã
 
 ## 6. Pendências que saem deste mapa
 
-- **Limpeza automática (RNF-SEG-34):** códigos de login, sessões encerradas, trocas de e-mail concluídas, chaves de idempotência vencidas, lembretes de conta já enviados, histórico de mudanças e métricas ainda não têm prazo nem tarefa no agendador.
+- **Limpeza automática (RNF-SEG-34):** o agendador já apaga códigos de login, sessões encerradas e histórico de mudanças, e tem pronta (desligada) a conta parada, com os prazos propostos na D-20 (falta o ok de Oman e a conferência do advogado; os números estão em `apps/api/src/privacy/retention.ts`). **Sem prazo aprovado, e por isso nada é apagado:** trocas de e-mail, confirmações de identidade, chaves de idempotência vencidas, lembretes de conta já enviados, log de segurança depois dos 6 meses e métricas de uso. Áudios (apagar depois de transcrever) e conversas da IA (90 dias) entram quando essas tabelas existirem.
 - **Exportar e apagar a conta (RF-CON-07/08, RNF-SEG-35/36):** a API existe (M7-11) e segue o registro `DATA_REGISTRY` (`apps/api/src/privacy/data-registry.ts`), que não compila sem todas as tabelas. Faltam as telas (M7-12), apagar as cópias na IA (quando o M5 existir) e avisar os parceiros (quando o M4-12 existir).
 - **Regiões dos fornecedores** da seção 4 e contratos de dados (M4-14).
 - **Encarregado de dados** (RNF-SEG-08) e revisão do advogado (RNF-REG-01).
