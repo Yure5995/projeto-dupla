@@ -349,7 +349,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 
 ### 4.5 Desempenho e disponibilidade
 - [ ] **RNF-DES-01** Web: primeira tela útil em até 2,5 s num celular comum em 4G.
-- [ ] **RNF-DES-02** ⏬ (a parte sem internet) Web instalável como PWA, com as telas principais abrindo sem internet (só leitura).
+- [x] **RNF-DES-02** ⏬ (a parte sem internet) Web instalável como PWA, com as telas principais abrindo sem internet (só leitura).
 - [ ] **RNF-DES-03** API: 95% das respostas em até 500 ms (fora chamadas de IA).
 - [ ] **RNF-DES-04** Disponibilidade alvo de 99,5% no beta.
 
