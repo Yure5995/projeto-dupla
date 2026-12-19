@@ -62,6 +62,10 @@
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px;
 }
+.field {
+  display: grid;
+  gap: 6px;
+}
 .filters label,
 .inline label,
 .fields label {

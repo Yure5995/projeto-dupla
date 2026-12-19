@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { Card } from "../../components";
 import styles from "../admin.module.css";
 import { useAdmin } from "../admin-panel";
@@ -32,6 +32,9 @@ export function AdminLeads() {
   const [partners, setPartners] = useState<{ id: string; name: string }[]>([]);
   const [more, setMore] = useState(false);
   const [moreError, setMoreError] = useState("");
+  // Rótulo fora do campo: dentro dele, o nome do campo levaria junto a opção escolhida.
+  const statusId = useId();
+  const partnerFieldId = useId();
 
   const load = useCallback(
     async (current: LeadFilter) => {
@@ -84,9 +87,10 @@ export function AdminLeads() {
       <p className="muted">{text.intro}</p>
       <Card title={text.filters} variant="full">
         <div className={styles.filters}>
-          <label>
-            {text.status}
+          <div className={styles.field}>
+            <label htmlFor={statusId}>{text.status}</label>
             <select
+              id={statusId}
               value={filter.status ?? ""}
               onChange={({ currentTarget }) => {
                 const status = leadStatuses.find((item) => item === currentTarget.value);
@@ -100,10 +104,11 @@ export function AdminLeads() {
                 </option>
               ))}
             </select>
-          </label>
-          <label>
-            {text.partner}
+          </div>
+          <div className={styles.field}>
+            <label htmlFor={partnerFieldId}>{text.partner}</label>
             <select
+              id={partnerFieldId}
               value={filter.partnerId ?? ""}
               onChange={({ currentTarget }) => {
                 const partnerId = currentTarget.value || undefined;
@@ -117,7 +122,7 @@ export function AdminLeads() {
                 </option>
               ))}
             </select>
-          </label>
+          </div>
         </div>
       </Card>
 
