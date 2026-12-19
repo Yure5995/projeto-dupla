@@ -827,6 +827,17 @@ const cases: Record<string, Case> = {
     expect((await bia.del("/v1/lessons/financing/completion")).status).toBe(204);
     expect(await lessonsDone(ana)).toContain("financing");
   },
+
+  "GET /v1/premium": async (ana, bia) => {
+    await ana.put("/v1/premium/interest");
+    expect((await ana.get("/v1/premium")).body.interestedThisMonth).toBe(true);
+    expect((await bia.get("/v1/premium")).body.interestedThisMonth).toBe(false);
+  },
+
+  "PUT /v1/premium/interest": async (ana, bia) => {
+    expect((await bia.put("/v1/premium/interest")).status).toBe(200);
+    expect((await ana.get("/v1/premium")).body.interestedThisMonth).toBe(false);
+  },
 };
 
 interface Route {
