@@ -8,6 +8,9 @@ export const notesContext = (spaceId: string) => `entries.notes:${spaceId}`;
 /** Resposta guardada pela chave de idempotência: presa à pessoa que fez o pedido. */
 export const storedResponseContext = (userId: string) => `idempotency_keys.response:${userId}`;
 
+/** O que foi enviado ao parceiro (M4-12): preso à pessoa. */
+export const partnerLeadContext = (userId: string) => `partner_leads.payload:${userId}`;
+
 export interface EncryptedField {
   /** "tabela.coluna", como aparece no relatório da rotação. */
   name: string;
@@ -43,6 +46,7 @@ export const ENCRYPTED_FIELDS: readonly EncryptedField[] = [
   bytesColumn("users", "email_ciphertext", "id", () => EMAIL_CONTEXT),
   bytesColumn("email_changes", "new_email_ciphertext", "user_id", () => EMAIL_CONTEXT),
   bytesColumn("entries", "notes_ciphertext", "space_id", notesContext),
+  bytesColumn("partner_leads", "payload_ciphertext", "user_id", partnerLeadContext),
   {
     // Cifrado em base64 dentro do JSON. Linha antiga, com a resposta em objeto, não é cifrada: fica de fora.
     name: "idempotency_keys.response_body",

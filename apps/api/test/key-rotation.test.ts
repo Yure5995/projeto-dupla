@@ -3,7 +3,11 @@ import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { EMAIL_CONTEXT } from "../src/auth/auth.constants";
-import { ENCRYPTED_FIELDS, notesContext } from "../src/common/crypto/encrypted-fields";
+import {
+  ENCRYPTED_FIELDS,
+  notesContext,
+  partnerLeadContext,
+} from "../src/common/crypto/encrypted-fields";
 import { FieldCipher } from "../src/common/crypto/field-cipher";
 import { isFullyRotated, rotateEncryptedFields } from "../src/common/crypto/key-rotation";
 import type { Prisma, PrismaClient } from "../src/generated/prisma/client";
@@ -105,6 +109,20 @@ describe("rotação da chave (RNF-SEG-02)", () => {
         codesExpireAt: new Date(),
       },
     });
+    const owner = { user: { connect: { id: user.id } } };
+    const partner = await t.prisma.partner.create({
+      data: { key: "rotacao", kind: "consortium", name: "Rotação Teste", fictitious: true },
+    });
+    const toPartner = { ...owner, partner: { connect: { id: partner.id } } };
+    const lead = await t.prisma.partnerLead.create({
+      data: {
+        ...toPartner,
+        consent: { create: { ...toPartner, items: ["name" as const], textVersion: "teste" } },
+        planId: partner.id,
+        path: "consortium",
+        payloadCiphertext: back.encrypt("enviado", partnerLeadContext(user.id)),
+      },
+    });
     const before = await t.prisma.entry.findUniqueOrThrow({ where: { id: entryId } });
 
     const reports = await rotateEncryptedFields(t.prisma, next, { write: true });
@@ -115,6 +133,10 @@ describe("rotação da chave (RNF-SEG-02)", () => {
     expect(onlyNew.decrypt(saved.emailCiphertext, EMAIL_CONTEXT)).toBe(user.email);
     const entry = await t.prisma.entry.findUniqueOrThrow({ where: { id: entryId } });
     expect(onlyNew.decrypt(entry.notesCiphertext!, notesContext(entry.spaceId))).toBe(body.notes);
+    const sentLead = await t.prisma.partnerLead.findUniqueOrThrow({ where: { id: lead.id } });
+    expect(onlyNew.decrypt(sentLead.payloadCiphertext, partnerLeadContext(user.id))).toBe(
+      "enviado",
+    );
     expect(entry.updatedAt).toEqual(before.updatedAt);
     expect(entry.version).toBe(before.version);
 
@@ -124,6 +146,9 @@ describe("rotação da chave (RNF-SEG-02)", () => {
     const again = await rotateEncryptedFields(t.prisma, next, { write: true });
     expect(again.every((r) => r.rotated === 0)).toBe(true);
     await rotateEncryptedFields(t.prisma, back, { write: true });
+    await t.prisma.partnerLead.deleteMany({ where: { partnerId: partner.id } });
+    await t.prisma.partnerConsent.deleteMany({ where: { partnerId: partner.id } });
+    await t.prisma.partner.delete({ where: { id: partner.id } });
   });
 
   it("valor que não abre é apontado pelo id, fica como está e não deixa tirar a chave antiga", async () => {
