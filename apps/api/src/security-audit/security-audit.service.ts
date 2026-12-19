@@ -16,7 +16,9 @@ export type SecurityEventKind =
   | "consent_given"
   | "consent_revoked"
   | "partner_shared"
-  | "admin_access";
+  | "admin_access"
+  | "admin_lead_status_changed"
+  | "admin_partner_changed";
 
 export type SecurityEventDetail = string | number | boolean | null | string[];
 
