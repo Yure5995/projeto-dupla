@@ -15,6 +15,7 @@ const pages = [
   { path: "/mais", name: "Mais" },
   { path: "/perfil", name: "Perfil" },
   { path: "/entrar", name: "Entrar" },
+  { path: "/painel", name: "Painel interno" },
 ];
 
 for (const { path, name } of pages) {

@@ -1,0 +1,59 @@
+/* Painel interno (M7-04). Arquivo próprio para não cruzar com o globals.css dos outros PRs. */
+.panel {
+  display: grid;
+  gap: 16px;
+  max-width: 720px;
+}
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.menu a[aria-current="page"] {
+  font-weight: 750;
+}
+.menu button,
+.facts button {
+  min-height: 44px;
+  border: 2px solid var(--blue);
+  border-radius: 16px;
+  padding: 6px 14px;
+  font: inherit;
+  font-weight: 750;
+  background: var(--paper);
+  color: var(--blue);
+  cursor: pointer;
+}
+.menu button:disabled,
+.facts button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.facts {
+  margin: 0 0 12px;
+}
+.facts dt {
+  font-weight: 700;
+}
+.facts dd {
+  margin: 4px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.qr {
+  justify-self: start;
+  max-width: 100%;
+}
+.qr svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.secret {
+  font-size: 1.05rem;
+  letter-spacing: 0.05em;
+  overflow-wrap: anywhere;
+}

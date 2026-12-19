@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
+import { AppOnly } from "../src/admin/app-only";
 import { Navigation } from "../src/navigation";
 import { copy } from "../src/copy";
 import { entriesCopy } from "../src/entries/copy";
@@ -25,9 +26,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <div className="top">
             <span className="brand">{copy.brand}</span>
             <span className="label">{copy.preview}</span>
-            <Link className="quick-entry" href="/lancamentos/novo" aria-label={entriesCopy.quick}>
-              <span aria-hidden="true">+</span>
-            </Link>
+            <AppOnly>
+              <Link className="quick-entry" href="/lancamentos/novo" aria-label={entriesCopy.quick}>
+                <span aria-hidden="true">+</span>
+              </Link>
+            </AppOnly>
             <ThemePicker initialTheme={theme} />
           </div>
         </header>
