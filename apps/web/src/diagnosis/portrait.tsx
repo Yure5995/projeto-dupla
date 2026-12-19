@@ -8,15 +8,16 @@ import { MoneyList } from "../components";
 import type { Result } from "../entries/client";
 import { addMonths, monthLabel } from "../entries/money";
 import type { RecurrenceView } from "../recurrences/client";
-import type { DebtsView, DiagnosisClient } from "./client";
+import type { DebtsView, DiagnosisClient, OwedView } from "./client";
 import { diagnosisCopy as text } from "./copy";
 import styles from "./diagnosis.module.css";
 
 // Retrato do mês no fim do diagnóstico (RF-DIA-07). Lê da API o que ficou cadastrado e usa as contas do motor
 // (`occurrencesBetween` e `monthSummary`, as mesmas do Início). É o mês que vem, inteiro: as contas
-// recorrentes do diagnóstico começam na próxima data, então o mês atual ficaria pela metade.
+// recorrentes do diagnóstico começam na próxima data, então o mês atual ficaria pela metade. "Deve" é o
+// número do próprio Início (M2-26), para os dois nunca mostrarem valores diferentes.
 
-/** As contas recorrentes como lançamentos do mês. Pagos, para "Deve" ser só o das dívidas. */
+/** As contas recorrentes como lançamentos do mês. "Deve" não sai daqui, vem do Início. */
 function entriesOf(recurrences: RecurrenceView[], month: string): Entry[] {
   const { from, to } = monthRange(month);
   return recurrences.flatMap((item) =>
@@ -45,17 +46,20 @@ function entriesOf(recurrences: RecurrenceView[], month: string): Entry[] {
 }
 
 export function Portrait({ client, today }: { client: DiagnosisClient; today: string }) {
-  const [data, setData] = useState<Result<[RecurrenceView[], DebtsView]> | null>(null);
+  const [data, setData] = useState<Result<[RecurrenceView[], DebtsView, OwedView]> | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    void Promise.all([client.recurrences(), client.debts()]).then(([recurrences, debts]) => {
-      if (!active) return;
-      if (!recurrences.ok) setData(recurrences);
-      else if (!debts.ok) setData(debts);
-      else setData({ ok: true, value: [recurrences.value, debts.value] });
-    });
+    void Promise.all([client.recurrences(), client.debts(), client.owed()]).then(
+      ([recurrences, debts, owed]) => {
+        if (!active) return;
+        if (!recurrences.ok) setData(recurrences);
+        else if (!debts.ok) setData(debts);
+        else if (!owed.ok) setData(owed);
+        else setData({ ok: true, value: [recurrences.value, debts.value, owed.value] });
+      },
+    );
     return () => {
       active = false;
     };
@@ -80,15 +84,11 @@ export function Portrait({ client, today }: { client: DiagnosisClient; today: st
       </>
     );
 
-  const [recurrences, { debts, totalMonthlyPayment }] = data.value;
+  const [recurrences, { totalMonthlyPayment }, { owed, debtsWithoutBalance }] = data.value;
   const month = addMonths(today.slice(0, 7), 1);
-  const known = debts.flatMap(({ remainingPrincipal }) =>
-    remainingPrincipal === null ? [] : [moneyCentsSchema.parse(remainingPrincipal)],
-  );
-  const unknown = debts.length - known.length;
-  const summary = monthSummary(entriesOf(recurrences, month), month, { debts: known });
+  const summary = monthSummary(entriesOf(recurrences, month), month);
   // Só dívidas sem saldo informado: zero seria mentira.
-  const owesUnknown = debts.length > 0 && known.length === 0;
+  const owesUnknown = owed === 0 && debtsWithoutBalance > 0;
 
   return (
     <section className={styles.section}>
@@ -99,7 +99,7 @@ export function Portrait({ client, today }: { client: DiagnosisClient; today: st
           { label: text.enters, cents: summary.income, positive: true },
           { label: text.leaves, cents: summary.expense },
           { label: text.remains, cents: summary.surplus },
-          ...(owesUnknown ? [] : [{ label: text.owes, cents: summary.owed }]),
+          ...(owesUnknown ? [] : [{ label: text.owes, cents: owed }]),
         ]}
       />
       {owesUnknown && (
@@ -107,7 +107,7 @@ export function Portrait({ client, today }: { client: DiagnosisClient; today: st
           {text.owes}: <strong>{text.owesUnknown}</strong>
         </p>
       )}
-      {unknown > 0 && <p>{text.unknownDebts(unknown)}</p>}
+      {debtsWithoutBalance > 0 && <p>{text.unknownDebts(debtsWithoutBalance)}</p>}
       {totalMonthlyPayment > 0 && (
         <p>{text.payments(formatBRL(moneyCentsSchema.parse(totalMonthlyPayment)))}</p>
       )}

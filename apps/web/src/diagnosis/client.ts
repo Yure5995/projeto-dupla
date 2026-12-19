@@ -1,4 +1,4 @@
-import { debtOverview } from "@rumo/motor";
+import { debtOverview, monthSummary } from "@rumo/motor";
 import { basisPointsSchema, moneyCentsSchema } from "@rumo/tipos";
 import { authClient } from "../auth/client";
 import { fetchWithSession } from "../auth/session-fetch";
@@ -32,6 +32,12 @@ export interface DebtsView {
   totalMonthlyPayment: number;
 }
 
+/** O "Deve" do Início (M2-26): contas a pagar e dívidas. O retrato mostra o mesmo número. */
+export interface OwedView {
+  owed: number;
+  debtsWithoutBalance: number;
+}
+
 export interface DiagnosisClient {
   readonly mock: boolean;
   /** Quem está na conta, ou `null` sem login. */
@@ -41,6 +47,7 @@ export interface DiagnosisClient {
   categories(): Promise<Result<CategoryOption[]>>;
   recurrences(): Promise<Result<RecurrenceView[]>>;
   debts(): Promise<Result<DebtsView>>;
+  owed(): Promise<Result<OwedView>>;
   /** `alreadySaved`: uma tentativa anterior com esta chave já tinha gravado outras respostas. */
   complete(input: DiagnosisInput, key: string): Promise<Result<{ alreadySaved: boolean }>>;
 }
@@ -59,6 +66,7 @@ const createHttpDiagnosisClient = (today: string): DiagnosisClient => ({
   categories: () => httpEntriesClient.categories(),
   recurrences: () => createHttpRecurrencesClient(today).list(),
   debts: () => call<DebtsView>("GET", "/debts"),
+  owed: () => call<OwedView>("GET", "/home/summary"),
   async complete(input, key) {
     try {
       const response = await fetchWithSession("/api/v1/diagnosis", {
@@ -143,6 +151,13 @@ export function createMockDiagnosisClient(today: string): DiagnosisClient {
         moneyCentsSchema.parse(0),
       );
       return { ok: true, value: overview };
+    },
+    async owed() {
+      const known = debts.flatMap(({ remainingPrincipal }) =>
+        remainingPrincipal === null ? [] : [moneyCentsSchema.parse(remainingPrincipal)],
+      );
+      const { owed } = monthSummary([], today.slice(0, 7), { debts: known });
+      return { ok: true, value: { owed, debtsWithoutBalance: debts.length - known.length } };
     },
     async complete(input, key) {
       if (!keys.has(key)) {

@@ -77,7 +77,7 @@ export const diagnosisCopy = {
     "Seu diagnóstico já tinha sido salvo na tentativa anterior. O que você mudou depois não entrou: ajuste em Contas recorrentes.",
   portrait: (month: string) => `Retrato do mês: ${month}`,
   portraitHint:
-    "É o próximo mês inteiro, com as contas que se repetem. O mês atual aparece no Início.",
+    "É o próximo mês inteiro, com as contas que se repetem. Deve é o valor de hoje, igual ao do Início.",
   enters: "Entra",
   leaves: "Sai",
   remains: "Sobra",
