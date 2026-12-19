@@ -40,7 +40,7 @@ test("primeiro acesso: cadastra o app autenticador e mostra o e-mail só quando 
 
   await page.getByLabel("Código de cadastro").fill("ERRADO");
   await page.getByRole("button", { name: "Continuar" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Código de cadastro errado ou vencido.");
+  await expect(page.locator("#admin-error")).toHaveText("Código de cadastro errado ou vencido.");
   await page.getByLabel("Código de cadastro").fill("TESTE-CADASTRO");
   await page.getByRole("button", { name: "Continuar" }).click();
 
@@ -82,7 +82,7 @@ test("quem já cadastrou digita o código do app autenticador", async ({ page })
 
   await page.getByLabel("Código do app autenticador").fill("123456");
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Código errado. Confira e tente de novo.");
+  await expect(page.locator("#admin-error")).toHaveText("Código errado. Confira e tente de novo.");
 
   await page.getByLabel("Código do app autenticador").fill("000000");
   await page.getByRole("button", { name: "Entrar" }).click();
