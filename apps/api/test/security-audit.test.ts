@@ -140,6 +140,14 @@ describe("detalhes sem dado pessoal", () => {
     expect(() => assertSafeDetails({ recipientKind: "partner", scope: "entries" })).not.toThrow();
   });
 
+  it("aceita o código de uma linha mesmo com 11 números seguidos, que pareceriam um CPF", () => {
+    // Acontecia por acaso com UUID novo: a gravação falhava e a rota respondia 500.
+    expect(() =>
+      assertSafeDetails({ changeId: "01a28c5d-0810-720c-af36-123456789012" }),
+    ).not.toThrow();
+    expect(() => assertSafeDetails({ note: "id 123456789012" })).toThrow();
+  });
+
   it("recusa chave ou valor que pareça dado pessoal", () => {
     expect(() => assertSafeDetails({ email: "x" })).toThrow();
     expect(() => assertSafeDetails({ newEmail: "x" })).toThrow();
