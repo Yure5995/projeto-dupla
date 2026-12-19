@@ -2,14 +2,18 @@ import Link from "next/link";
 import { Card } from "../../src/components";
 import { copy } from "../../src/copy";
 import { diagnosisCopy } from "../../src/diagnosis/copy";
+import { planCopy } from "../../src/plans/copy";
+import { PlanTab } from "../../src/plans/plan-tab";
 
+// Aba Planejar: a meta vem primeiro (M4-10) e o comparador de caminhos depois (M4-05).
 export default function Page() {
   const text = copy.sections.planejar;
   return (
     <>
       <h1>{text.title}</h1>
+      <PlanTab />
       <Card title={text.heading}>
-        <p className="muted">{text.description}</p>
+        <p className="muted">{planCopy.diagnosis}</p>
         <Link className="auth-link" href="/diagnostico">
           {diagnosisCopy.open}
         </Link>
