@@ -4,15 +4,16 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "../components";
 import { lessonsClient } from "./client";
-import { lessonTexts, type LessonKey } from "./content";
-import { lessonsCopy as text } from "./copy";
+import { lessonCopy, type LessonKey } from "./copy";
+import { lessonAudio, lessonText } from "./lesson-routes";
+import { lessonScreenCopy as text } from "./screen-copy";
 import styles from "./lessons.module.css";
 
 // Uma lição (M6-03, RF-EDU-01): o áudio ao lado do texto, que é a transcrição dele, e o botão de
 // marcar como concluída (M6-04). O áudio só toca quando a pessoa aperta: nada de tocar sozinho.
 
 export function Lesson({ lesson }: { lesson: LessonKey }) {
-  const content = lessonTexts[lesson];
+  const content = lessonText(lesson);
   const client = useMemo(() => lessonsClient(), []);
   const [completedAt, setCompletedAt] = useState<string | null | undefined>(undefined);
   const [error, setError] = useState("");
@@ -60,13 +61,14 @@ export function Lesson({ lesson }: { lesson: LessonKey }) {
       {client.mock && <p className="muted">{text.mockNotice}</p>}
       <div className="grid">
         <Card title={text.audioHeading}>
-          <AudioPlayer src={content.audio} title={content.title} />
+          <AudioPlayer src={lessonAudio[lesson]} title={content.title} />
         </Card>
         <Card title={text.textHeading}>
           <div className={styles.text}>
             {content.paragraphs.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
+            <p className="muted">{lessonCopy.examplesNote}</p>
           </div>
           {error && (
             <div className={styles.problem}>

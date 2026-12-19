@@ -1,7 +1,7 @@
 // Cliente das lições concluídas (M6-04, `GET /v1/lessons` e `PUT/DELETE /v1/lessons/:lesson/completion`).
 // Em produção é sempre a API; fora dela, sem NEXT_PUBLIC_AUTH_API=1, usa um mock em memória.
 import { call, type Result } from "../entries/client";
-import { LESSON_KEYS, type LessonKey } from "./content";
+import { lessonKeys, type LessonKey } from "./copy";
 
 export interface LessonProgress {
   lesson: LessonKey;
@@ -32,7 +32,7 @@ export function createMockLessonsClient(): LessonsClient {
       return {
         ok: true,
         value: {
-          items: LESSON_KEYS.map((lesson) => ({ lesson, completedAt: done.get(lesson) ?? null })),
+          items: lessonKeys.map((lesson) => ({ lesson, completedAt: done.get(lesson) ?? null })),
         },
       };
     },

@@ -11,9 +11,9 @@ test("abrir uma lição pelo Planejar e marcar como concluída", async ({ page }
   await expect(list.getByRole("listitem")).toHaveCount(5);
   await expect(page.getByText("Você concluiu 0 de 5 lições.")).toBeVisible();
 
-  await list.getByRole("link", { name: "Juros" }).focus();
+  await list.getByRole("link", { name: /^Juros/ }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "Juros" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Juros/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Texto da lição" })).toBeVisible();
 
   const mark = page.getByRole("button", { name: "Marcar como concluída" });
@@ -28,7 +28,7 @@ test("abrir uma lição pelo Planejar e marcar como concluída", async ({ page }
 
 test("o áudio nunca toca sozinho", async ({ page }) => {
   await page.goto("/licoes/consorcio");
-  await expect(page.getByRole("heading", { level: 1, name: "Consórcio" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Consórcio/ })).toBeVisible();
   // Nenhum áudio toca ao abrir a página (com ou sem arquivo gravado).
   const playing = await page.evaluate(() =>
     Array.from(document.querySelectorAll("audio")).some((audio) => !audio.paused || audio.autoplay),

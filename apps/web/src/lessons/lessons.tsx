@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Card } from "../components";
 import { lessonsClient, type LessonProgress } from "./client";
-import { LESSON_KEYS, lessonTexts } from "./content";
-import { lessonsCopy as text } from "./copy";
+import { lessonKeys } from "./copy";
+import { lessonSlugs, lessonText } from "./lesson-routes";
+import { lessonScreenCopy as text } from "./screen-copy";
 import styles from "./lessons.module.css";
 
 // Lista das lições (M6-03, RF-EDU-01): as 5, na ordem, com o que a pessoa já concluiu (M6-04).
@@ -34,7 +35,7 @@ export function LessonList() {
   }
 
   const doneAt = new Map(items?.map((item) => [item.lesson, item.completedAt]) ?? []);
-  const doneCount = LESSON_KEYS.filter((key) => doneAt.get(key)).length;
+  const doneCount = lessonKeys.filter((key) => doneAt.get(key)).length;
 
   return (
     <>
@@ -57,16 +58,16 @@ export function LessonList() {
           </div>
         )}
         {items === null && !error && <p className="muted">{text.loading}</p>}
-        {items !== null && <p>{text.progress(doneCount, LESSON_KEYS.length)}</p>}
+        {items !== null && <p>{text.progress(doneCount, lessonKeys.length)}</p>}
         <ol className={styles.list} aria-label={text.listLabel}>
-          {LESSON_KEYS.map((key) => {
-            const lesson = lessonTexts[key];
+          {lessonKeys.map((key) => {
+            const lesson = lessonText(key);
             const done = Boolean(doneAt.get(key));
             const stateId = `lesson-state-${key}`;
             return (
               <li key={key} className={styles.item}>
                 <Link
-                  href={`/licoes/${lesson.slug}`}
+                  href={`/licoes/${lessonSlugs[key]}`}
                   aria-describedby={items === null ? undefined : stateId}
                 >
                   {lesson.title}

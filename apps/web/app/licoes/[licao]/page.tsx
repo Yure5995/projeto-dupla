@@ -1,12 +1,13 @@
 import { notFound } from "next/navigation";
-import { LESSON_KEYS, lessonBySlug, lessonTexts } from "../../../src/lessons/content";
+import { lessonKeys } from "../../../src/lessons/copy";
 import { Lesson } from "../../../src/lessons/lesson";
+import { lessonBySlug, lessonSlugs, lessonText } from "../../../src/lessons/lesson-routes";
 
 // Só existem as 5 lições: qualquer outro endereço dá "página não encontrada".
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return LESSON_KEYS.map((key) => ({ licao: lessonTexts[key].slug }));
+  return lessonKeys.map((key) => ({ licao: lessonSlugs[key] }));
 }
 
 export default async function LessonPage({ params }: { params: Promise<{ licao: string }> }) {
@@ -14,7 +15,7 @@ export default async function LessonPage({ params }: { params: Promise<{ licao: 
   if (!lesson) notFound();
   return (
     <>
-      <h1>{lessonTexts[lesson].title}</h1>
+      <h1>{lessonText(lesson).title}</h1>
       <Lesson lesson={lesson} />
     </>
   );
