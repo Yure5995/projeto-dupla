@@ -6,6 +6,7 @@ import { FieldCipher } from "../common/crypto/field-cipher";
 import { PrismaService } from "../database/prisma.service";
 import type { User } from "../generated/prisma/client";
 import { Mailer } from "../mail/mailer";
+import { SecurityAuditService } from "../security-audit/security-audit.service";
 import { AUTH_LIMITS, type AuthLimits } from "./auth-limits";
 import { EMAIL_CONTEXT, MAX_ATTEMPTS } from "./auth.constants";
 import { AuthErrors } from "./auth.errors";
@@ -30,6 +31,7 @@ export class AuthService {
     private readonly mailer: Mailer,
     @Inject(AUTH_LIMITS) private readonly limits: AuthLimits,
     private readonly emailChanges: EmailChangeService,
+    private readonly audit: SecurityAuditService,
   ) {}
 
   /** Manda um código. A resposta é a mesma exista a conta ou não: a conta nem é consultada aqui. */
@@ -91,9 +93,18 @@ export class AuthService {
       where: { emailHash },
       orderBy: { createdAt: "desc" },
     });
-    if (!latest || latest.consumedAt) throw AuthErrors.invalidCode();
-    if (latest.attempts >= MAX_ATTEMPTS) throw AuthErrors.tooManyAttempts();
-    if (latest.expiresAt <= now) throw AuthErrors.codeExpired();
+    if (!latest || latest.consumedAt) {
+      await this.recordFailure(emailHash, "invalid_code");
+      throw AuthErrors.invalidCode();
+    }
+    if (latest.attempts >= MAX_ATTEMPTS) {
+      await this.recordFailure(emailHash, "too_many_attempts");
+      throw AuthErrors.tooManyAttempts();
+    }
+    if (latest.expiresAt <= now) {
+      await this.recordFailure(emailHash, "code_expired");
+      throw AuthErrors.codeExpired();
+    }
 
     if (!timingSafeEqual(Buffer.from(latest.codeHash), Buffer.from(this.hashCode(email, code)))) {
       const updated = await this.prisma.loginCode.update({
@@ -101,9 +112,9 @@ export class AuthService {
         data: { attempts: { increment: 1 } },
         select: { attempts: true },
       });
-      throw updated.attempts >= MAX_ATTEMPTS
-        ? AuthErrors.tooManyAttempts()
-        : AuthErrors.invalidCode();
+      const blocked = updated.attempts >= MAX_ATTEMPTS;
+      await this.recordFailure(emailHash, blocked ? "too_many_attempts" : "wrong_code");
+      throw blocked ? AuthErrors.tooManyAttempts() : AuthErrors.invalidCode();
     }
 
     const existing = await this.prisma.user.findUnique({ where: { emailHash } });
@@ -119,7 +130,13 @@ export class AuthService {
       });
       if (consumed.count === 0) throw AuthErrors.invalidCode();
 
-      if (existing) return { user: this.toView(existing), isNewUser: false };
+      if (existing) {
+        await this.audit.record(
+          { kind: "login_succeeded", userId: existing.id, details: { newAccount: false } },
+          tx,
+        );
+        return { user: this.toView(existing), isNewUser: false };
+      }
 
       const created = await tx.user.create({
         data: {
@@ -134,7 +151,41 @@ export class AuthService {
           },
         },
       });
+      await this.audit.record(
+        {
+          kind: "consent_given",
+          userId: created.id,
+          details: {
+            kinds: ["terms", "privacy", "adult_declaration"],
+            termsVersion: consent!.termsVersion,
+            privacyVersion: consent!.privacyVersion,
+          },
+        },
+        tx,
+      );
+      await this.audit.record(
+        { kind: "login_succeeded", userId: created.id, details: { newAccount: true } },
+        tx,
+      );
       return { user: this.toView(created), isNewUser: true };
+    });
+  }
+
+  /**
+   * Falha de entrada vai para a auditoria com o motivo e, se houver conta com o e-mail, o id dela.
+   * A busca roda nas duas situações e nada disso muda a resposta (RNF-SEG-17).
+   */
+  private async recordFailure(
+    emailHash: ReturnType<FieldCipher["blindIndex"]>,
+    reason: string,
+  ): Promise<void> {
+    const user = await this.prisma.user
+      .findUnique({ where: { emailHash }, select: { id: true } })
+      .catch(() => null);
+    await this.audit.recordQuietly({
+      kind: "login_failed",
+      userId: user?.id ?? null,
+      details: { reason },
     });
   }
 
