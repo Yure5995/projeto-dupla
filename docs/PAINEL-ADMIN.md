@@ -49,6 +49,13 @@ quem já entrou, o menu com a tela pedida.
 3. Para dado pessoal, use o `MaskedValue`. Ele precisa de uma rota `POST` própria na API que chame o `RevealService`.
    O dado se esconde de novo depois de 1 minuto.
 
+**Encaminhamentos e parceiros (M7-08):** `/painel/encaminhamentos` e `/painel/parceiros`, com o cliente em
+`apps/web/src/admin/partners/` e os textos em `partners/copy.ts`. Chamam as rotas do M7-07; fora de produção, sem
+`NEXT_PUBLIC_AUTH_API=1`, usam dados de exemplo no mesmo formato. A tela mostra taxa em % e valor em R$ e converte
+para pontos-base e centavos antes de enviar. Os formulários não são controlados: se a API recusar, o que foi digitado
+fica na tela. O e-mail de contato do parceiro aparece mascarado e não tem "Mostrar", porque a API não tem rota para
+revelar esse campo.
+
 ## Dar, refazer e retirar o papel
 
 Não existe rota para isso. É um script, rodado por quem tem a senha do **dono do banco**: o usuário da API não tem
