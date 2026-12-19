@@ -36,6 +36,7 @@ Dado financeiro não é "dado sensível" na definição da LGPD (art. 5º, II), 
 | IP de quem pede código | `login_codes` | Limitar pedidos por IP (RNF-SEG-17) | Interesse | Só o hash, nunca o IP | Igual ao código |
 | Sessão e aparelho | `sessions`, `refresh_tokens` | Manter a pessoa conectada, listar aparelhos, "sair de todos" | Contrato / Interesse | Nome curto do aparelho ("Chrome no Mac"), sem o User-Agent inteiro; tokens só como hash | Sessão de 12 horas, ou de 30 dias com "lembrar este aparelho"; ⏳ a linha encerrada ainda não é apagada |
 | Troca de e-mail | `email_changes` | Trocar o e-mail com confirmação nos dois e-mails (RNF-SEG-19) | Contrato / Interesse | E-mail novo cifrado; códigos só como hash | ⏳ a linha concluída ainda não é apagada |
+| Confirmação de identidade para exportar ou apagar a conta | `identity_confirmations` | Pedir o código de novo antes da exportação e da exclusão, e marcar a exclusão para 24 h depois (RNF-SEG-36, RNF-SEG-19) | Contrato / Obrigação | Só o hash do código, o tipo e as datas; 5 tentativas | Vale 10 minutos; some junto com a conta; ⏳ limpeza das antigas (RNF-SEG-34) |
 | Log de auditoria de segurança (login, falha, troca de contato, exportação, consentimento; depois exclusão, envio a parceiro e acesso de admin) | `security_events` | Saber quem fez o quê na conta e investigar incidente (RNF-SEG-38, RNF-SEG-10) | Interesse / Obrigação | **Só ids, tipo do evento e detalhes sem dado pessoal** (motivo, formato); nada de e-mail, IP ou valor, e `assertSafeDetails` barra. Sem chave para `users`: fica depois da exclusão | No mínimo 6 meses, garantido no banco (só acréscimo); ⏳ limpeza depois disso no M7-10 |
 
 ### 3.2 Controle financeiro
@@ -104,6 +105,6 @@ Os aceites de termos, privacidade e maioridade da tabela `consents` **não** sã
 ## 6. Pendências que saem deste mapa
 
 - **Limpeza automática (RNF-SEG-34):** códigos de login, sessões encerradas, trocas de e-mail concluídas, chaves de idempotência vencidas, lembretes de conta já enviados, histórico de mudanças e métricas ainda não têm prazo nem tarefa no agendador.
-- **Exportar e apagar a conta (RF-CON-07/08, RNF-SEG-35/36):** ainda não existem; quando existirem, precisam cobrir todas as tabelas da seção 3.
+- **Exportar e apagar a conta (RF-CON-07/08, RNF-SEG-35/36):** a API existe (M7-11) e segue o registro `DATA_REGISTRY` (`apps/api/src/privacy/data-registry.ts`), que não compila sem todas as tabelas. Faltam as telas (M7-12), apagar as cópias na IA (quando o M5 existir) e avisar os parceiros (quando o M4-12 existir).
 - **Regiões dos fornecedores** da seção 4 e contratos de dados (M4-14).
 - **Encarregado de dados** (RNF-SEG-08) e revisão do advogado (RNF-REG-01).
