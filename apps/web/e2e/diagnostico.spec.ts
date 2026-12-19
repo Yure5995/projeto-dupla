@@ -89,7 +89,7 @@ test("diagnóstico completo: recarrega no meio, conclui e mostra o retrato", asy
   await noAxeProblems(page);
   await page.getByRole("button", { name: "Concluir" }).dblclick();
 
-  await expect(page.getByRole("status")).toContainText("Tempo até a conclusão");
+  await expect(page.getByText(/^Tempo até a conclusão: /)).toBeVisible();
   const line = (label: string) =>
     page.getByRole("listitem").filter({ hasText: new RegExp(`^${label}`) });
   await expect(page.getByRole("heading", { name: /^Retrato do mês: / })).toBeVisible();
@@ -105,7 +105,7 @@ test("diagnóstico completo: recarrega no meio, conclui e mostra o retrato", asy
   expect(await stored(page, answersKey)).toBeNull();
   expect(await stored(page, key)).not.toContain("Salário");
   await page.reload();
-  await expect(page.getByRole("status")).toContainText("Tempo até a conclusão");
+  await expect(page.getByText(/^Tempo até a conclusão: /)).toBeVisible();
 });
 
 test("sem renda, gastos nem dívidas também conclui, sem pedir conta", async ({ page }) => {
@@ -119,6 +119,19 @@ test("sem renda, gastos nem dívidas também conclui, sem pedir conta", async ({
   await expect(page.getByLabel("Nome da conta")).toHaveCount(0);
   await page.getByRole("button", { name: "Concluir" }).click();
   await expect(page.getByRole("heading", { name: /^Retrato do mês: / })).toBeVisible();
+});
+
+test("dívida sem saldo informado não vira zero no retrato", async ({ page }) => {
+  await toIncome(page);
+  await next(page);
+  await expect(step(page, 4)).toBeVisible();
+  await next(page);
+  await page.getByLabel("Parcela por mês (R$)").fill("100");
+  await page.getByLabel("Parcelas que faltam").fill("3");
+  await next(page);
+  await page.getByRole("button", { name: "Concluir" }).click();
+  await expect(page.getByText("Deve: Não informado")).toBeVisible();
+  await expect(page.getByText("1 dívida está sem o valor que falta")).toBeVisible();
 });
 
 test("valores errados avisam e nada entra na lista", async ({ page }) => {
