@@ -1,3 +1,5 @@
+import { balances } from "@rumo/motor";
+import { entrySchema } from "@rumo/tipos";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { UsageEventsService } from "../src/analytics/usage-events.service";
@@ -249,5 +251,69 @@ describe("arquivar sem perder o histórico (RF-CTA-05)", () => {
       .patch("/v1/accounts/0190f0f0-0000-7000-8000-000000000000")
       .send({ version: 1, name: "X" });
     expect(missing.status).toBe(404);
+  });
+});
+
+describe("saldo do banco igual ao do motor (DECISOES, M2-03)", () => {
+  it("a soma feita no banco bate com o balances() do motor nos mesmos lançamentos", async () => {
+    const ana = await t.signIn("ana");
+    const banco = await create(ana, {
+      kind: "checking",
+      name: "Banco",
+      openingBalance: 100_000,
+      openingDate: "2026-11-01",
+    });
+    const poupanca = await create(ana, { kind: "savings", name: "Poupança", openingBalance: 0 });
+    const carteira = await create(ana, {
+      kind: "cash",
+      name: "Carteira",
+      openingBalance: 3_333,
+      openingDate: "2026-11-01",
+    });
+    const send = async (url: string, body: Record<string, unknown>) => {
+      const res = await ana.post(url).send(body);
+      expect(res.status, JSON.stringify(res.body)).toBe(201);
+      return res.body as { id: string };
+    };
+    const entry = (body: Record<string, unknown>) =>
+      send("/v1/entries", { date: "2026-12-02", accountId: banco.id, ...body });
+
+    await entry({ kind: "expense", amount: 12_345 });
+    await entry({ kind: "income", amount: 500_000, paid: false, dueOn: "2026-12-20" });
+    await entry({ kind: "income", amount: 7_001, accountId: carteira.id });
+    const apagado = await entry({ kind: "expense", amount: 99_999 });
+    expect((await ana.del(`/v1/entries/${apagado.id}`)).status).toBe(204);
+    await send("/v1/transfers", {
+      fromAccountId: banco.id,
+      toAccountId: poupanca.id,
+      amount: 25_000,
+      date: "2026-12-03",
+    });
+    await send(`/v1/accounts/${carteira.id}/adjustments`, { balance: 10_000 });
+
+    // O motor recebe os lançamentos fora da lixeira (a lixeira fica de fora do saldo, RNF-DAD-03).
+    const member = await t.prisma.spaceMember.findFirstOrThrow({ where: { userId: ana.id } });
+    const rows = await t.prisma.entry.findMany({
+      where: { spaceId: member.spaceId, deletedAt: null },
+      include: { movements: true },
+    });
+    const entries = rows.map((row) =>
+      entrySchema.parse({
+        kind: row.kind,
+        date: row.date.toISOString().slice(0, 10),
+        paid: row.paid,
+        movements: row.movements.map((m) => ({ accountId: m.accountId, amount: Number(m.amount) })),
+      }),
+    );
+    const ids = [banco.id, poupanca.id, carteira.id];
+    const motor = balances(entries, { accountIds: ids });
+
+    const api = await list(ana);
+    expect(Object.fromEntries(api.items.map((a) => [a.id, a.balance]))).toEqual(motor.byAccount);
+    expect(api.total).toBe(motor.total);
+    // Confere à mão que os casos difíceis entraram: a pagar e lixeira fora, ajuste e transferência dentro.
+    expect(motor.byAccount[banco.id]).toBe(100_000 - 12_345 - 25_000);
+    expect(motor.byAccount[poupanca.id]).toBe(25_000);
+    expect(motor.byAccount[carteira.id]).toBe(10_000);
   });
 });
