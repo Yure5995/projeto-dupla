@@ -3,7 +3,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { UsageEventsService } from "../src/analytics/usage-events.service";
 import { addMonthsCivil, firstOfMonth, todayInSaoPaulo } from "../src/common/civil-date";
 import { EntriesService } from "../src/entries/entries.service";
-import { occurrencesBetween, splitRecurrence } from "../src/recurrences/recurrence-rule";
+import { occurrencesBetween } from "@rumo/motor";
+import { civilDateSchema } from "@rumo/tipos";
 import { GENERATE_JOB, RecurrencesService } from "../src/recurrences/recurrences.service";
 import { SchedulerService } from "../src/scheduler/scheduler.service";
 import { startTestApp } from "./support/test-app";
@@ -71,38 +72,12 @@ async function generated(recurrenceId: string): Promise<Entry[]> {
   }));
 }
 
+const civil = (date: string) => civilDateSchema.parse(date);
+
 const balanceOf = async (user: TestUser, accountId: string) =>
   ((await user.get("/v1/accounts")).body.items as { id: string; balance: number }[]).find(
     (a) => a.id === accountId,
   )!.balance;
-
-describe("regra de recorrência (cópia da M1-04 do Oman)", () => {
-  it("todo dia 31 cai no último dia dos meses curtos e volta para 31", () => {
-    const rule = { frequency: "monthly" as const, interval: 1, startDate: "2027-01-31" };
-    expect(occurrencesBetween(rule, "2027-01-01", "2027-05-31")).toEqual([
-      "2027-01-31",
-      "2027-02-28",
-      "2027-03-31",
-      "2027-04-30",
-      "2027-05-31",
-    ]);
-    expect(
-      occurrencesBetween({ ...rule, startDate: "2028-01-31" }, "2028-02-01", "2028-02-29"),
-    ).toEqual(["2028-02-29"]);
-  });
-
-  it("'esta e as próximas' a partir de fevereiro continua no dia 31", () => {
-    const { before, after } = splitRecurrence(
-      { frequency: "monthly", interval: 1, startDate: "2027-01-31" },
-      "2027-02-28",
-    );
-    expect(before).toMatchObject({ count: 1 });
-    expect(occurrencesBetween(after, "2027-02-01", "2027-03-31")).toEqual([
-      "2027-02-28",
-      "2027-03-31",
-    ]);
-  });
-});
 
 describe("cadastrar conta recorrente (RF-LAN-06, RNF-DAD-08)", () => {
   it("gera os lançamentos a pagar até 3 meses à frente, sem mexer no saldo", async () => {
@@ -121,9 +96,9 @@ describe("cadastrar conta recorrente (RF-LAN-06, RNF-DAD-08)", () => {
 
     const entries = await generated(res.body.id);
     const expected = occurrencesBetween(
-      { frequency: "monthly", interval: 1, startDate: firstOfMonth(today) },
-      firstOfMonth(today),
-      horizon,
+      { frequency: "monthly", interval: 1, startDate: civil(firstOfMonth(today)) },
+      civil(firstOfMonth(today)),
+      civil(horizon),
     );
     expect(entries.map((e) => e.date)).toEqual(expected);
     expect(entries).toHaveLength(4);
@@ -155,9 +130,9 @@ describe("cadastrar conta recorrente (RF-LAN-06, RNF-DAD-08)", () => {
     expect(dates[0]! >= firstOfMonth(today)).toBe(true);
     expect(dates).toEqual(
       occurrencesBetween(
-        { frequency: "monthly", interval: 1, startDate: longAgo },
-        firstOfMonth(today),
-        horizon,
+        { frequency: "monthly", interval: 1, startDate: civil(longAgo) },
+        civil(firstOfMonth(today)),
+        civil(horizon),
       ),
     );
 
