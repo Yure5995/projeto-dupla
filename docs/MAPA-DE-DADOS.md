@@ -69,6 +69,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Meta e aportes | M4-09 (Oman) | Contrato | Valor, prazo e tipo do bem |
 | Plano escolhido e premissas | M4-04 (Yure) | Contrato | Guarda a versão do motor |
 | Envio ao parceiro (lead) e consentimento por item | M4-12 (Oman) | **Consentimento** | Vão só nome, contato e valor da meta; renda e dívidas só se a pessoa marcar (RNF-SEG-33). Linha detalhada entra com o M4-12 |
+| Gasto do dia com a IA | M5-02 (Oman), tabela `ai_spend_days` | — | Sem dado pessoal: só o dia e o valor, para o teto de gasto |
 | Conversas com a IA | M5-04 (Yure) | Contrato | ⏳ D-18: o que pode ir para a IA; RNF-SEG-34 propõe 90 dias |
 | Número de WhatsApp e áudio | M5-09/10/13 (Oman) | **Consentimento** | Só se a D-04 aprovar; áudio apagado depois de transcrito (RNF-SEG-30) |
 | Preferências de lembrete | M6 | Contrato | — |
@@ -85,7 +86,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | **Monitoramento de erros** | Nome do erro, status e pilha, sem corpo da requisição | Saber quando a API quebra | ⏳ serviço a escolher (hoje só um endereço opcional, M0-12) | M0-12 |
 | **GitHub** | Código, sem dados de pessoas (homologação e testes usam só dados fictícios, RNF-SEG-37). ⏳ Com o backup ligado, o banco passa pela máquina do Actions só durante a cópia e sai cifrado | Código, CI e cópia diária | — | — |
 | ⏳ Armazenamento do backup | Cópia diária do banco inteiro, cifrada antes do envio; ele não tem a chave | Recuperar o banco; as cópias vencem em 30 dias | ⏳ serviço e região a escolher | M7-13 |
-| ⏳ Provedor de IA | O mínimo da D-18 | Assistente | — | D-18 |
+| ⏳ Provedor de IA | O mínimo da D-18. O cliente da API (M5-02) já troca nome, e-mail, telefone, CPF e número de conta por marcadores antes de qualquer envio, e hoje não manda nada (`AI_PROVIDER=off`) | Assistente | — | D-18 |
 | ⏳ Meta (WhatsApp) | Número, mensagens e áudio | Canal WhatsApp | — | D-04 |
 | ⏳ Parceiros | Só o que a pessoa autorizou, item por item | Encaminhamento | — | M4-12, D-17 |
 

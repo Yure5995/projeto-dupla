@@ -5,6 +5,7 @@ import { LoggerModule } from "nestjs-pino";
 import { ZodValidationPipe } from "nestjs-zod";
 
 import { AccountsModule } from "./accounts/accounts.module";
+import { AiModule } from "./ai/ai.module";
 import { AlertsModule } from "./alerts/alerts.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
 import { AuthModule } from "./auth/auth.module";
@@ -62,6 +63,7 @@ const env = readEnv();
     TagsModule,
     ProfileModule,
     LessonsModule,
+    AiModule,
   ],
   controllers: [HealthController],
   providers: [
