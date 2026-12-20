@@ -33,6 +33,9 @@ ALTER TABLE "reminder_preferences" ADD CONSTRAINT "reminder_preferences_user_id_
 -- bill_reminders: uma linha por lançamento, vencimento e pessoa.
 ALTER TABLE "bill_reminders" ADD COLUMN "user_id" UUID;
 
+-- DropIndex (antes de copiar as linhas: a cópia repete lançamento e vencimento com outra pessoa)
+DROP INDEX "bill_reminders_entry_id_due_on_key";
+
 INSERT INTO "bill_reminders" ("id", "entry_id", "due_on", "user_id", "sent_at")
 SELECT gen_random_uuid(), br."entry_id", br."due_on", sm."user_id", br."sent_at"
 FROM "bill_reminders" br
@@ -43,9 +46,6 @@ WHERE br."user_id" IS NULL;
 DELETE FROM "bill_reminders" WHERE "user_id" IS NULL;
 
 ALTER TABLE "bill_reminders" ALTER COLUMN "user_id" SET NOT NULL;
-
--- DropIndex
-DROP INDEX "bill_reminders_entry_id_due_on_key";
 
 -- CreateIndex
 CREATE UNIQUE INDEX "bill_reminders_entry_id_due_on_user_id_key" ON "bill_reminders"("entry_id", "due_on", "user_id");
