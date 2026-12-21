@@ -74,9 +74,6 @@ export const goalCopy = {
   confirmRemove: "Isso apaga a meta e todos os aportes dela. Não dá para desfazer.",
   confirmRemoveButton: "Sim, apagar a meta",
   goalRemoved: "Meta apagada.",
-  // Resto da aba Planejar
-  compareSoon:
-    "O comparador de caminhos (juntar, consórcio ou financiamento) chega em breve. Enquanto isso, o diagnóstico mostra como está o seu mês.",
   // Mesmas frases da API, para o mock (dados de exemplo).
   errors: {
     monthInPast: "O prazo não pode ser num mês que já passou.",

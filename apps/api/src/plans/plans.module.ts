@@ -15,5 +15,6 @@ import { PlansService } from "./plans.service";
   imports: [SpacesModule, AnalyticsModule, GoalsModule, EntriesModule],
   controllers: [PlansController],
   providers: [PlansService],
+  exports: [PlansService],
 })
 export class PlansModule {}
