@@ -18,6 +18,7 @@ const pages = [
   { path: "/licoes", name: "Lições" },
   { path: "/licoes/juros", name: "Lição de juros" },
   { path: "/mais", name: "Mais" },
+  { path: "/patrimonio", name: "Patrimônio" },
   { path: "/perfil", name: "Perfil" },
   { path: "/seguranca", name: "Segurança" },
   { path: "/entrar", name: "Entrar" },
