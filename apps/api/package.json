@@ -13,7 +13,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "partners:load": "node dist/partners/load-partners.cli.js"
+    "partners:load": "node dist/partners/load-partners.cli.js",
+    "leads:status": "node dist/partners/lead-status.cli.js"
   },
   "dependencies": {
     "@nestjs/common": "11.2.13",
