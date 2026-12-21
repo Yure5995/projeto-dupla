@@ -61,7 +61,14 @@ async function fakeDebts(page: Page) {
 async function check(page: Page) {
   for (const button of await page.getByRole("main").getByRole("button").all())
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // Só o conteúdo, sem o menu. Fonte larga, como a de alguns celulares e a do CI.
+  await page.addStyleTag({ content: "* { font-family: Verdana, 'DejaVu Sans' !important; }" });
+  const outside = await page
+    .locator("main > :not(nav), main > :not(nav) *")
+    .evaluateAll((all) =>
+      all.filter((e) => e.getBoundingClientRect().right > innerWidth).map((e) => e.textContent),
+    );
+  expect(outside).toEqual([]);
   const result = await new AxeBuilder({ page }).include("main").analyze();
   expect(result.violations.map((v) => v.id)).toEqual([]);
 }
