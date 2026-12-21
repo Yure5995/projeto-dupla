@@ -5,7 +5,11 @@ export const adminCopy = {
   loading: "Carregando…",
   retry: "Tentar de novo",
   menu: "Menu do painel",
-  menuItems: [{ href: "/painel", label: "Início" }],
+  menuItems: [
+    { href: "/painel", label: "Início" },
+    { href: "/painel/encaminhamentos", label: "Encaminhamentos" },
+    { href: "/painel/parceiros", label: "Parceiros" },
+  ],
   logout: "Sair do painel",
   signedOut: "Você saiu do painel.",
 
