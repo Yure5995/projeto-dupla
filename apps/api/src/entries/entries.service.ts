@@ -324,10 +324,16 @@ export class EntriesService {
   }
 
   /**
-   * Evento de uso do lançamento feito à mão (seção 8: "tempo até o 1º lançamento" e "lança em 3 semanas").
-   * Conta o quê, nunca quem: no primeiro, vai só quantos dias depois do cadastro.
+   * Evento de uso do lançamento que a pessoa fez ou confirmou (seção 8: "tempo até o 1º lançamento" e "lança em 3 semanas").
+   * Conta o quê, nunca quem: no primeiro, vai só quantos dias depois do cadastro. `assistant` é o gasto
+   * proposto na conversa e confirmado pela pessoa (M5-07).
    */
-  async trackCreated(userId: string, spaceId: string, entry: EntryView): Promise<void> {
+  async trackCreated(
+    userId: string,
+    spaceId: string,
+    entry: EntryView,
+    source: "manual" | "assistant" = "manual",
+  ): Promise<void> {
     const count = await this.prisma.entry.count({
       where: { spaceId, kind: { in: ["income", "expense"] } },
     });
@@ -344,7 +350,7 @@ export class EntriesService {
       kind: entry.kind,
       paid: entry.paid,
       hasCategory: entry.categoryId !== null,
-      source: "manual",
+      source,
       isFirst,
       daysSinceSignup,
     });

@@ -8,6 +8,7 @@ import { AccountsModule } from "./accounts/accounts.module";
 import { AdminModule } from "./admin/admin.module";
 import { AiModule } from "./ai/ai.module";
 import { ConversationsModule } from "./ai/conversations/conversations.module";
+import { EntryProposalsModule } from "./ai/entry-proposals/entry-proposals.module";
 import { AiToolsModule } from "./ai/tools/ai-tools.module";
 import { AlertsModule } from "./alerts/alerts.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
@@ -82,6 +83,7 @@ const env = readEnv();
     AiModule,
     AiToolsModule,
     ConversationsModule,
+    EntryProposalsModule,
   ],
   controllers: [HealthController],
   providers: [
