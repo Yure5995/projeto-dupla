@@ -63,7 +63,11 @@ test("compra no cartão mostra o nome dele e leva para a fatura, sem Editar", as
     route.fulfill({
       json: {
         items: [
-          entry("e1", "Farmácia", "2026-12-10", { accountId: cardId }),
+          entry("e1", "Farmácia", "2026-12-10", {
+            accountId: cardId,
+            installmentNumber: 2,
+            installmentCount: 10,
+          }),
           entry("e2", "Padaria", "2026-12-09"),
         ],
         nextCursor: null,
@@ -71,8 +75,9 @@ test("compra no cartão mostra o nome dele e leva para a fatura, sem Editar", as
     }),
   );
   await page.goto("/lancamentos");
-  await expect(item(page, "Farmácia")).toContainText("Cartão azul");
+  await expect(item(page, "Farmácia")).toContainText("Cartão azul · parcela 2 de 10");
   await expect(item(page, "Padaria")).toContainText("Conta corrente");
+  await expect(item(page, "Padaria")).not.toContainText("parcela");
 
   await item(page, "Padaria").getByRole("button").click();
   await expect(page.getByRole("dialog").getByRole("button", { name: "Editar" })).toBeVisible();
@@ -80,6 +85,7 @@ test("compra no cartão mostra o nome dele e leva para a fatura, sem Editar", as
 
   await item(page, "Farmácia").getByRole("button").click();
   const actions = page.getByRole("dialog", { name: "Farmácia" });
+  await expect(actions).toContainText("parcela 2 de 10");
   await expect(actions.getByRole("button", { name: "Editar" })).toHaveCount(0);
   await actions.getByRole("link", { name: "Ver na fatura" }).click();
   await expect(page.getByRole("heading", { name: "Faturas do Cartão azul" })).toBeInViewport();
