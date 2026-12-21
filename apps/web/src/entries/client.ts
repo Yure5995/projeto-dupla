@@ -133,6 +133,8 @@ export interface EntriesClient {
   /** Busca em todos os meses (RF-BUS-01), do mais novo para o mais antigo. Soma com a tag. */
   search(search: EntrySearch, cursor?: string, tagId?: string): Promise<Result<EntryPage>>;
   accounts(): Promise<Result<AccountOption[]>>;
+  /** Cartões, com os arquivados: `/accounts` não traz cartão, e a compra antiga precisa do nome. */
+  cards(): Promise<Result<AccountOption[]>>;
   categories(): Promise<Result<CategoryOption[]>>;
   tags(): Promise<Result<TagOption[]>>;
   createTag(name: string): Promise<Result<TagOption>>;
@@ -226,6 +228,10 @@ export const httpEntriesClient: EntriesClient = {
   },
   async accounts() {
     const result = await call<{ items: AccountOption[] }>("GET", "/accounts");
+    return result.ok ? { ok: true, value: result.value.items } : result;
+  },
+  async cards() {
+    const result = await call<{ items: AccountOption[] }>("GET", "/cards?includeArchived=true");
     return result.ok ? { ok: true, value: result.value.items } : result;
   },
   async categories() {
@@ -389,6 +395,9 @@ export function createMockEntriesClient(today: string): EntriesClient {
     },
     async accounts() {
       return { ok: true, value: accounts };
+    },
+    async cards() {
+      return { ok: true, value: [] };
     },
     async categories() {
       return { ok: true, value: categories };
