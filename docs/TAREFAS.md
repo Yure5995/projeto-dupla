@@ -89,6 +89,7 @@ Cada conta do motor fica em arquivo próprio. O único arquivo em comum é o `in
 | M2-19 | Tela de segurança na aba Mais: aparelhos conectados, sair de um ou de todos, trocar o e-mail com os dois códigos e cancelar a troca. A API já existe (M0-08 e M0-10) | RF-CON-03, RNF-SEG-18, 19 | M0-08, M0-10 | B |
 | M2-20 | Perfil: nome e cidade na API e na tela (uma migração), com linha no mapa de dados | RF-CON-09 | M0-06 | A |
 | M2-21 | Teste de ponta a ponta (Playwright): cadastro → conta → lançamento → saldo no Início | RNF-QUA-04 | M2-17, M2-15 | A |
+| M2-22 | Filtro `recurrenceId` em `GET /v1/entries`, usado pela tela de contas recorrentes (sugestão do Oman no #267) | RF-LAN-06, RNF-API-08 | M2-18 | A |
 
 Enquanto o M2-01 não entra, B pode adiantar o M1-09/10 ou as telas de cartão com mock, sem tocar no banco.
 
