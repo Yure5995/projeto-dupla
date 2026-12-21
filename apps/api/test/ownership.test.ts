@@ -1208,6 +1208,7 @@ const cases: Record<string, Case> = {
   },
 
   "GET /v1/admin/me": adminOnly("get", "/v1/admin/me"),
+  "GET /v1/admin/conversation-sample": adminOnly("get", "/v1/admin/conversation-sample"),
   "POST /v1/admin/me/email/reveal": adminOnly("post", "/v1/admin/me/email/reveal"),
   "POST /v1/admin/second-factor": adminOnly("post", "/v1/admin/second-factor", { code: "123456" }),
   "POST /v1/admin/second-factor/setup": adminOnly("post", "/v1/admin/second-factor/setup", {

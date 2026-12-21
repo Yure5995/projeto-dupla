@@ -56,6 +56,19 @@ pedidos também grava quem viu o pedido de quem.
 Taxas seguem a regra da carga: a linha que já vale não muda. Para trocar uma taxa, cadastre outra com data de hoje em
 diante; a antiga fica no histórico. Taxas em pontos-base (1% = 100) e valores em centavos. A tela mostra em R$.
 
+## Amostra de conversas da IA (M7-09)
+
+| Rota | Corpo | Sucesso | Erros próprios |
+|---|---|---|---|
+| `GET /v1/admin/conversation-sample` | — | `200 { items }`, até 5 conversas sorteadas. Cada uma: `messages`, com `role` (`user` ou `assistant`), `text` mascarado e `sources`. Sem id, pessoa nem data | `429` depois de 10 por minuto |
+
+- **Auditoria antes de ler.** Cada conversa sorteada grava um `admin_access` com quem viu, de quem é e o código da
+  conversa. Se não gravar, dá erro e nenhum texto é lido.
+- **Marcadores.** Nome, e-mail, telefone, documento, conta, valor (todo número, também por extenso), código e link
+  saem trocados antes de sair da API. Não existe "Mostrar" para isso.
+- **O que ainda pode passar:** primeiro nome de outra pessoa escrito em minúsculas, ou sozinho no começo da frase, e
+  o assunto da conversa. A tela avisa para não copiar o texto.
+
 ## Tela (M7-04)
 
 Fica em `/painel`, fora das 5 abas e sem link no app. O `AdminPanel` (layout de `/painel`) mostra a entrada ou, para
@@ -73,6 +86,9 @@ quem já entrou, o menu com a tela pedida.
 para pontos-base e centavos antes de enviar. Os formulários não são controlados: se a API recusar, o que foi digitado
 fica na tela. O e-mail de contato do parceiro aparece mascarado e não tem "Mostrar", porque a API não tem rota para
 revelar esse campo.
+
+**Amostra de conversas (M7-09):** `/painel/conversas`, em `apps/web/src/admin/conversations/`. Só sorteia quando a
+pessoa clica: abrir a tela não mostra nem registra nada.
 
 ## Dar, refazer e retirar o papel
 
