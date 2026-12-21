@@ -19,6 +19,7 @@ const pages = [
   { path: "/perfil", name: "Perfil" },
   { path: "/seguranca", name: "Segurança" },
   { path: "/entrar", name: "Entrar" },
+  { path: "/sem-internet", name: "Sem internet" },
 ];
 
 for (const { path, name } of pages) {
