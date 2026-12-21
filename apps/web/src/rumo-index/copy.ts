@@ -29,6 +29,14 @@ export const indexCopy = {
   improve: "Como melhorar",
   howToCount: "Como passar a contar",
   allGood: "Está tudo certo neste fator.",
+  // Onde resolver cada fator.
+  actions: {
+    recording: { href: "/lancamentos/novo", label: "Lançar um gasto" },
+    bills: { href: "/calendario", label: "Ver o calendário de contas" },
+    budget: { href: "/orcamento", label: "Ver o orçamento" },
+    forecast: { href: "/fluxo-de-caixa", label: "Ver o fluxo de caixa" },
+    goal: { href: "/planejar", label: "Ir para Planejar" },
+  } satisfies Record<RumoIndexFactorKey, { href: string; label: string }>,
   names: {
     recording: "Lançou nas últimas semanas",
     bills: "Contas pagas em dia",

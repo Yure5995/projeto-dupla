@@ -24,11 +24,11 @@ function addDays(date: string, days: number) {
 }
 
 /** Exemplo: lança quase toda semana, atrasou uma conta, passou de um limite e ainda não tem meta. */
-export function mockIndex(today = todayIso()): RumoIndexView {
+export function mockIndex(today = todayIso(), usedDays = 60): RumoIndexView {
   const day = civilDateSchema.parse(today);
   const index = rumoIndex({
     today: day,
-    trackingSince: addDays(today, -60),
+    trackingSince: addDays(today, -usedDays),
     entryDays: [addDays(today, -1), addDays(today, -9), addDays(today, -16)],
     budgets: [{ level: "ok" }, { level: "warning" }, { level: "ok" }, { level: "exceeded" }],
     bills: [
@@ -43,6 +43,10 @@ export function mockIndex(today = todayIso()): RumoIndexView {
 }
 
 export async function getIndex(useApi: boolean): Promise<Result<RumoIndexView>> {
-  if (!useApi) return { ok: true, value: mockIndex() };
+  if (!useApi) {
+    // `?exemplo=novo` mostra quem acabou de começar, ainda sem nota. Só existe no mock.
+    const novo = new URLSearchParams(window.location.search).get("exemplo") === "novo";
+    return { ok: true, value: mockIndex(todayIso(), novo ? 5 : 60) };
+  }
   return call<RumoIndexView>("GET", "/index");
 }
