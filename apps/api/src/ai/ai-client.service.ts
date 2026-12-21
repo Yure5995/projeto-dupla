@@ -8,8 +8,10 @@ import type { AiMessage, AiReply, AiRequest } from "./ai.types";
 import { redactText, redactValue } from "./personal-data";
 
 export interface AiClientOptions {
-  /** Teto de gasto do dia, em milionésimos de real. */
+  /** Teto de gasto do dia, de todo mundo junto, em milionésimos de real. */
   dailyCapMicros: bigint;
+  /** Teto de gasto do dia de cada pessoa, em milionésimos de real (M7-14, RNF-OPE-04). */
+  userDailyCapMicros: bigint;
   /** Tempo máximo de um pedido. Depois disso, "assistente fora do ar". */
   timeoutMs: number;
 }
@@ -19,7 +21,7 @@ export const AI_CLIENT_OPTIONS = Symbol("AI_CLIENT_OPTIONS");
 /**
  * A única porta para a IA (M5-02, RNF-SEG-26). Quem usa (M5-03, M5-04, M5-07) chama `complete` com o id da
  * pessoa e não sabe qual é o provedor. Antes de enviar: tira nome, e-mail, telefone, CPF e número de conta
- * de tudo o que veio da pessoa, da IA ou das funções, e reserva o custo no teto do dia. Qualquer falha
+ * de tudo o que veio da pessoa, da IA ou das funções, e reserva o custo no teto do dia, o da pessoa e o de todo mundo (M7-14). Qualquer falha
  * (desligado, teto, provedor, demora) vira o mesmo "assistente fora do ar"; o motivo vai só para o log,
  * sem o texto da conversa (RNF-SEG-39).
  */
@@ -36,12 +38,16 @@ export class AiClient {
 
   async complete(userId: string, request: AiRequest): Promise<AiReply> {
     const safe = await this.withoutPersonalData(userId, request);
-    const reservation = await this.budget.reserve(
-      this.provider.maxCostMicros(safe),
-      this.options.dailyCapMicros,
-    );
+    const reservation = await this.budget.reserve(userId, this.provider.maxCostMicros(safe), {
+      dailyCapMicros: this.options.dailyCapMicros,
+      userDailyCapMicros: this.options.userDailyCapMicros,
+    });
     if (!reservation) {
-      this.logger.warn({ provider: this.provider.name }, "IA: teto de gasto do dia atingido.");
+      // Sem o id da pessoa no log: o custo de cada uma fica só na tabela (RNF-SEG-39).
+      this.logger.warn(
+        { provider: this.provider.name },
+        "IA: teto de gasto do dia atingido (da pessoa ou de todo mundo).",
+      );
       throw AiErrors.unavailable();
     }
 
