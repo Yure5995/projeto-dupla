@@ -57,11 +57,6 @@ export const copy = {
       description:
         "Compare caminhos para uma compra e acompanhe suas metas quando esta área estiver disponível.",
     },
-    assistente: {
-      title: "Assistente",
-      heading: "Entenda seus números",
-      description: "O assistente ainda não está disponível.",
-    },
     mais: {
       title: "Mais",
       heading: "Conta e preferências",

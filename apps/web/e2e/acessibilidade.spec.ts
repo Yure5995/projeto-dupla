@@ -14,6 +14,7 @@ const pages = [
   { path: "/relatorios", name: "Relatórios" },
   { path: "/tags-e-regras", name: "Tags e regras" },
   { path: "/planejar", name: "Planejar" },
+  { path: "/assistente", name: "Assistente" },
   { path: "/indice", name: "Índice Rumo" },
   { path: "/diagnostico", name: "Diagnóstico" },
   { path: "/licoes", name: "Lições" },
