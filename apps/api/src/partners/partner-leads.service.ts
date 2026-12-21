@@ -13,6 +13,7 @@ import { Mailer } from "../mail/mailer";
 import type { PartnerLeadData } from "../mail/mailer";
 import { PlansService } from "../plans/plans.service";
 import type { PlanView } from "../plans/plans.service";
+import { SecurityAuditService } from "../security-audit/security-audit.service";
 import { SpacesService } from "../spaces/spaces.service";
 import { PartnerLeadErrors } from "./partner-leads.errors";
 import type { CreatePartnerLeadInput } from "./partner-leads.schemas";
@@ -135,6 +136,7 @@ export class PartnerLeadsService {
     private readonly goals: GoalsService,
     private readonly spaces: SpacesService,
     private readonly usage: UsageEventsService,
+    private readonly audit: SecurityAuditService,
   ) {}
 
   /** O que iria para o parceiro do plano de agora. Só lê. */
@@ -228,6 +230,12 @@ export class PartnerLeadsService {
     }
     const sentAt = new Date();
     await this.finish(row, { status: "sent", sentAt });
+    // O e-mail já saiu: um problema ao gravar a auditoria não muda o estado do pedido.
+    await this.audit.recordQuietly({
+      kind: "partner_shared",
+      userId,
+      details: { leadId: row.id, partnerId: partner.id, items },
+    });
     await this.trackSent(plan.path, input.share);
     return { lead: this.toView(userId, { ...row, status: "sent", sentAt }), created: true };
   }
@@ -242,14 +250,23 @@ export class PartnerLeadsService {
       await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
       const lead = await tx.partnerLead.findFirst({
         where: { id, userId },
-        select: { consentId: true },
+        select: { consentId: true, partnerId: true },
       });
       if (!lead) throw PartnerLeadErrors.notFound();
       const now = new Date();
-      await tx.partnerConsent.updateMany({
+      const revoked = await tx.partnerConsent.updateMany({
         where: { id: lead.consentId, revokedAt: null },
         data: { revokedAt: now },
       });
+      if (revoked.count > 0)
+        await this.audit.record(
+          {
+            kind: "consent_revoked",
+            userId,
+            details: { kinds: ["partner"], leadId: id, partnerId: lead.partnerId },
+          },
+          tx,
+        );
       await tx.partnerLead.updateMany({ where: { id, closedAt: null }, data: { closedAt: now } });
     });
     const row = await this.prisma.partnerLead.findFirstOrThrow({
@@ -307,6 +324,14 @@ export class PartnerLeadsService {
           where: { id: open.id },
           data: { status: "failed", closedAt: now },
         });
+        await this.audit.record(
+          {
+            kind: "consent_revoked",
+            userId,
+            details: { kinds: ["partner"], leadId: open.id, partnerId },
+          },
+          tx,
+        );
       }
 
       const today = await tx.partnerLead.count({
@@ -327,6 +352,20 @@ export class PartnerLeadsService {
         },
         select: leadSelect,
       });
+      await this.audit.record(
+        {
+          kind: "consent_given",
+          userId,
+          details: {
+            kinds: ["partner"],
+            leadId: row.id,
+            partnerId,
+            items,
+            textVersion: PARTNER_CONSENT_VERSION,
+          },
+        },
+        tx,
+      );
       return { row, send: true };
     });
   }
