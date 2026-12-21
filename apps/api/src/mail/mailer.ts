@@ -11,6 +11,8 @@ export abstract class Mailer {
   abstract sendEmailChangeCode(to: string, code: string, newEmail: string): Promise<void>;
   /** Lembrete de conta a vencer (M3-14). Só quantas contas: sem valor nem descrição. */
   abstract sendBillReminder(to: string, count: number): Promise<void>;
+  /** Fechamento do mês pronto (M3-30). Só o nome do mês: os valores ficam no app. */
+  abstract sendMonthClosing(to: string, monthName: string): Promise<void>;
   /** Lembrete de aporte da meta (M6-06). Sem valor: só o convite para abrir o app. */
   abstract sendGoalReminder(to: string): Promise<void>;
 }
@@ -46,6 +48,12 @@ export class ConsoleMailer extends Mailer {
     );
   }
 
+  async sendMonthClosing(to: string, monthName: string): Promise<void> {
+    process.stdout.write(
+      `\n[e-mail de desenvolvimento] para ${to}: ${T.monthClosing.text(monthName)}\n\n`,
+    );
+  }
+
   async sendGoalReminder(to: string): Promise<void> {
     process.stdout.write(`\n[e-mail de desenvolvimento] para ${to}: ${T.goalReminder.text()}\n\n`);
   }
@@ -58,6 +66,7 @@ export class MemoryMailer extends Mailer {
   readonly accountNotices: { to: string; message: string }[] = [];
   readonly changeCodes: { to: string; code: string; newEmail: string }[] = [];
   readonly billReminders: { to: string; count: number }[] = [];
+  readonly monthClosings: { to: string; monthName: string }[] = [];
   readonly goalReminders: { to: string }[] = [];
 
   async sendLoginCode(to: string, code: string): Promise<void> {
@@ -78,6 +87,10 @@ export class MemoryMailer extends Mailer {
 
   async sendBillReminder(to: string, count: number): Promise<void> {
     this.billReminders.push({ to, count });
+  }
+
+  async sendMonthClosing(to: string, monthName: string): Promise<void> {
+    this.monthClosings.push({ to, monthName });
   }
 
   async sendGoalReminder(to: string): Promise<void> {
@@ -139,6 +152,10 @@ export class ResendMailer extends Mailer {
 
   async sendBillReminder(to: string, count: number): Promise<void> {
     await this.send(to, T.billReminder.subject, T.billReminder.text(count));
+  }
+
+  async sendMonthClosing(to: string, monthName: string): Promise<void> {
+    await this.send(to, T.monthClosing.subject(monthName), T.monthClosing.text(monthName));
   }
 
   async sendGoalReminder(to: string): Promise<void> {

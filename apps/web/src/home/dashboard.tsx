@@ -11,6 +11,7 @@ import { Card, Money, MoneyList } from "../components";
 import { copy } from "../copy";
 import { call, type Result } from "../entries/client";
 import { brDate } from "../entries/money";
+import { RumoIndexCard } from "../rumo-index/rumo-index";
 
 interface UpcomingBill {
   id: string;
@@ -27,6 +28,7 @@ interface Summary {
   expense: number;
   surplus: number;
   owed: number;
+  debtsWithoutBalance: number;
   upcoming: UpcomingBill[];
 }
 
@@ -112,6 +114,7 @@ export function Dashboard() {
             expense: 277_000,
             surplus: 143_000,
             owed: 63_820,
+            debtsWithoutBalance: 0,
             upcoming: [
               {
                 id: "luz",
@@ -210,6 +213,7 @@ export function Dashboard() {
             <p role="alert">{free.message}</p>
           )}
         </Card>
+        <RumoIndexCard />
         <Card title={text.upcoming}>
           {!summary ? (
             <p role="status">{text.loading}</p>
@@ -250,14 +254,27 @@ export function Dashboard() {
           {!summary ? (
             <p role="status">{text.loading}</p>
           ) : summary.ok ? (
-            <MoneyList
-              entries={[
-                { label: text.income, cents: summary.value.income, positive: true },
-                { label: text.expense, cents: summary.value.expense },
-                { label: text.remaining, cents: summary.value.surplus },
-                { label: text.owed, cents: summary.value.owed },
-              ]}
-            />
+            <>
+              <MoneyList
+                entries={[
+                  { label: text.income, cents: summary.value.income, positive: true },
+                  { label: text.expense, cents: summary.value.expense },
+                  { label: text.remaining, cents: summary.value.surplus },
+                  // Só dívidas sem saldo informado: zero seria mentira.
+                  ...(summary.value.owed === 0 && summary.value.debtsWithoutBalance > 0
+                    ? []
+                    : [{ label: text.owed, cents: summary.value.owed }]),
+                ]}
+              />
+              {summary.value.owed === 0 && summary.value.debtsWithoutBalance > 0 && (
+                <p>
+                  {text.owed}: <strong>{text.owedUnknown}</strong>
+                </p>
+              )}
+              {summary.value.debtsWithoutBalance > 0 && (
+                <p>{text.debtsWithoutBalance(summary.value.debtsWithoutBalance)}</p>
+              )}
+            </>
           ) : (
             <Link className="auth-link" href="/entrar">
               {text.signIn}

@@ -14,6 +14,7 @@ import { ZodError } from "zod";
 import { readEnv } from "../config/env";
 import { ApiError } from "./api-error";
 import type { ErrorResponse, FieldError } from "./error";
+import { scrubForLog } from "./log-scrub";
 
 const CODES: Record<number, string> = {
   400: "bad_request",
@@ -75,21 +76,26 @@ export class AllErrorsFilter implements ExceptionFilter {
 
     if (status >= 500) {
       // Só o tipo e a pilha; nunca o corpo da requisição (RNF-SEG-39).
-      this.logger.error(error instanceof Error ? error.stack : String(error));
+      this.logger.error(
+        scrubForLog(error instanceof Error ? (error.stack ?? error.message) : String(error)),
+      );
       this.report(error, status);
     }
 
     response.status(status).json(body);
   }
 
-  /** Avisa o monitoramento sem esperar a resposta. Leva só o tipo e a pilha, nunca dados da requisição. */
+  /**
+   * Avisa o monitoramento sem esperar a resposta. Leva só o tipo e a pilha, já sem dado pessoal nem token
+   * (M7-14), nunca dados da requisição.
+   */
   private report(error: unknown, status: number): void {
     if (!this.reportUrl) return;
     const payload = {
       service: "api",
       status,
       name: error instanceof Error ? error.name : "UnknownError",
-      stack: error instanceof Error ? (error.stack ?? null) : null,
+      stack: error instanceof Error && error.stack ? scrubForLog(error.stack) : null,
       at: new Date().toISOString(),
     };
     void fetch(this.reportUrl, {
