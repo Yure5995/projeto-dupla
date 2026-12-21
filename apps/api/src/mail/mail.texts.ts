@@ -65,4 +65,9 @@ export const MAIL_TEXTS = {
         `Código do pedido: ${lead.reference}`,
       ].join("\n"),
   },
+  monthClosing: {
+    subject: (monthName: string) => `O fechamento de ${monthName} está pronto`,
+    text: (monthName: string) =>
+      `O mês de ${monthName} fechou.\n\nAbra o Rumo para ver quanto entrou, quanto saiu, quanto sobrou e onde você mais gastou.`,
+  },
 } as const;

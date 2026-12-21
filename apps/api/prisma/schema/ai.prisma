@@ -1,0 +1,11 @@
+// Área: assistente (M5). Só o gasto do dia com a IA, para o teto (M5-02). Nada da pessoa.
+
+/// Quanto o dia (São Paulo) já gastou e tem reservado com a IA, em milionésimos de real.
+model AiSpendDay {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  day            DateTime @unique @db.Date
+  reservedMicros BigInt   @default(0) @map("reserved_micros")
+  spentMicros    BigInt   @default(0) @map("spent_micros")
+
+  @@map("ai_spend_days")
+}

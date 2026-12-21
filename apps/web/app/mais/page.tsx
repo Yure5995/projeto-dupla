@@ -4,8 +4,10 @@ import { copy } from "../../src/copy";
 import { Card } from "../../src/components";
 import { debtCopy } from "../../src/debts/copy";
 import { legalCopy } from "../../src/legal/content";
+import { netWorthCopy } from "../../src/net-worth/copy";
 import { PremiumCard } from "../../src/premium/premium";
 import { profileCopy } from "../../src/profile/copy";
+import { securityCopy } from "../../src/security/copy";
 
 export default function Page() {
   const text = copy.sections.mais;
@@ -19,9 +21,19 @@ export default function Page() {
             {profileCopy.open}
           </Link>
         </Card>
+        <Card title={securityCopy.title}>
+          <Link className="auth-link" href="/seguranca">
+            {securityCopy.open}
+          </Link>
+        </Card>
         <Card title={debtCopy.title}>
           <Link className="auth-link" href="/dividas">
             {debtCopy.title}
+          </Link>
+        </Card>
+        <Card title={netWorthCopy.title}>
+          <Link className="auth-link" href="/patrimonio">
+            {netWorthCopy.open}
           </Link>
         </Card>
         <PremiumCard />

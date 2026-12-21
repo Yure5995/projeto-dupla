@@ -23,6 +23,15 @@ const MASKS: readonly [RegExp, (value: string) => string][] = [
   [/personNames?$/i, maskName],
 ];
 
+/** Dado que sai sem máscara. Só o `RevealService` cria, depois de gravar na auditoria. */
+export class Revealed<T extends object> {
+  constructor(private readonly data: T) {}
+
+  toJSON(): T {
+    return this.data;
+  }
+}
+
 /** Copia a resposta com os dados pessoais mascarados. Datas e outros objetos passam como estão. */
 export function maskPersonalData(value: unknown, mask?: (text: string) => string): unknown {
   if (typeof value === "string") return mask ? mask(value) : value;

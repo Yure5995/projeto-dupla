@@ -13,6 +13,9 @@ export const partnerLeadContext = (userId: string) => `partner_leads.payload:${u
 /** Segredo do app autenticador do painel: preso à conta do admin. */
 export const totpSecretContext = (userId: string) => `admins.totp_secret:${userId}`;
 
+/** Segredo do app autenticador do painel: preso à conta do admin. */
+export const totpSecretContext = (userId: string) => `admins.totp_secret:${userId}`;
+
 export interface EncryptedField {
   /** "tabela.coluna", como aparece no relatório da rotação. */
   name: string;
