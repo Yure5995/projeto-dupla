@@ -1,7 +1,7 @@
 import type { BasisPoints, Consortium, ConsortiumBid, MoneyCents } from "@rumo/tipos";
 import { describe, expect, it } from "vitest";
 
-import { comparePaths } from "../src/index.js";
+import { comparePaths, sortByCost } from "../src/index.js";
 import type { ComparePathsInput } from "../src/index.js";
 
 // Comparador dos 3 caminhos (M4-01, RF-CMP-01, 02, 04). Os valores esperados foram conferidos fora
@@ -249,5 +249,22 @@ describe("financiamento com o custo efetivo total", () => {
     expect(() =>
       comparePaths({ ...car, financing: { ...financing, costs: { upfrontFees: c(5_000_000) } } }),
     ).toThrow("As tarifas e o IOF não podem passar do valor financiado.");
+  });
+});
+
+describe("sortByCost (opções de vários parceiros)", () => {
+  it("junta listas na mesma ordem do comparador e mantém os campos extras", () => {
+    const only = (monthlyRate: number) => ({
+      assetPrice: car.assetPrice,
+      savedAmount: car.savedAmount,
+      financing: { ...car.financing!, monthlyRate: bp(monthlyRate) },
+    });
+    const a = comparePaths(only(200)).map((o) => ({ ...o, partner: "A" }));
+    const b = comparePaths(only(100)).map((o) => ({ ...o, partner: "B" }));
+    const sorted = sortByCost([...a, ...b]);
+    const costs = sorted.map((o) => o.totalCost!);
+    expect(costs).toEqual([...costs].sort((x, y) => x - y));
+    expect(sorted[0]!.partner).toBe("B");
+    expect(sorted).toHaveLength(4);
   });
 });

@@ -69,6 +69,7 @@ export const DATA_REGISTRY: Record<Prisma.ModelName, TablePolicy> = {
   ImportedItem: { export: "space", erase: "space" },
   CategoryRule: { export: "space", erase: "space" },
   BillReminder: { export: "space", erase: "space" },
+  MonthClosing: { export: "space", erase: "space" },
   UsageEvent: { export: "none", erase: "kept", note: "sem ligação com a pessoa (não há id)" },
   Partner: { export: "none", erase: "kept", note: "cadastro interno de empresas" },
   PartnerTerms: { export: "none", erase: "kept", note: "cadastro interno de empresas" },

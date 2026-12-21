@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Card, Money } from "../components";
 import {
   entriesClient,
+  signedCents,
   type AccountOption,
   type CategoryOption,
   type EntrySearch,
@@ -28,11 +29,6 @@ function flatten(categories: CategoryOption[]): Map<string, string> {
     for (const child of category.children) names.set(child.id, child.name);
   }
   return names;
-}
-
-/** Entrada soma, gasto subtrai. Transferência, ajuste e saldo inicial aparecem sem sinal. */
-function signed(entry: EntryView): number {
-  return entry.kind === "expense" ? -entry.amount : entry.amount;
 }
 
 export function Entries() {
@@ -311,7 +307,7 @@ export function Entries() {
                   </div>
                   <div className={styles.side}>
                     <Money
-                      cents={signed(entry)}
+                      cents={signedCents(entry)}
                       className={entry.kind === "income" ? "positive" : ""}
                     />
                     {editable(entry) && (

@@ -33,6 +33,8 @@ export interface AccountsClient {
   list(includeArchived: boolean): Promise<Result<AccountList>>;
   create(input: NewAccount): Promise<Result<AccountView>>;
   setArchived(account: AccountView, archived: boolean): Promise<Result<AccountView>>;
+  /** Renomeia a conta; a API recusa nome repetido entre as contas ativas. */
+  rename(account: AccountView, name: string): Promise<Result<AccountView>>;
   /** Informa o saldo que o banco mostra hoje; a API grava a diferença. */
   adjust(account: AccountView, balance: number): Promise<Result<unknown>>;
 }
@@ -44,6 +46,8 @@ export const httpAccountsClient: AccountsClient = {
   create: (input) => call<AccountView>("POST", "/accounts", input),
   setArchived: (account, archived) =>
     call<AccountView>("PATCH", `/accounts/${account.id}`, { version: account.version, archived }),
+  rename: (account, name) =>
+    call<AccountView>("PATCH", `/accounts/${account.id}`, { version: account.version, name }),
   // Repetir o mesmo ajuste não soma duas vezes: a API compara com o saldo e recusa diferença zero.
   adjust: (account, balance) =>
     call<unknown>("POST", `/accounts/${account.id}/adjustments`, { balance }),
@@ -116,6 +120,12 @@ export function createMockAccountsClient(): AccountsClient {
       if (!archived && nameTaken(current.name, id))
         return { ok: false, message: mockTexts.nameTaken };
       return { ok: true, value: replace({ ...current, archived, version: current.version + 1 }) };
+    },
+    async rename({ id }, name) {
+      const current = accounts.find((a) => a.id === id);
+      if (!current) return { ok: false, message: mockTexts.notFound };
+      if (nameTaken(name, id)) return { ok: false, message: mockTexts.nameTaken };
+      return { ok: true, value: replace({ ...current, name, version: current.version + 1 }) };
     },
     async adjust({ id }, balance) {
       const current = accounts.find((a) => a.id === id);

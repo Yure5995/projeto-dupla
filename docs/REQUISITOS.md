@@ -109,13 +109,13 @@ Todas funcionam em Mac, Windows e Linux. Conferir as versões atuais na hora de 
 
 ### 3.2 Diagnóstico
 - [x] **RF-DIA-01** Fluxo guiado em etapas, começando pelas perguntas menos sensíveis (objetivo antes de renda e dívidas).
-- [ ] **RF-DIA-02** Informar renda do mês (salário, extras).
-- [ ] **RF-DIA-03** Informar gastos fixos por categoria.
-- [ ] **RF-DIA-04** Informar dívidas: tipo, parcela, parcelas restantes e juros (quando a pessoa souber).
+- [x] **RF-DIA-02** Informar renda do mês (salário, extras).
+- [x] **RF-DIA-03** Informar gastos fixos por categoria.
+- [x] **RF-DIA-04** Informar dívidas: tipo, parcela, parcelas restantes e juros (quando a pessoa souber).
 - [x] **RF-DIA-05** Informar o objetivo de compra: carro, moto ou imóvel.
-- [ ] **RF-DIA-06** Salvar no meio e continuar depois de onde parou.
-- [ ] **RF-DIA-07** Mostrar o "retrato do mês" no final: quanto entra, quanto sai, quanto sobra, quanto deve.
-- [ ] **RF-DIA-08** Registrar quanto tempo a pessoa levou para concluir (métrica da hipótese "Confiança").
+- [x] **RF-DIA-06** Salvar no meio e continuar depois de onde parou.
+- [x] **RF-DIA-07** Mostrar o "retrato do mês" no final: quanto entra, quanto sai, quanto sobra, quanto deve.
+- [x] **RF-DIA-08** Registrar quanto tempo a pessoa levou para concluir (métrica da hipótese "Confiança").
 - [x] **RF-DIA-09** O diagnóstico não guarda dados próprios: renda e gastos fixos viram contas recorrentes, e dívidas viram registros de dívida do controle financeiro.
 
 ### 3.3 Controle financeiro — o centro do app

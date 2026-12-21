@@ -13,6 +13,8 @@ export abstract class Mailer {
   abstract sendBillReminder(to: string, count: number): Promise<void>;
   /** Código para confirmar a identidade antes de exportar os dados ou apagar a conta (M7-11). */
   abstract sendIdentityCode(to: string, code: string, purpose: IdentityPurpose): Promise<void>;
+  /** Fechamento do mês pronto (M3-30). Só o nome do mês: os valores ficam no app. */
+  abstract sendMonthClosing(to: string, monthName: string): Promise<void>;
 }
 
 /** Para que serve o código de confirmação de identidade. */
@@ -54,6 +56,12 @@ export class ConsoleMailer extends Mailer {
       `\n[e-mail de desenvolvimento] para ${to}: ${T.identityCode[purpose].text(code)}\n\n`,
     );
   }
+
+  async sendMonthClosing(to: string, monthName: string): Promise<void> {
+    process.stdout.write(
+      `\n[e-mail de desenvolvimento] para ${to}: ${T.monthClosing.text(monthName)}\n\n`,
+    );
+  }
 }
 
 /** Testes: guarda os e-mails na memória. */
@@ -64,6 +72,7 @@ export class MemoryMailer extends Mailer {
   readonly changeCodes: { to: string; code: string; newEmail: string }[] = [];
   readonly billReminders: { to: string; count: number }[] = [];
   readonly identityCodes: { to: string; code: string; purpose: IdentityPurpose }[] = [];
+  readonly monthClosings: { to: string; monthName: string }[] = [];
 
   async sendLoginCode(to: string, code: string): Promise<void> {
     this.sent.push({ to, code });
@@ -91,6 +100,10 @@ export class MemoryMailer extends Mailer {
 
   lastIdentityCodeFor(to: string, purpose: IdentityPurpose): string | undefined {
     return this.identityCodes.findLast((m) => m.to === to && m.purpose === purpose)?.code;
+  }
+
+  async sendMonthClosing(to: string, monthName: string): Promise<void> {
+    this.monthClosings.push({ to, monthName });
   }
 
   lastChangeCodeFor(to: string): string | undefined {
@@ -153,6 +166,10 @@ export class ResendMailer extends Mailer {
   async sendIdentityCode(to: string, code: string, purpose: IdentityPurpose): Promise<void> {
     const texts = T.identityCode[purpose];
     await this.send(to, texts.subject, texts.text(code));
+  }
+
+  async sendMonthClosing(to: string, monthName: string): Promise<void> {
+    await this.send(to, T.monthClosing.subject(monthName), T.monthClosing.text(monthName));
   }
 
   private async send(to: string, subject: string, text: string): Promise<void> {

@@ -98,6 +98,7 @@ export class AccountExporter {
     );
     tables.CategoryRule = (await db.categoryRule.findMany({ where: inSpace })).map(plain);
     tables.BillReminder = (await db.billReminder.findMany({ where: viaEntry })).map(plain);
+    tables.MonthClosing = (await db.monthClosing.findMany({ where: inSpace })).map(plain);
 
     return {
       format: "rumo-export/1",

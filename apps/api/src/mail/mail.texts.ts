@@ -45,4 +45,9 @@ export const MAIL_TEXTS = {
         `Seu código para apagar a sua conta no Rumo é ${code}.\n\nDepois de confirmar, a conta é apagada em 24 horas e dá para cancelar até lá. Ele vale por ${CODE_VALID_MINUTES} minutos. ${ignore}`,
     },
   },
+  monthClosing: {
+    subject: (monthName: string) => `O fechamento de ${monthName} está pronto`,
+    text: (monthName: string) =>
+      `O mês de ${monthName} fechou.\n\nAbra o Rumo para ver quanto entrou, quanto saiu, quanto sobrou e onde você mais gastou.`,
+  },
 } as const;
