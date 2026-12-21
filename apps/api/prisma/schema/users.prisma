@@ -25,6 +25,8 @@ model User {
   spaceMemberships SpaceMember[]
   idempotencyKeys  IdempotencyKey[]
   lessonsCompleted LessonCompletion[]
+  partnerConsents  PartnerConsent[]
+  partnerLeads     PartnerLead[]
   admin            Admin?
   aiSpendDays      AiUserSpendDay[]
 
