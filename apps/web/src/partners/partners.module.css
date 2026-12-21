@@ -1,0 +1,128 @@
+/* Encaminhamento ao parceiro (M4-13). Arquivo próprio para não cruzar com o globals.css dos outros PRs. */
+.request {
+  margin-top: 16px;
+}
+.request h3 {
+  margin: 0;
+  font-size: 1.08rem;
+}
+.form {
+  display: grid;
+  gap: 8px;
+  max-width: 560px;
+  margin-top: 16px;
+}
+.form p {
+  margin: 0;
+}
+.label,
+.optional legend {
+  margin-top: 8px;
+  font-weight: 800;
+}
+.optional legend {
+  padding: 0;
+}
+.value {
+  overflow-wrap: anywhere;
+}
+.optional {
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 0;
+}
+.check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  accent-color: var(--blue);
+}
+.state,
+.notice {
+  margin: 12px 0 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--pale);
+  color: var(--ink);
+}
+.form .notice {
+  margin-top: 8px;
+}
+.state p,
+.notice p {
+  margin: 0;
+}
+.failed {
+  background: var(--danger-bg);
+}
+.failed strong {
+  color: var(--danger);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.button,
+.primary,
+.danger {
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 2px solid var(--blue);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--blue);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.primary {
+  background: var(--blue);
+  color: var(--on-primary);
+}
+.danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--paper);
+}
+.button:disabled,
+.primary:disabled,
+.danger:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.button:focus-visible,
+.primary:focus-visible,
+.danger:focus-visible,
+.check input:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.link {
+  color: var(--blue);
+  font-weight: 750;
+  text-decoration: underline;
+}
+.leads {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.error {
+  color: var(--danger);
+  font-weight: 700;
+}
+.status:empty {
+  margin: 0;
+}

@@ -1,4 +1,5 @@
-// Área: lembretes (M3-14, M6-05; RF-LEM-01 e 03). O que já foi lembrado e as preferências de cada pessoa.
+// Área: lembretes (M3-14, M6-05, M6-06; RF-LEM-01 a 03). O que já foi lembrado, as preferências de cada
+// pessoa e o último envio que falhou.
 
 /// Um lembrete de conta a vencer já mandado: uma linha por lançamento, vencimento e pessoa (cada pessoa do
 /// espaço recebe no próprio horário, M6-05). Se o vencimento mudar, a conta pode ser lembrada de novo. Quem
@@ -55,4 +56,36 @@ model ReminderPreference {
 
   @@unique([userId, kind])
   @@map("reminder_preferences")
+}
+
+/// Um lembrete de aporte já mandado (M6-06): uma linha por meta, mês e pessoa, então cada pessoa do espaço
+/// recebe no máximo um por mês. Quem grava primeiro manda; a outra instância pula.
+model GoalReminder {
+  id     String   @id @default(uuid(7)) @db.Uuid
+  goalId String   @map("goal_id") @db.Uuid
+  /// Mês lembrado, AAAA-MM, em São Paulo.
+  month  String   @db.Char(7)
+  userId String   @map("user_id") @db.Uuid
+  sentAt DateTime @default(now()) @map("sent_at") @db.Timestamptz(3)
+
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([goalId, month, userId])
+  @@index([userId])
+  @@map("goal_reminders")
+}
+
+/// O último envio de um lembrete que falhou para a pessoa (M6-06). Aparece nas preferências; some no
+/// primeiro envio daquele lembrete que der certo. Só a hora: nada do erro nem do conteúdo.
+model ReminderFailure {
+  id       String       @id @default(uuid(7)) @db.Uuid
+  userId   String       @map("user_id") @db.Uuid
+  kind     ReminderKind
+  failedAt DateTime     @map("failed_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind])
+  @@map("reminder_failures")
 }
