@@ -709,6 +709,23 @@ const cases: Record<string, Case> = {
     expect(list.body.items.find((r: { id: string }) => r.id === recurrence.id).amount).toBe(9_900);
   },
 
+  "GET /v1/recurrences/subscriptions": async (ana, bia) => {
+    const { recurrence } = await anaRecurrence(ana);
+    const list = await bia.get("/v1/recurrences/subscriptions");
+    expect(list.status).toBe(200);
+    expect(list.body.items.map((r: { id: string }) => r.id)).not.toContain(recurrence.id);
+  },
+
+  "PATCH /v1/recurrences/:id/subscription": async (ana, bia) => {
+    const { recurrence } = await anaRecurrence(ana);
+    const attempt = await bia
+      .patch(`/v1/recurrences/${recurrence.id}/subscription`)
+      .send({ version: 1, isSubscription: false });
+    expect(attempt.status).toBe(404);
+    const list = await ana.get("/v1/recurrences/subscriptions");
+    expect(list.body.items.map((r: { id: string }) => r.id)).toContain(recurrence.id);
+  },
+
   "DELETE /v1/recurrences/:id": async (ana, bia) => {
     const { recurrence } = await anaRecurrence(ana);
     expect((await bia.del(`/v1/recurrences/${recurrence.id}`)).status).toBe(404);
@@ -758,6 +775,39 @@ const cases: Record<string, Case> = {
     const other = await bia.get("/v1/debts");
     expect(other.status).toBe(200);
     expect(other.body.debts).toEqual([]);
+  },
+
+  "GET /v1/net-worth": async (ana, bia) => {
+    const created = await ana
+      .post("/v1/net-worth/items")
+      .send({ kind: "asset", name: "Carro da Ana", value: 3_000_000 });
+    expect(created.status).toBe(201);
+    const other = await bia.get("/v1/net-worth");
+    expect(other.status).toBe(200);
+    expect(other.body).toMatchObject({ netWorth: 0, assets: [], investments: [] });
+  },
+
+  "POST /v1/net-worth/items": async (ana, bia) => {
+    const created = await bia
+      .post("/v1/net-worth/items")
+      .send({ kind: "investment", name: "Tesouro da Bia", value: 100_000 });
+    expect(created.status).toBe(201);
+    const own = await ana.get("/v1/net-worth");
+    expect(own.body.investments).toEqual([]);
+    expect(own.body.have.investments).toBe(0);
+  },
+
+  "PATCH /v1/net-worth/items/:id": async (ana, bia) => {
+    const created = await ana
+      .post("/v1/net-worth/items")
+      .send({ kind: "asset", name: "Moto da Ana", value: 900_000 });
+    expect(created.status).toBe(201);
+    const attempt = await bia
+      .patch(`/v1/net-worth/items/${created.body.id}`)
+      .send({ version: 1, archived: true });
+    expect(attempt.status).toBe(404);
+    const own = await ana.get("/v1/net-worth");
+    expect(own.body.assets).toMatchObject([{ id: created.body.id, archived: false, version: 1 }]);
   },
 
   "GET /v1/budgets/:month": async (ana, bia) => {
@@ -923,6 +973,14 @@ const cases: Record<string, Case> = {
     const { contributionId } = await anaGoal(ana);
     expect((await bia.del(`/v1/goal/contributions/${contributionId}`)).status).toBe(404);
     expect((await ana.get("/v1/goal/contributions")).body.items).toHaveLength(1);
+  },
+
+  "POST /v1/plan/compare": async (ana, bia) => {
+    await anaGoal(ana);
+    // A Bia não tem meta: o comparador não usa a meta da Ana.
+    const res = await bia.post("/v1/plan/compare").send({});
+    expect(res.status).toBe(404);
+    expect((await ana.post("/v1/plan/compare").send({})).status).toBe(200);
   },
 
   "GET /v1/lessons": async (ana, bia) => {
