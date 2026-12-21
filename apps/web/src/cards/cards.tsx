@@ -3,11 +3,11 @@
 import { formatBRL, invoiceForPurchase, todayInSaoPaulo } from "@rumo/motor";
 import { moneyCentsSchema } from "@rumo/tipos";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useReady } from "../ready";
 import { Card, Money } from "../components";
 import { cardsClient, type CardView } from "./client";
 import { cardCopy as text } from "./copy";
 import { Invoices } from "./invoices";
-import { useReady } from "../ready";
 
 // Cadastro e lista de cartões (M2-08, RF-CAR-01). As faturas e o limite disponível abrem por cartão (M2-10).
 
