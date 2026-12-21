@@ -1,7 +1,6 @@
+import { recurrenceFrequencySchema } from "@rumo/tipos";
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
-
-import { recurrenceFrequencySchema } from "./recurrence-rule";
 
 const Amount = z.int().min(1, "O valor tem que ser maior que zero").max(999_999_999_999);
 const Description = z.string().trim().min(1).max(140);
