@@ -81,6 +81,14 @@ const { Mailer } = fromDist("mail/mailer");
 
 const app = await NestFactory.create(AppModule, { logger: ["error", "warn"] });
 setupApp(app, readEnv());
+
+// Os parceiros de teste (M4-11), com valores inventados e e-mails que não entregam a ninguém, pela mesma
+// carga do script. Sem eles o comparador só mostra "juntar" e não há a quem encaminhar (M4-07).
+const { loadPartners } = fromDist("partners/load-partners");
+const { PrismaService } = fromDist("database/prisma.service");
+const partners = readFileSync(path.join(apiDir, "prisma/data/partners.test.json"), "utf8");
+await loadPartners(app.get(PrismaService), JSON.parse(partners), { production: false });
+
 await app.listen(apiPort, "127.0.0.1");
 
 // A "caixa de entrada" do teste: só neste computador, e só existe enquanto o teste roda.

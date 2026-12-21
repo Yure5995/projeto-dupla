@@ -51,6 +51,11 @@ export interface ReminderView extends ReminderSettings {
   kind: ReminderKind;
   /** 1 enquanto a pessoa não salvou nada (vale o padrão). */
   version: number;
+  /**
+   * Quando o último envio deste lembrete falhou (ISO 8601), se falhou e ainda não deu certo depois
+   * (M6-06). Sem falha pendente, o campo não vem.
+   */
+  lastFailureAt?: string;
 }
 
 export interface RemindersView {

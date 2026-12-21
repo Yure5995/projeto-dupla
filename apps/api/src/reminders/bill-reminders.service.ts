@@ -36,7 +36,8 @@ export interface BillRemindersRun {
  *
  * Seguro para rodar duas vezes ou em duas instâncias: antes de mandar, grava as linhas em `bill_reminders`
  * (índice único por lançamento, vencimento e pessoa); só quem gravou manda. Se o envio falhar, as linhas
- * daquela pessoa são apagadas e a próxima rodada tenta de novo só para ela.
+ * daquela pessoa são apagadas e a próxima rodada tenta de novo só para ela; a falha aparece nas preferências
+ * até um envio dar certo (M6-06).
  */
 @Injectable()
 export class BillRemindersService implements OnModuleInit {
@@ -105,21 +106,27 @@ export class BillRemindersService implements OnModuleInit {
         });
         if (claimed.length === 0) continue;
 
+        let sent = false;
         try {
           const email = this.cipher.decrypt(user.emailCiphertext, EMAIL_CONTEXT);
           await this.mailer.sendBillReminder(email, claimed.length);
+          sent = true;
           result.emails += 1;
           result.bills += claimed.length;
         } catch (error) {
-          // Solta as contas desta pessoa para a próxima rodada. No log, só o tipo do erro (RNF-SEG-39).
+          // Solta as contas desta pessoa para a próxima rodada e deixa a falha à vista nas preferências
+          // (M6-06). No log, só o tipo do erro (RNF-SEG-39).
           await this.prisma.billReminder.deleteMany({
             where: { id: { in: claimed.map((c) => c.id) } },
           });
+          await this.preferences.recordFailure(userId, "bill", now);
           result.failed += 1;
           this.logger.error(
             `Lembrete de conta não foi enviado: ${error instanceof Error ? error.name : "erro"}`,
           );
         }
+        // Fora do try: um erro aqui não pode soltar as contas de um e-mail que já saiu.
+        if (sent) await this.preferences.clearFailure(userId, "bill");
       }
     }
     return result;
