@@ -68,9 +68,24 @@ export const DATA_REGISTRY: Record<Prisma.ModelName, TablePolicy> = {
   StatementImport: { export: "space", erase: "space" },
   ImportedItem: { export: "space", erase: "space" },
   CategoryRule: { export: "space", erase: "space" },
-  BillReminder: { export: "space", erase: "space" },
+  SubscriptionDismissal: { export: "space", erase: "space" },
+  Plan: { export: "space", erase: "space" },
+  // Os lembretes são de cada pessoa, mesmo num espaço dividido: sai só o da pessoa.
+  BillReminder: { export: "user", erase: "user" },
+  GoalReminder: { export: "user", erase: "user" },
+  ReminderPreference: { export: "user", erase: "user" },
+  ReminderFailure: { export: "user", erase: "user" },
   MonthClosing: { export: "space", erase: "space" },
   UsageEvent: { export: "none", erase: "kept", note: "sem ligação com a pessoa (não há id)" },
+  // Quem recebeu os dados da pessoa e o que foi enviado (RNF-SEG-33).
+  PartnerConsent: { export: "user", erase: "user" },
+  PartnerLead: { export: "user", erase: "user" },
+  AiUserSpendDay: { export: "user", erase: "user" },
+  AiSpendDay: {
+    export: "none",
+    erase: "kept",
+    note: "soma do dia de todo mundo, sem id de pessoa",
+  },
   Partner: { export: "none", erase: "kept", note: "cadastro interno de empresas" },
   PartnerTerms: { export: "none", erase: "kept", note: "cadastro interno de empresas" },
 };

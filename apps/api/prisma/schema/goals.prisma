@@ -18,6 +18,8 @@ model Goal {
 
   space         Space              @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   contributions GoalContribution[]
+  plans         Plan[]
+  reminders     GoalReminder[]
 
   @@map("goals")
 }

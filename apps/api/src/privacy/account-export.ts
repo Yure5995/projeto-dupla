@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 
 import { EMAIL_CONTEXT } from "../auth/auth.constants";
-import { notesContext } from "../common/crypto/encrypted-fields";
+import { notesContext, partnerLeadContext } from "../common/crypto/encrypted-fields";
 import { FieldCipher } from "../common/crypto/field-cipher";
 import { PrismaService } from "../database/prisma.service";
 import { textCell } from "../entries/entries-export";
@@ -97,7 +97,30 @@ export class AccountExporter {
       plain,
     );
     tables.CategoryRule = (await db.categoryRule.findMany({ where: inSpace })).map(plain);
-    tables.BillReminder = (await db.billReminder.findMany({ where: viaEntry })).map(plain);
+    tables.SubscriptionDismissal = (
+      await db.subscriptionDismissal.findMany({ where: inSpace })
+    ).map(plain);
+    tables.Plan = (await db.plan.findMany({ where: { goal: inSpace } })).map(plain);
+    tables.BillReminder = (await db.billReminder.findMany({ where: { userId } })).map(plain);
+    tables.GoalReminder = (await db.goalReminder.findMany({ where: { userId } })).map(plain);
+    tables.ReminderPreference = (await db.reminderPreference.findMany({ where: { userId } })).map(
+      plain,
+    );
+    tables.ReminderFailure = (await db.reminderFailure.findMany({ where: { userId } })).map(plain);
+    tables.PartnerConsent = (await db.partnerConsent.findMany({ where: { userId } })).map(plain);
+    tables.PartnerLead = (
+      await db.partnerLead.findMany({
+        where: { userId },
+        include: { partner: { select: { name: true } } },
+      })
+    ).map(({ partner, ...lead }) => {
+      // Só o que foi enviado sobre a pessoa; o e-mail de contato do parceiro fica de fora, como na tela.
+      const sent = JSON.parse(
+        this.cipher.decrypt(lead.payloadCiphertext, partnerLeadContext(userId)),
+      ) as { data: unknown };
+      return { ...plain(lead), partnerName: partner.name, sentData: sent.data };
+    });
+    tables.AiUserSpendDay = (await db.aiUserSpendDay.findMany({ where: { userId } })).map(plain);
     tables.MonthClosing = (await db.monthClosing.findMany({ where: inSpace })).map(plain);
 
     return {
