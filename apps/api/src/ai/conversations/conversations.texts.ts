@@ -3,6 +3,8 @@
 export const CONVERSATION_TEXTS = {
   notFound: "Não encontramos essa conversa.",
   conversationFull: "Esta conversa chegou ao limite de mensagens. Comece uma conversa nova.",
+  messageInProgress:
+    "O assistente ainda está respondendo à mensagem anterior desta conversa. Espere a resposta e mande de novo.",
   tooManyConversations:
     "Você chegou ao limite de conversas guardadas. Apague as que não usa mais para começar outra.",
   dailyLimit:

@@ -12,13 +12,16 @@ model AiSpendDay {
 
 // Conversa com o assistente (M5-04, RF-IA-01). É da pessoa, não do espaço: o espaço dividido não vê.
 
-/// Uma conversa. `messageCount` dá a ordem das mensagens e o limite por conversa.
+/// Uma conversa. `messageCount` dá a ordem das mensagens e o limite por conversa; `sendingUntil`
+/// deixa só um envio por vez.
 model AiConversation {
-  id           String   @id @default(uuid(7)) @db.Uuid
-  userId       String   @map("user_id") @db.Uuid
-  messageCount Int      @default(0) @map("message_count")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id           String    @id @default(uuid(7)) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  messageCount Int       @default(0) @map("message_count")
+  /// Até quando um envio está em andamento: a segunda mensagem ao mesmo tempo é recusada (409).
+  sendingUntil DateTime? @map("sending_until") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages AiMessage[]

@@ -9,6 +9,7 @@ CREATE TABLE "ai_conversations" (
     "id" UUID NOT NULL,
     "user_id" UUID NOT NULL,
     "message_count" INTEGER NOT NULL DEFAULT 0,
+    "sending_until" TIMESTAMPTZ(3),
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(3) NOT NULL,
 

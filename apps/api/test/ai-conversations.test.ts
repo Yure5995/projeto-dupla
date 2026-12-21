@@ -208,6 +208,77 @@ describe("mandar mensagem", () => {
     expect(await usedToday(user.id)).toBe(0);
   });
 
+  it("dois envios ao mesmo tempo na conversa: o segundo recebe 409 antes de chamar a IA", async () => {
+    const user = await ana();
+    const id = await conversation(user);
+    let answerFirst!: () => void;
+    const firstStarted = new Promise<void>((started) => {
+      fake.reply(
+        () =>
+          new Promise<AiReply>((resolve) => {
+            started();
+            answerFirst = () => resolve(says("Resposta da primeira."));
+          }),
+      );
+    });
+
+    const first = send(user, id, "primeira").then((res) => res);
+    await firstStarted;
+    const second = await send(user, id, "segunda, ao mesmo tempo");
+    expect(second.status).toBe(409);
+    expect(second.body.code).toBe("message_in_progress");
+    expect(fake.requests).toHaveLength(1);
+
+    answerFirst();
+    expect((await first).status).toBe(201);
+    // Só a primeira conta no dia, e a vez fica livre de novo.
+    expect(await usedToday(user.id)).toBe(1);
+    fake.reply(says("Resposta da terceira."));
+    const third = await send(user, id, "terceira, depois");
+    expect(third.status).toBe(201);
+    expect(fake.requests.at(-1)!.messages).toEqual([
+      { role: "user", text: "primeira" },
+      { role: "assistant", text: "Resposta da primeira." },
+      { role: "user", text: "terceira, depois" },
+    ]);
+    const stored = await user.get(`/v1/assistant/conversations/${id}`);
+    expect(stored.body.messages.map((m: { text: string }) => m.text)).toEqual([
+      "primeira",
+      "Resposta da primeira.",
+      "terceira, depois",
+      "Resposta da terceira.",
+    ]);
+  });
+
+  it("a vez de um envio que caiu no meio vence sozinha", async () => {
+    const user = await ana();
+    const id = await conversation(user);
+    await t.prisma.aiConversation.update({
+      where: { id },
+      data: { sendingUntil: new Date(Date.now() - 1_000) },
+    });
+    fake.reply(says("Voltei."));
+    expect((await send(user, id, "oi de novo")).status).toBe(201);
+  });
+
+  it("conversa que mudou enquanto a IA respondia: 409, nada guardado e a mensagem volta ao dia", async () => {
+    const user = await ana();
+    const id = await conversation(user);
+    fake.reply(async () => {
+      // Outra instância guardou algo depois que a vez deste envio venceu.
+      await t.prisma.aiConversation.update({
+        where: { id },
+        data: { messageCount: 2, sendingUntil: null },
+      });
+      return says("Resposta que não pode ser guardada.");
+    });
+    const sent = await send(user, id, "pergunta");
+    expect(sent.status).toBe(409);
+    expect(sent.body.code).toBe("message_in_progress");
+    expect(await t.prisma.aiMessage.count({ where: { conversationId: id } })).toBe(0);
+    expect(await usedToday(user.id)).toBe(0);
+  });
+
   it("mensagem vazia ou longa demais não sai", async () => {
     const user = await ana();
     const id = await conversation(user);

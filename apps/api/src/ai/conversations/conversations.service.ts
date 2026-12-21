@@ -1,4 +1,4 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 
 import { aiMessageContext } from "../../common/crypto/encrypted-fields";
 import { FieldCipher } from "../../common/crypto/field-cipher";
@@ -25,6 +25,8 @@ export const MAX_CONVERSATIONS = 50;
 export const HISTORY_SENT = 20;
 /** Quantas vezes a IA pode pedir ferramentas antes de responder, numa mensagem. Limita o custo. */
 export const MAX_TOOL_ROUNDS = 4;
+/** Token do tempo máximo de um envio, em milissegundos: a vez de envio da conversa vence depois dele. */
+export const AI_SEND_LOCK_MS = Symbol("AI_SEND_LOCK_MS");
 /** Tamanho máximo da resposta da IA. */
 export const MAX_OUTPUT_TOKENS = 1_024;
 
@@ -40,7 +42,8 @@ interface StoredRow {
  * Conversa com o assistente (M5-04, RF-IA-01). A conversa é da pessoa da sessão, nunca do espaço, e
  * qualquer conversa de outra pessoa responde como se não existisse. Cada mensagem passa pelo limite do
  * dia, depois pela IA com as instruções fixas e as ferramentas de leitura (M5-03), e só é guardada quando a
- * IA responde: falha deixa a conversa como estava e devolve a mensagem ao limite do dia.
+ * IA responde: falha deixa a conversa como estava e devolve a mensagem ao limite do dia. Um envio por vez
+ * em cada conversa: o segundo ao mesmo tempo recebe 409 antes de chamar a IA.
  */
 @Injectable()
 export class ConversationsService {
@@ -52,6 +55,7 @@ export class ConversationsService {
     private readonly ai: AiClient,
     private readonly toolbox: AiToolbox,
     private readonly limit: MessageLimitService,
+    @Inject(AI_SEND_LOCK_MS) private readonly sendLockMs: number,
   ) {}
 
   async list(userId: string): Promise<{ items: ConversationSummary[] }> {
@@ -90,44 +94,89 @@ export class ConversationsService {
   async send(userId: string, id: string, text: string): Promise<SendMessageResult> {
     const conversation = await this.prisma.aiConversation.findFirst({ where: { id, userId } });
     if (!conversation) throw ConversationErrors.notFound();
-    if (conversation.messageCount + 2 > MAX_MESSAGES_PER_CONVERSATION) {
-      throw ConversationErrors.conversationFull();
-    }
+    const before = conversation.messageCount;
+    if (before + 2 > MAX_MESSAGES_PER_CONVERSATION) throw ConversationErrors.conversationFull();
 
-    const slot = await this.limit.reserve(userId);
-    if (!slot) throw ConversationErrors.dailyLimit(this.limit.secondsUntilTomorrow());
-
-    const receivedAt = new Date();
-    let answer: { text: string; sources: string[] };
+    // Um envio por vez na conversa, antes de chamar a IA: o segundo leria o mesmo histórico e ficaria
+    // gravado como se tivesse visto a resposta do primeiro.
+    const lock = await this.claimSending(userId, id);
     try {
-      answer = await this.answer(userId, id, text);
-    } catch (error) {
-      // A IA não respondeu (fora do ar, teto do dia, demora): a mensagem não conta no dia.
-      await this.limit
-        .release(userId, slot)
-        .catch(() => this.logger.warn("Não foi possível devolver a mensagem ao limite do dia."));
-      throw error;
-    }
+      const slot = await this.limit.reserve(userId);
+      if (!slot) throw ConversationErrors.dailyLimit(this.limit.secondsUntilTomorrow());
 
-    const [userRow, assistantRow] = await this.prisma.$transaction(async (tx) => {
-      // Reserva duas posições num comando só: duas mensagens ao mesmo tempo não pegam a mesma.
+      const receivedAt = new Date();
+      let rows: readonly [StoredRow, StoredRow];
+      try {
+        const answer = await this.answer(userId, id, text);
+        rows = await this.save(userId, id, before, lock, receivedAt, text, answer);
+      } catch (error) {
+        // A IA não respondeu (fora do ar, teto do dia, demora) ou a conversa mudou: nada foi guardado,
+        // então a mensagem não conta no dia.
+        await this.limit
+          .release(userId, slot)
+          .catch(() => this.logger.warn("Não foi possível devolver a mensagem ao limite do dia."));
+        throw error;
+      }
+
+      return {
+        userMessage: this.view(userId, rows[0]),
+        assistantMessage: this.view(userId, rows[1]),
+        messagesLeftToday: Math.max(0, this.limit.perDay - slot.used),
+      };
+    } finally {
+      // Solta a vez, se ainda for a deste envio. Depois de guardar, ela já foi solta no mesmo comando.
+      await this.prisma.aiConversation
+        .updateMany({ where: { id, userId, sendingUntil: lock }, data: { sendingUntil: null } })
+        .catch(() => this.logger.warn("Não foi possível soltar a vez de envio da conversa."));
+    }
+  }
+
+  /**
+   * Marca a conversa como "respondendo" até `lock`, num comando só: dois envios ao mesmo tempo, mesmo em
+   * duas instâncias, não pegam a vez juntos. A vez vence sozinha (a API caiu no meio), depois do tempo
+   * máximo de todas as voltas com a IA.
+   */
+  private async claimSending(userId: string, id: string): Promise<Date> {
+    const now = new Date();
+    const lock = new Date(now.getTime() + this.sendLockMs);
+    const { count } = await this.prisma.aiConversation.updateMany({
+      where: { id, userId, OR: [{ sendingUntil: null }, { sendingUntil: { lt: now } }] },
+      data: { sendingUntil: lock },
+    });
+    if (count === 0) {
+      const exists = await this.prisma.aiConversation.count({ where: { id, userId } });
+      throw exists ? ConversationErrors.messageInProgress() : ConversationErrors.notFound();
+    }
+    return lock;
+  }
+
+  /**
+   * Guarda a pergunta e a resposta só se a conversa ainda está como estava antes de chamar a IA: mesma
+   * quantidade de mensagens e a vez ainda deste envio. Senão, 409 e nada é guardado.
+   */
+  private async save(
+    userId: string,
+    id: string,
+    before: number,
+    lock: Date,
+    receivedAt: Date,
+    text: string,
+    answer: { text: string; sources: string[] },
+  ): Promise<readonly [StoredRow, StoredRow]> {
+    return this.prisma.$transaction(async (tx) => {
       const { count } = await tx.aiConversation.updateMany({
-        where: { id, userId, messageCount: { lte: MAX_MESSAGES_PER_CONVERSATION - 2 } },
-        data: { messageCount: { increment: 2 } },
+        where: { id, userId, messageCount: before, sendingUntil: lock },
+        data: { messageCount: { increment: 2 }, sendingUntil: null },
       });
       if (count === 0) {
         const stillThere = await tx.aiConversation.count({ where: { id, userId } });
-        throw stillThere ? ConversationErrors.conversationFull() : ConversationErrors.notFound();
+        throw stillThere ? ConversationErrors.messageInProgress() : ConversationErrors.notFound();
       }
-      const { messageCount } = await tx.aiConversation.findUniqueOrThrow({
-        where: { id },
-        select: { messageCount: true },
-      });
       const userMessage = await tx.aiMessage.create({
         data: {
           conversationId: id,
           userId,
-          position: messageCount - 1,
+          position: before + 1,
           role: "user",
           contentCiphertext: this.seal(userId, text),
           createdAt: receivedAt,
@@ -137,7 +186,7 @@ export class ConversationsService {
         data: {
           conversationId: id,
           userId,
-          position: messageCount,
+          position: before + 2,
           role: "assistant",
           contentCiphertext: this.seal(userId, answer.text),
           sources: answer.sources,
@@ -145,12 +194,6 @@ export class ConversationsService {
       });
       return [userMessage, assistantMessage] as const;
     });
-
-    return {
-      userMessage: this.view(userId, userRow),
-      assistantMessage: this.view(userId, assistantRow),
-      messagesLeftToday: Math.max(0, this.limit.perDay - slot.used),
-    };
   }
 
   /**

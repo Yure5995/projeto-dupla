@@ -8,6 +8,9 @@ export const ConversationErrors = {
   notFound: () => new ApiError(HttpStatus.NOT_FOUND, "not_found", T.notFound),
   conversationFull: () =>
     new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, "conversation_full", T.conversationFull),
+  /** Outro envio na mesma conversa ainda está esperando a resposta da IA. */
+  messageInProgress: () =>
+    new ApiError(HttpStatus.CONFLICT, "message_in_progress", T.messageInProgress),
   tooManyConversations: () =>
     new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, "too_many_conversations", T.tooManyConversations),
   /** Limite de mensagens do dia (RNF-SEG-42). `Retry-After` diz quanto falta para a meia-noite. */

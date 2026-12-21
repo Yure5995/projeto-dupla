@@ -3,7 +3,7 @@ import { Module } from "@nestjs/common";
 import { readEnv } from "../../config/env";
 import { AiToolsModule } from "../tools/ai-tools.module";
 import { ConversationsController } from "./conversations.controller";
-import { ConversationsService } from "./conversations.service";
+import { AI_SEND_LOCK_MS, ConversationsService, MAX_TOOL_ROUNDS } from "./conversations.service";
 import { AI_MESSAGE_LIMIT, MessageLimitService } from "./message-limit.service";
 
 /**
@@ -16,6 +16,11 @@ import { AI_MESSAGE_LIMIT, MessageLimitService } from "./message-limit.service";
   providers: [
     { provide: AI_MESSAGE_LIMIT, useFactory: () => readEnv().AI_MESSAGES_PER_USER_PER_DAY },
     MessageLimitService,
+    {
+      // Todas as voltas com a IA no tempo máximo, mais uma folga para as ferramentas e o banco.
+      provide: AI_SEND_LOCK_MS,
+      useFactory: () => readEnv().AI_TIMEOUT_MS * MAX_TOOL_ROUNDS + 30_000,
+    },
     ConversationsService,
   ],
 })
