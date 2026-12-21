@@ -82,6 +82,8 @@ const ListEntriesFields = z.strictObject({
   accountId: z.uuid().optional(),
   /** Só os lançamentos com esta tag (RF-LAN-09). */
   tagId: z.uuid().optional(),
+  /** Só os lançamentos gerados por esta conta recorrente (RF-LAN-06). */
+  recurrenceId: z.uuid().optional(),
   trash: z.enum(["true", "false"]).optional(),
   /** Busca por texto (RF-BUS-01): na descrição ou no nome da categoria, sem diferença de maiúscula. */
   q: z.string().trim().min(1, "Digite o que quer buscar").max(100).optional(),

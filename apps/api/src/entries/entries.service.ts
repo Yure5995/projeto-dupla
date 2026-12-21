@@ -104,6 +104,7 @@ export interface ListFilter {
   to?: string;
   accountId?: string;
   tagId?: string;
+  recurrenceId?: string;
   trash: boolean;
   /** Texto na descrição ou no nome da categoria (RF-BUS-01). */
   q?: string;
@@ -376,6 +377,7 @@ export class EntriesService {
           : {}),
         ...(filter.accountId ? { movements: { some: { accountId: filter.accountId } } } : {}),
         ...(filter.tagId ? { tags: { some: { tagId: filter.tagId } } } : {}),
+        ...(filter.recurrenceId ? { recurrenceId: filter.recurrenceId } : {}),
         ...(after
           ? {
               OR: [
