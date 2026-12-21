@@ -709,6 +709,23 @@ const cases: Record<string, Case> = {
     expect(list.body.items.find((r: { id: string }) => r.id === recurrence.id).amount).toBe(9_900);
   },
 
+  "GET /v1/recurrences/subscriptions": async (ana, bia) => {
+    const { recurrence } = await anaRecurrence(ana);
+    const list = await bia.get("/v1/recurrences/subscriptions");
+    expect(list.status).toBe(200);
+    expect(list.body.items.map((r: { id: string }) => r.id)).not.toContain(recurrence.id);
+  },
+
+  "PATCH /v1/recurrences/:id/subscription": async (ana, bia) => {
+    const { recurrence } = await anaRecurrence(ana);
+    const attempt = await bia
+      .patch(`/v1/recurrences/${recurrence.id}/subscription`)
+      .send({ version: 1, isSubscription: false });
+    expect(attempt.status).toBe(404);
+    const list = await ana.get("/v1/recurrences/subscriptions");
+    expect(list.body.items.map((r: { id: string }) => r.id)).toContain(recurrence.id);
+  },
+
   "DELETE /v1/recurrences/:id": async (ana, bia) => {
     const { recurrence } = await anaRecurrence(ana);
     expect((await bia.del(`/v1/recurrences/${recurrence.id}`)).status).toBe(404);
