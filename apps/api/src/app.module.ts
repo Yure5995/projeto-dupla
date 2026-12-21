@@ -6,6 +6,7 @@ import { ZodValidationPipe } from "nestjs-zod";
 
 import { AccountsModule } from "./accounts/accounts.module";
 import { AdminModule } from "./admin/admin.module";
+import { AiModule } from "./ai/ai.module";
 import { AlertsModule } from "./alerts/alerts.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
 import { AuthModule } from "./auth/auth.module";
@@ -17,6 +18,7 @@ import { CategoryRulesModule } from "./category-rules/category-rules.module";
 import { CsrfGuard } from "./common/csrf.guard";
 import { AllErrorsFilter } from "./common/error.filter";
 import { buildLoggerParams } from "./common/logging";
+import { DEFAULT_LIMIT } from "./common/throttle-limits";
 import { readEnv } from "./config/env";
 import { DatabaseModule } from "./database/database.module";
 import { DebtsModule } from "./debts/debts.module";
@@ -29,6 +31,8 @@ import { ImportsModule } from "./imports/imports.module";
 import { LessonsModule } from "./lessons/lessons.module";
 import { MailModule } from "./mail/mail.module";
 import { NetWorthModule } from "./net-worth/net-worth.module";
+import { AdminPartnersModule } from "./partners/admin-partners.module";
+import { PartnerLeadsModule } from "./partners/partner-leads.module";
 import { PlansModule } from "./plans/plans.module";
 import { ProfileModule } from "./profile/profile.module";
 import { RecurrencesModule } from "./recurrences/recurrences.module";
@@ -45,7 +49,7 @@ const env = readEnv();
   imports: [
     LoggerModule.forRoot(buildLoggerParams(env)),
     // Limite geral por IP (RNF-API-09). Rotas sensíveis terão limites próprios (RNF-SEG-42).
-    ThrottlerModule.forRoot([{ name: "default", ttl: 60_000, limit: 120 }]),
+    ThrottlerModule.forRoot([{ name: "default", ...DEFAULT_LIMIT }]),
     DatabaseModule,
     // Cada área nova entra aqui, uma linha por módulo, sempre no fim da lista.
     AnalyticsModule,
@@ -76,6 +80,9 @@ const env = readEnv();
     SecurityAuditModule,
     RumoIndexModule,
     ReportsModule,
+    AiModule,
+    PartnerLeadsModule,
+    AdminPartnersModule,
   ],
   controllers: [HealthController],
   providers: [
