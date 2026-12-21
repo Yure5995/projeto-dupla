@@ -24,3 +24,7 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO ru
 
 -- O histórico de migrações é só do dono.
 REVOKE ALL ON TABLE _prisma_migrations FROM rumo_app;
+
+-- Log de auditoria (M7-03, RNF-SEG-38): a API só acrescenta e, depois de 6 meses, apaga. O gatilho
+-- da migração também recusa a alteração; este REVOKE é a segunda trava.
+REVOKE UPDATE ON TABLE security_events FROM rumo_app;
