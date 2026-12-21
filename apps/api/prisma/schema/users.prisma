@@ -23,6 +23,8 @@ model User {
   aiConversations  AiConversation[]
   aiMessages       AiMessage[]
   aiMessageDays    AiMessageDay[]
+  partnerConsents  PartnerConsent[]
+  partnerLeads     PartnerLead[]
   admin            Admin?
   aiSpendDays      AiUserSpendDay[]
 
