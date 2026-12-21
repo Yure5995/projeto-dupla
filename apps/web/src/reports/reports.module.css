@@ -1,0 +1,244 @@
+/* Tela de relatórios (M3-25). Arquivo próprio para não cruzar com o globals.css dos outros PRs.
+   Cores do DESIGN.md: entrada em positivo (--green), gasto na cor do texto (--ink), sem vermelho. */
+.months {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0 12px;
+}
+.months strong::first-letter {
+  text-transform: uppercase;
+}
+.grid {
+  margin-top: 8px;
+}
+.filters {
+  margin: 0 0 12px;
+  padding: 16px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+.filters h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+.field {
+  display: grid;
+  gap: 4px;
+}
+.field label {
+  font-weight: 700;
+}
+.field select {
+  min-height: 48px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 8px 12px;
+  font: inherit;
+  background: var(--paper);
+  color: var(--ink);
+}
+.field select:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.filterFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.filterFoot p {
+  margin: 0;
+}
+.button {
+  min-height: 48px;
+  border: 2px solid var(--blue);
+  border-radius: 16px;
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 750;
+  background: var(--paper);
+  color: var(--blue);
+  cursor: pointer;
+}
+.button:disabled {
+  border-color: var(--line);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.button:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.total {
+  margin: 0 0 12px;
+  font-weight: 700;
+}
+.shares {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.shareHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.track {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--pale);
+  overflow: hidden;
+}
+.fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--blue);
+}
+.legend {
+  list-style: none;
+  display: flex;
+  gap: 16px;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatch {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+}
+.incomeSwatch {
+  border-color: var(--green);
+  background: var(--green);
+}
+.expenseSwatch {
+  background: repeating-linear-gradient(45deg, var(--ink) 0 2px, transparent 2px 4px);
+}
+.incomeBar {
+  fill: var(--green);
+}
+/* O preenchimento listrado vem do atributo `fill` do SVG; aqui só o contorno. */
+.expenseBar {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.stripe {
+  fill: var(--ink);
+}
+.chart {
+  display: block;
+  width: 100%;
+  height: 200px;
+}
+.base {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.axis {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: center;
+}
+.details {
+  margin-top: 12px;
+}
+.details summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  font-weight: 750;
+  color: var(--blue);
+  cursor: pointer;
+}
+.details summary:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.tableWrap {
+  overflow-x: auto;
+}
+.tableWrap:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th,
+.table td {
+  padding: 8px;
+  text-align: right;
+  border-bottom: 2px solid var(--line);
+  white-space: nowrap;
+}
+.table th:first-child {
+  text-align: left;
+}
+.negativeRow td:last-child,
+.more {
+  font-weight: 700;
+  color: var(--danger);
+}
+.change {
+  font-weight: 400;
+}
+.biggest {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: 12px;
+}
+.biggestRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.biggestText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.errorBox {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+}
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-weight: 700;
+}

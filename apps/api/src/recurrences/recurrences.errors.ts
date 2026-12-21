@@ -8,5 +8,8 @@ export const RecurrenceErrors = {
   notAnOccurrence: () =>
     new ApiError(HttpStatus.BAD_REQUEST, "not_an_occurrence", T.notAnOccurrence),
   versionConflict: () => new ApiError(HttpStatus.CONFLICT, "version_conflict", T.versionConflict),
+  notAnExpense: () => new ApiError(HttpStatus.BAD_REQUEST, "not_an_expense", T.notAnExpense),
+  suggestionNotFound: () =>
+    new ApiError(HttpStatus.NOT_FOUND, "suggestion_not_found", T.suggestionNotFound),
   invalidRule: () => new ApiError(HttpStatus.BAD_REQUEST, "invalid_rule", T.invalidRule),
 };
