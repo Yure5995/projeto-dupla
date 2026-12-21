@@ -38,10 +38,10 @@ describe("Premium", () => {
     const user = await t.signIn("premium-clica");
     const track = vi.spyOn(t.app.get(UsageEventsService), "track");
 
-    const first = await user.put("/v1/premium/interest", { plan: "ai" });
+    const first = await user.put("/v1/premium/interest").send({ plan: "ai" });
     expect(first.status).toBe(200);
     expect(first.body).toEqual({ plans, interestedThisMonth: true });
-    const other = await user.put("/v1/premium/interest", { plan: "ai_pair" });
+    const other = await user.put("/v1/premium/interest").send({ plan: "ai_pair" });
     expect(other.body).toEqual(first.body);
     expect((await user.get("/v1/premium")).body.interestedThisMonth).toBe(true);
 
@@ -52,7 +52,7 @@ describe("Premium", () => {
     "o evento guarda só o plano $id e o preço, sem quem escolheu",
     async ({ id, priceCents }) => {
       const user = await t.signIn(`premium-evento-${id}`);
-      await user.put("/v1/premium/interest", { plan: id });
+      await user.put("/v1/premium/interest").send({ plan: id });
       const [event] = await t.prisma.usageEvent.findMany({
         where: { name: "premium_interest" },
         orderBy: { id: "desc" },
@@ -66,7 +66,7 @@ describe("Premium", () => {
     const user = await t.signIn("premium-invalido");
     const bodies = [{ plan: "free" }, {}, { plan: "ai", priceCents: 1 }];
     for (const body of bodies)
-      expect((await user.put("/v1/premium/interest", body)).status).toBe(400);
+      expect((await user.put("/v1/premium/interest").send(body)).status).toBe(400);
     expect((await user.get("/v1/premium")).body.interestedThisMonth).toBe(false);
   });
 
@@ -89,7 +89,7 @@ describe("Premium", () => {
   it("falha na métrica não desfaz o clique", async () => {
     const user = await t.signIn("premium-metrica");
     vi.spyOn(t.app.get(UsageEventsService), "track").mockRejectedValue(new Error("banco fora"));
-    expect((await user.put("/v1/premium/interest", { plan: "standard" })).status).toBe(200);
+    expect((await user.put("/v1/premium/interest").send({ plan: "standard" })).status).toBe(200);
     expect((await user.get("/v1/premium")).body.interestedThisMonth).toBe(true);
   });
 });

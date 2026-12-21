@@ -1,7 +1,6 @@
 /* Planos do Rumo Premium (M6-11). */
 .plans {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
   margin: 16px 0;
   padding: 0;
