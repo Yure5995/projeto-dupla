@@ -65,6 +65,9 @@ const schema = z
     // Teto de gasto com a IA por dia (São Paulo), em centavos. Passou, o assistente fica fora do ar até o
     // dia seguinte.
     AI_DAILY_BUDGET_CENTS: z.coerce.number().int().min(0).max(100_000_000).default(500),
+    // Teto de cada pessoa por dia (M7-14, RNF-OPE-04), em centavos. Passou, o assistente fica fora do ar só
+    // para ela até o dia seguinte.
+    AI_USER_DAILY_BUDGET_CENTS: z.coerce.number().int().min(0).max(100_000_000).default(50),
     // Tempo máximo de uma resposta da IA, em milissegundos.
     AI_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(120_000).default(30_000),
     // Mensagens que cada pessoa pode mandar ao assistente por dia, em São Paulo (RNF-SEG-42, D-18).
