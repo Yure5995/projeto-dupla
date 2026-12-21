@@ -38,6 +38,8 @@ export abstract class Mailer {
   abstract sendPartnerLead(to: string, lead: PartnerLeadMail, deliveryKey: string): Promise<void>;
   /** Fechamento do mês pronto (M3-30). Só o nome do mês: os valores ficam no app. */
   abstract sendMonthClosing(to: string, monthName: string): Promise<void>;
+  /** Lembrete de aporte da meta (M6-06). Sem valor: só o convite para abrir o app. */
+  abstract sendGoalReminder(to: string): Promise<void>;
 }
 
 /**
@@ -82,6 +84,10 @@ export class ConsoleMailer extends Mailer {
       `\n[e-mail de desenvolvimento] para ${to}: ${T.monthClosing.text(monthName)}\n\n`,
     );
   }
+
+  async sendGoalReminder(to: string): Promise<void> {
+    process.stdout.write(`\n[e-mail de desenvolvimento] para ${to}: ${T.goalReminder.text()}\n\n`);
+  }
 }
 
 /** Testes: guarda os e-mails na memória. */
@@ -93,6 +99,7 @@ export class MemoryMailer extends Mailer {
   readonly billReminders: { to: string; count: number }[] = [];
   readonly partnerLeads: { to: string; lead: PartnerLeadMail; deliveryKey: string }[] = [];
   readonly monthClosings: { to: string; monthName: string }[] = [];
+  readonly goalReminders: { to: string }[] = [];
 
   async sendLoginCode(to: string, code: string): Promise<void> {
     this.sent.push({ to, code });
@@ -120,6 +127,10 @@ export class MemoryMailer extends Mailer {
 
   async sendMonthClosing(to: string, monthName: string): Promise<void> {
     this.monthClosings.push({ to, monthName });
+  }
+
+  async sendGoalReminder(to: string): Promise<void> {
+    this.goalReminders.push({ to });
   }
 
   lastChangeCodeFor(to: string): string | undefined {
@@ -185,6 +196,10 @@ export class ResendMailer extends Mailer {
 
   async sendMonthClosing(to: string, monthName: string): Promise<void> {
     await this.send(to, T.monthClosing.subject(monthName), T.monthClosing.text(monthName));
+  }
+
+  async sendGoalReminder(to: string): Promise<void> {
+    await this.send(to, T.goalReminder.subject, T.goalReminder.text());
   }
 
   /** Com `idempotencyKey`, repetir em 24 h não entrega de novo (o Resend devolve a primeira resposta). */
