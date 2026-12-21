@@ -303,17 +303,33 @@ export class PlansService {
     await this.usage.track("plan_chosen", { path, previous: previousPath ?? "none" });
   }
 
+  /**
+   * Renda média por mês, pela mesma conta da sobra só com o que entra: os 3 meses antes do atual,
+   * corrigidos pelas recorrentes ativas. A renda que começa no mês que vem (o comum logo depois do
+   * diagnóstico) conta inteira, e não 11 de 12 meses. Zero quando a pessoa não registrou renda.
+   */
+  async monthlyIncome(userId: string, today = todayInSaoPaulo()): Promise<MoneyCents> {
+    const spaceId = await this.spaces.personalSpaceId(userId);
+    return (await this.surplus(spaceId, today.slice(0, 7), ["income"])).available;
+  }
+
   /** Sobra do mês (M4-02): os 3 meses antes do atual, corrigidos pelas recorrentes ativas. */
-  private async surplus(spaceId: string, month: string): Promise<MonthlySurplus> {
+  private async surplus(
+    spaceId: string,
+    month: string,
+    kinds: ("income" | "expense")[] = ["income", "expense"],
+  ): Promise<MonthlySurplus> {
     const from = addMonthsCivil(`${month}-01`, -3);
     const to = monthRange(addMonthsCivil(`${month}-01`, -1).slice(0, 7)).to;
+    const nextMonth = addMonthsCivil(`${month}-01`, 1).slice(0, 7);
+    const incomeOnly = !kinds.includes("expense");
     const [space, entries, recurrences] = await Promise.all([
       this.prisma.space.findUniqueOrThrow({ where: { id: spaceId }, select: { createdAt: true } }),
       this.prisma.entry.findMany({
         where: {
           spaceId,
           deletedAt: null,
-          kind: { in: ["income", "expense"] },
+          kind: { in: kinds },
           date: { gte: civilDateToDb(from), lte: civilDateToDb(to) },
         },
         select: {
@@ -324,7 +340,7 @@ export class PlansService {
         },
       }),
       this.prisma.recurrence.findMany({
-        where: { spaceId, deletedAt: null, pausedAt: null, kind: { in: ["income", "expense"] } },
+        where: { spaceId, deletedAt: null, pausedAt: null, kind: { in: kinds } },
         select: {
           kind: true,
           amount: true,
@@ -345,10 +361,12 @@ export class PlansService {
       movements: entry.movements.map((m) => ({ accountId: m.accountId, amount: cents(m.amount) })),
     }));
     const motorRecurrences: SurplusRecurrence[] = recurrences.map((row) => {
+      const start = dbToCivilDate(row.startDate);
+      const startsNext = incomeOnly && start.slice(0, 7) === nextMonth;
       const rule: RecurrenceRule = {
         frequency: row.frequency,
         interval: row.interval,
-        startDate: civil(dbToCivilDate(row.startDate)),
+        startDate: civil(startsNext ? addMonthsCivil(start, -1) : start),
         ...(row.endDate ? { endDate: civil(dbToCivilDate(row.endDate)) } : {}),
         ...(row.count !== null ? { count: row.count } : {}),
         ...(row.dayOfMonth !== null ? { dayOfMonth: row.dayOfMonth } : {}),
