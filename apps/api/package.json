@@ -37,7 +37,7 @@
     "@electric-sql/pglite": "0.6.3",
     "@electric-sql/pglite-socket": "0.3.4",
     "@nestjs/cli": "11.0.24",
-    "@nestjs/testing": "11.2.13",
+    "@nestjs/testing": "11.2.14",
     "@swc/core": "1.16.31",
     "@types/express": "5.0.6",
     "@types/node": "24.19.5",
