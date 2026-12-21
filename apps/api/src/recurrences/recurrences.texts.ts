@@ -4,5 +4,6 @@ export const RECURRENCE_TEXTS = {
   notAnOccurrence:
     "Essa data não é um dos dias desta conta recorrente. Escolha um dos lançamentos dela.",
   versionConflict: "Essa conta recorrente mudou em outro aparelho. Recarregue e tente de novo.",
+  notAnExpense: "Só um gasto pode ser marcado como assinatura.",
   invalidRule: "A regra de repetição não está certa. Confira a data final e a quantidade de vezes.",
 } as const;

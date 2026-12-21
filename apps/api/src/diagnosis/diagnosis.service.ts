@@ -1,9 +1,9 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { daysInMonth } from "@rumo/motor";
 
 import { UsageEventsService } from "../analytics/usage-events.service";
 import { addMonthsCivil, firstOfMonth, todayInSaoPaulo } from "../common/civil-date";
 import type { Tx } from "../entries/entries.service";
-import { daysInMonth } from "../recurrences/recurrence-rule";
 import type { RecurrenceView } from "../recurrences/recurrences.schemas";
 import { RecurrencesService } from "../recurrences/recurrences.service";
 import type { CompleteDiagnosisDto, DebtView } from "./diagnosis.schemas";

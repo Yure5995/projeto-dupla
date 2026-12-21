@@ -1,5 +1,9 @@
 import { Injectable, Logger } from "@nestjs/common";
 import type { OnModuleInit } from "@nestjs/common";
+import { occurrencesBetween, splitRecurrence, subscriptionTotals } from "@rumo/motor";
+import { civilDateSchema, moneyCentsSchema, recurrenceRuleSchema } from "@rumo/tipos";
+import type { CivilDate, RecurrenceRule } from "@rumo/tipos";
+import type { z } from "zod";
 
 import {
   addDaysCivil,
@@ -13,10 +17,8 @@ import { PrismaService } from "../database/prisma.service";
 import { EntriesService } from "../entries/entries.service";
 import type { Tx } from "../entries/entries.service";
 import { SchedulerService } from "../scheduler/scheduler.service";
-import { occurrencesBetween, recurrenceRuleSchema, splitRecurrence } from "./recurrence-rule";
-import type { RecurrenceRule } from "./recurrence-rule";
 import { RecurrenceErrors } from "./recurrences.errors";
-import type { RecurrenceView } from "./recurrences.schemas";
+import type { RecurrenceView, SubscriptionList } from "./recurrences.schemas";
 
 /** Até quantos meses à frente os lançamentos ficam gerados (RNF-DAD-08). */
 export const HORIZON_MONTHS = 3;
@@ -114,6 +116,64 @@ export class RecurrencesService implements OnModuleInit {
     return { items };
   }
 
+  /**
+   * Assinaturas (M3-27, RF-ASS-01): os gastos recorrentes marcados que ainda têm próxima data, com o
+   * quanto custam nos próximos 12 meses e por mês, pelo `subscriptionTotals` do motor.
+   */
+  async subscriptions(userId: string, today = todayInSaoPaulo()): Promise<SubscriptionList> {
+    const spaceId = await this.entries.spaceOf(userId);
+    const rows = await this.prisma.recurrence.findMany({
+      where: { spaceId, deletedAt: null, isSubscription: true, kind: "expense" },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    });
+    const live = rows.filter((row) => toView(row, today).nextOccurrence !== null);
+    const totals = subscriptionTotals(
+      live.map((row) => ({
+        rule: ruleOf(row),
+        amount: moneyCentsSchema.parse(Number(row.amount)),
+      })),
+      civilDateSchema.parse(today),
+    );
+    return {
+      from: totals.from,
+      to: totals.to,
+      monthlyTotal: totals.monthly,
+      yearlyTotal: totals.yearly,
+      items: live.map((row, index) => ({
+        ...toView(row, today),
+        yearlyAmount: totals.items[index]!.yearly,
+        monthlyAmount: totals.items[index]!.monthly,
+      })),
+    };
+  }
+
+  /**
+   * Marca ou desmarca a assinatura (M3-27). É uma marca da regra inteira, então não divide a recorrência
+   * ("esta e as próximas") nem mexe nos lançamentos. Só gasto.
+   */
+  async markSubscription(
+    userId: string,
+    id: string,
+    input: { version: number; isSubscription: boolean },
+    today = todayInSaoPaulo(),
+  ): Promise<RecurrenceView> {
+    const spaceId = await this.entries.spaceOf(userId);
+    return this.prisma.$transaction(async (tx) => {
+      const current = await this.lockLive(tx, spaceId, id);
+      if (current.version !== input.version) throw RecurrenceErrors.versionConflict();
+      if (current.kind !== "expense") throw RecurrenceErrors.notAnExpense();
+      if (current.isSubscription === input.isSubscription) return toView(current, today);
+      const updated = await tx.recurrence.update({
+        where: { id },
+        data: { isSubscription: input.isSubscription, version: { increment: 1 } },
+      });
+      await this.audit(tx, spaceId, userId, id, "update", {
+        isSubscription: [current.isSubscription, input.isSubscription],
+      });
+      return toView(updated, today);
+    });
+  }
+
   async createInTx(
     tx: Tx,
     spaceId: string,
@@ -162,7 +222,7 @@ export class RecurrencesService implements OnModuleInit {
       if (current.version !== changes.version) throw RecurrenceErrors.versionConflict();
       let split: ReturnType<typeof splitRecurrence>;
       try {
-        split = splitRecurrence(ruleOf(current), changes.from);
+        split = splitRecurrence(ruleOf(current), civil(changes.from));
       } catch {
         throw RecurrenceErrors.notAnOccurrence();
       }
@@ -291,7 +351,9 @@ export class RecurrencesService implements OnModuleInit {
     // Conta arquivada: a recorrência fica parada até a pessoa desarquivar ou mudar a conta.
     if (account.archivedAt || from > until) return row;
 
-    const dates = occurrencesBetween(ruleOf(row), from, until).filter((d) => !options.skip?.has(d));
+    const dates = occurrencesBetween(ruleOf(row), civil(from), civil(until)).filter(
+      (d) => !options.skip?.has(d),
+    );
     await this.entries.generateInTx(
       tx,
       row.spaceId,
@@ -354,7 +416,10 @@ export class RecurrencesService implements OnModuleInit {
   }
 }
 
-function parseRule(input: RecurrenceRule): RecurrenceRule {
+/** Data civil (AAAA-MM-DD) no tipo do `@rumo/tipos`. As datas daqui já vêm conferidas. */
+const civil = (date: string): CivilDate => civilDateSchema.parse(date);
+
+function parseRule(input: z.input<typeof recurrenceRuleSchema>): RecurrenceRule {
   const result = recurrenceRuleSchema.safeParse(input);
   if (!result.success) throw RecurrenceErrors.invalidRule();
   return result.data;
@@ -364,8 +429,8 @@ function ruleOf(row: RecurrenceRow): RecurrenceRule {
   return {
     frequency: row.frequency,
     interval: row.interval,
-    startDate: dbToCivilDate(row.startDate),
-    ...(row.endDate ? { endDate: dbToCivilDate(row.endDate) } : {}),
+    startDate: civil(dbToCivilDate(row.startDate)),
+    ...(row.endDate ? { endDate: civil(dbToCivilDate(row.endDate)) } : {}),
     ...(row.count !== null ? { count: row.count } : {}),
     ...(row.dayOfMonth !== null ? { dayOfMonth: row.dayOfMonth } : {}),
   };
@@ -386,7 +451,11 @@ const maxDate = (a: string, b: string) => (a > b ? a : b);
 
 function toView(row: RecurrenceRow, today: string): RecurrenceView {
   // Uma semana a mais que um ano cobre qualquer regra (a mais espaçada é anual).
-  const next = occurrencesBetween(ruleOf(row), today, addDaysCivil(addMonthsCivil(today, 12), 7));
+  const next = occurrencesBetween(
+    ruleOf(row),
+    civil(today),
+    civil(addDaysCivil(addMonthsCivil(today, 12), 7)),
+  );
   return {
     id: row.id,
     kind: row.kind as "income" | "expense",
