@@ -1,5 +1,7 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 
+import { freshCpf } from "./fresh-cpf";
+
 // O caminho de quem quer comprar (M4-07, RNF-QUA-04): diagnóstico, meta, comparador, escolha do plano,
 // aceite e pedido ao parceiro. Tudo na API de verdade, sem dados de exemplo: a pessoa e os parceiros são
 // fictícios e nenhum e-mail sai. Os detalhes de cada tela são testados com os dados de exemplo
@@ -56,7 +58,8 @@ test("diagnóstico, meta, comparador, plano e pedido ao parceiro", async ({
     await page.getByRole("button", { name: "Receber código" }).click();
     await page.getByLabel("Código de 6 números").fill(await codeFor(request, mailURL, email));
     await page.getByRole("button", { name: "Confirmar código" }).click();
-    await page.getByLabel("Li e aceito os Termos de uso e a Política de privacidade.").check(slow);
+    await page.getByLabel("CPF", { exact: true }).fill(freshCpf(), slow);
+    await page.getByLabel("Li e aceito os Termos de uso e a Política de privacidade.").check();
     await page.getByLabel("Declaro que tenho 18 anos ou mais.").check();
     await page.getByRole("button", { name: "Criar minha conta" }).click();
     await expect(page.getByText(`Você entrou como ${email}.`)).toBeVisible(slow);

@@ -1,7 +1,6 @@
-import { randomInt } from "node:crypto";
-
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { cpfCheckDigits } from "@rumo/tipos";
+
+import { freshCpf } from "./fresh-cpf";
 
 // O caminho principal de quem chega (M2-21, RNF-QUA-04): criar a conta no Rumo, cadastrar a conta do
 // banco, lançar um gasto e ver o saldo no Início. Tudo na API de verdade, sem dados de exemplo.
@@ -16,12 +15,6 @@ async function codeFor(request: APIRequestContext, mailURL: string, email: strin
     })
     .not.toBeNull();
   return code!;
-}
-
-// CPF fictício, sorteado na hora: cada CPF abre uma conta só (M2-24).
-function freshCpf() {
-  const base = String(randomInt(100_000_000, 999_999_999));
-  return base + cpfCheckDigits(base);
 }
 
 test("cadastro, conta, lançamento e saldo no Início", async ({ page, request }, info) => {
