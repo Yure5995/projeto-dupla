@@ -10,9 +10,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AppModule } from "../src/app.module";
 import { AUTH_LIMITS, type AuthLimits } from "../src/auth/auth-limits";
 import { CPF_CONTEXT } from "../src/auth/auth.constants";
+import { isCpfTaken } from "../src/auth/auth.service";
 import { FieldCipher } from "../src/common/crypto/field-cipher";
 import { readEnv } from "../src/config/env";
 import { PrismaService } from "../src/database/prisma.service";
+import { Prisma } from "../src/generated/prisma/client";
 import { Mailer, MemoryMailer } from "../src/mail/mailer";
 import { setupApp } from "../src/setup-app";
 import { freshCpf } from "./support/cpf";
@@ -177,6 +179,23 @@ describe("login por código (M0-07)", () => {
     expect(await prisma.user.count()).toBe(users);
 
     expect((await verify({ email, code, consent: CONSENT, cpf: freshCpf() })).status).toBe(200);
+  });
+
+  it("só a colisão no índice do CPF vira recusa de cadastro (M2-24)", () => {
+    const p2002 = (meta: Record<string, unknown>) =>
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+        code: "P2002",
+        clientVersion: "test",
+        meta,
+      });
+    const byIndex = (index: string) =>
+      p2002({ driverAdapterError: { cause: { constraint: { index } } }, modelName: "User" });
+    expect(isCpfTaken(byIndex("users_cpf_hash_key"))).toBe(true);
+    expect(isCpfTaken(p2002({ target: ["cpf_hash"] }))).toBe(true);
+    expect(isCpfTaken(byIndex("users_email_hash_key"))).toBe(false);
+    expect(isCpfTaken(p2002({ target: ["email_hash"] }))).toBe(false);
+    expect(isCpfTaken(p2002({}))).toBe(false);
+    expect(isCpfTaken(new Error("P2002"))).toBe(false);
   });
 
   it("testar CPFs com o mesmo código queima o código na 5ª recusa", async () => {
