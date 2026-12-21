@@ -223,8 +223,8 @@ export function Entries() {
 
   const rowId = (entry: EntryView) => `lancamento-${entry.id}`;
 
-  const dueText = (entry: EntryView) =>
-    (entry.kind === "income" ? text.toReceive : text.toPay)(entry.dueOn && brDate(entry.dueOn));
+  const dueText = (entry: EntryView, dueOn = entry.dueOn) =>
+    (entry.kind === "income" ? text.toReceive : text.toPay)(dueOn && brDate(dueOn));
 
   const yesterday = previousDay(today);
   const dayTitle = (date: string) =>
@@ -430,12 +430,13 @@ export function Entries() {
                           <small>
                             {accountNames.get(entry.accountId) ?? text.account}
                             {editable(entry) && ` · ${categoryText(entry)}`}
+                            {tagNames(entry).length > 0 && ` · ${text.tagsOf(tagNames(entry))}`}
                           </small>
-                          {tagNames(entry).length > 0 && (
-                            <small>{text.tagsOf(tagNames(entry))}</small>
-                          )}
                           {!entry.paid && (
-                            <small className={styles.pending}>{dueText(entry)}</small>
+                            <small className={styles.pending}>
+                              {/* A data igual à do título do dia não se repete. */}
+                              {dueText(entry, entry.dueOn === entry.date ? null : entry.dueOn)}
+                            </small>
                           )}
                         </span>
                         <Money
