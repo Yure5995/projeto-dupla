@@ -24,6 +24,8 @@ const pages = [
   { path: "/seguranca", name: "Segurança" },
   { path: "/entrar", name: "Entrar" },
   { path: "/sem-internet", name: "Sem internet" },
+  // Os outros passos do painel (cadastro com QR code e tela de dentro) passam pelo axe em painel.spec.ts.
+  { path: "/painel", name: "Entrada do painel" },
 ];
 
 for (const { path, name } of pages) {

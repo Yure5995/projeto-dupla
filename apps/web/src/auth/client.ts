@@ -35,9 +35,13 @@ export interface AuthClient {
   logout(): Promise<AuthResult<object>>;
 }
 
-const unexpected = "Não deu para falar com o servidor. Tente de novo em instantes.";
+export const unexpected = "Não deu para falar com o servidor. Tente de novo em instantes.";
 
-async function call(path: string, body?: unknown, method = "POST"): Promise<Response | null> {
+export async function call(
+  path: string,
+  body?: unknown,
+  method = "POST",
+): Promise<Response | null> {
   try {
     return await fetch(path, {
       method,
@@ -55,7 +59,7 @@ async function call(path: string, body?: unknown, method = "POST"): Promise<Resp
   }
 }
 
-async function failure(response: Response | null): Promise<AuthFailure> {
+export async function failure(response: Response | null): Promise<AuthFailure> {
   if (!response) return { ok: false, code: "network_error", message: unexpected };
   const data = (await response.json().catch(() => null)) as {
     code?: unknown;

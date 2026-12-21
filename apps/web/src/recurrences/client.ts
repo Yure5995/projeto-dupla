@@ -68,6 +68,26 @@ export interface SubscriptionList {
   items: SubscriptionView[];
 }
 
+/**
+ * Possível assinatura nos lançamentos importados (M3-28, RF-ASS-02), para perguntar "é uma assinatura?".
+ * Valor, descrição, conta e categoria são os da cobrança mais recente.
+ */
+export interface SubscriptionSuggestion {
+  key: string;
+  description: string;
+  amount: number;
+  frequency: "monthly" | "yearly";
+  accountId: string;
+  categoryId: string | null;
+  /** Quantas cobranças iguais vieram nos extratos. */
+  charges: number;
+  lastDate: string;
+  /** A próxima data esperada. "É assinatura" cria a conta recorrente a partir dela. */
+  nextDate: string;
+  /** Conta recorrente com a mesma descrição, sem a marca: "é" só marca ela. */
+  recurrenceId: string | null;
+}
+
 /** O que dá para mudar em "só esta" e em "esta e as próximas". `null` limpa o campo. */
 export interface TemplateChanges {
   amount?: number;
@@ -100,6 +120,12 @@ export interface RecurrencesClient {
     id: string,
     changes: { version: number; isSubscription: boolean },
   ): Promise<Result<RecurrenceView>>;
+  /** Possíveis assinaturas nos lançamentos importados (M3-28). */
+  suggestions(): Promise<Result<SubscriptionSuggestion[]>>;
+  /** "É assinatura": devolve a conta recorrente criada ou marcada. */
+  acceptSuggestion(key: string): Promise<Result<RecurrenceView>>;
+  /** "Não é assinatura": não pergunta de novo. */
+  dismissSuggestion(key: string): Promise<Result<null>>;
 }
 
 /** Quantos meses à frente a API deixa os lançamentos prontos (`HORIZON_MONTHS`). */
@@ -148,6 +174,17 @@ export function createHttpRecurrencesClient(today: string): RecurrencesClient {
     subscriptions: () => call<SubscriptionList>("GET", "/recurrences/subscriptions"),
     markSubscription: (id, changes) =>
       call<RecurrenceView>("PATCH", `/recurrences/${id}/subscription`, changes),
+    async suggestions() {
+      const result = await call<{ items: SubscriptionSuggestion[] }>(
+        "GET",
+        "/recurrences/subscriptions/suggestions",
+      );
+      return result.ok ? { ok: true, value: result.value.items } : result;
+    },
+    acceptSuggestion: (key) =>
+      call<RecurrenceView>("POST", "/recurrences/subscriptions/suggestions/accept", { key }),
+    dismissSuggestion: (key) =>
+      call<null>("POST", "/recurrences/subscriptions/suggestions/dismiss", { key }),
   };
 }
 
@@ -160,6 +197,8 @@ const mockTexts = {
   entryNotFound: "Não encontramos esse lançamento.",
   entryConflict: "Esse lançamento mudou em outro aparelho. Recarregue e tente de novo.",
   notAnExpense: "Só um gasto pode ser marcado como assinatura.",
+  suggestionNotFound:
+    "Não encontramos mais essa possível assinatura. Ela pode já ter sido respondida em outro aparelho.",
 };
 
 interface MockRecurrence {
@@ -288,6 +327,26 @@ export function createMockRecurrencesClient(todayDate: string): RecurrencesClien
     new Set(),
     true,
   );
+  // Uma academia cobrada todo mês nos extratos importados, ainda sem conta recorrente (M3-28).
+  const academyLast = civil(
+    new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10) - 13))
+      .toISOString()
+      .slice(0, 10),
+  );
+  let suggestions: SubscriptionSuggestion[] = [
+    {
+      key: "academia forma",
+      description: "Academia Forma",
+      amount: 8_990,
+      frequency: "monthly",
+      accountId: "conta-1",
+      categoryId: null,
+      charges: 3,
+      lastDate: academyLast,
+      nextDate: nthOccurrence({ frequency: "monthly", interval: 1, startDate: academyLast }, 1),
+      recurrenceId: null,
+    },
+  ];
 
   return {
     mock: true,
@@ -399,6 +458,32 @@ export function createMockRecurrencesClient(todayDate: string): RecurrencesClien
       const updated = { ...current, isSubscription, version: version + 1 };
       recurrences = recurrences.map((r) => (r.id === id ? updated : r));
       return { ok: true, value: view(updated) };
+    },
+    async suggestions() {
+      return { ok: true, value: suggestions };
+    },
+    async acceptSuggestion(key) {
+      const found = suggestions.find((s) => s.key === key);
+      if (!found) return { ok: false, message: mockTexts.suggestionNotFound };
+      suggestions = suggestions.filter((s) => s.key !== key);
+      const row = add(
+        {
+          kind: "expense",
+          amount: found.amount,
+          accountId: found.accountId,
+          categoryId: found.categoryId,
+          description: found.description,
+        },
+        { frequency: found.frequency, interval: 1, startDate: civil(found.nextDate) },
+        firstDay,
+        new Set(),
+        true,
+      );
+      return { ok: true, value: view(row) };
+    },
+    async dismissSuggestion(key) {
+      suggestions = suggestions.filter((s) => s.key !== key);
+      return { ok: true, value: null };
     },
   };
 }

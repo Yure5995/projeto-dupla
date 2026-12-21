@@ -60,6 +60,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Aviso de fechamento do mês já enviado | `month_closings` | Não avisar duas vezes do mesmo mês fechado (M3-30) | Contrato | Só o espaço, o mês (`AAAA-MM`) e a hora do envio; o resumo não é guardado, a rota calcula na hora | Some junto com o espaço; ⏳ sem limpeza automática (RNF-SEG-34) |
 | Plano escolhido | `plans` | Guardar o caminho escolhido e medir quem muda de caminho (M4-04, RF-CMP-08) | Contrato | Caminho, parceiro, premissas e a opção calculada (parcelas, custo, comissão, sobra do dia), com a versão do motor; o plano trocado fica com a data da troca | Enquanto a meta existir; some junto com ela |
 | Extrato importado (M3-16, em PR) | tabela da prévia | Prévia antes de criar os lançamentos | Contrato | **O arquivo não é guardado**, só as linhas lidas | Prévia vence em 24 horas |
+| "Não é assinatura" (M3-28) | `subscription_dismissals` | Não perguntar de novo se um gasto importado é assinatura (RF-ASS-02) | Contrato | Só a descrição do gasto sem acento, sem números e sem pontuação (ex.: "pag netflix") e a data da resposta | Enquanto a conta existir; ⏳ ainda não dá para desfazer a resposta pela tela |
 | Lição concluída (da pessoa, não do espaço) | `lesson_completions` | Mostrar o progresso nas lições em qualquer aparelho (M6-04) | Contrato | Só qual lição e quando; desmarcar apaga a linha | Enquanto a conta existir |
 | Parceiros, taxas e comissão | `partners`, `partner_terms` | Comparador (M4-11) | — | **Sem dado de pessoa**: cadastro interno de empresas | Sem prazo; parceiro que sai é arquivado |
 | Cópia para abrir sem internet (M7-19) | No aparelho da pessoa: cache `rumo-dados` do navegador (`apps/web/public/sw.js`) | Mostrar as telas já abertas sem internet, só para leitura (RNF-DES-02) | Contrato | Última resposta de cada leitura da API (saldos, lançamentos e o resto que a tela abriu); nunca login, exportação ou arquivo baixado. As páginas guardadas em `rumo-paginas-*` não têm dado da pessoa | Até sair da conta, entrar de novo (pode ser outra pessoa) ou a sessão acabar: nessas horas o cache é apagado |
@@ -75,6 +76,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Dado | Tarefa | Base proposta | Observação |
 |---|---|---|---|
 | Envio ao parceiro (lead) e consentimento por item | M4-12 (Oman) | **Consentimento** | Vão só nome, contato e valor da meta; renda e dívidas só se a pessoa marcar (RNF-SEG-33). Linha detalhada entra com o M4-12 |
+| Gasto do dia com a IA | M5-02 (Oman), tabela `ai_spend_days` | — | Sem dado pessoal: só o dia e o valor, para o teto de gasto |
 | Conversas com a IA | M5-04 (Yure) | Contrato | ⏳ D-18: o que pode ir para a IA; RNF-SEG-34 propõe 90 dias |
 | Número de WhatsApp e áudio | M5-09/10/13 (Oman) | **Consentimento** | Só se a D-04 aprovar; áudio apagado depois de transcrito (RNF-SEG-30) |
 | Preferências de lembrete | M6 | Contrato | — |
@@ -91,7 +93,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | **Monitoramento de erros** | Nome do erro, status e pilha, sem corpo da requisição | Saber quando a API quebra | ⏳ serviço a escolher (hoje só um endereço opcional, M0-12) | M0-12 |
 | **GitHub** | Código, sem dados de pessoas (homologação e testes usam só dados fictícios, RNF-SEG-37). ⏳ Com o backup ligado, o banco passa pela máquina do Actions só durante a cópia e sai cifrado | Código, CI e cópia diária | — | — |
 | ⏳ Armazenamento do backup | Cópia diária do banco inteiro, cifrada antes do envio; ele não tem a chave | Recuperar o banco; as cópias vencem em 30 dias | ⏳ serviço e região a escolher | M7-13 |
-| ⏳ Provedor de IA | O mínimo da D-18 | Assistente | — | D-18 |
+| ⏳ Provedor de IA | O mínimo da D-18. O cliente da API (M5-02) já troca nome, e-mail, telefone, CPF e número de conta por marcadores antes de qualquer envio, e hoje não manda nada (`AI_PROVIDER=off`) | Assistente | — | D-18 |
 | ⏳ Meta (WhatsApp) | Número, mensagens e áudio | Canal WhatsApp | — | D-04 |
 | ⏳ Parceiros | Só o que a pessoa autorizou, item por item | Encaminhamento | — | M4-12, D-17 |
 
