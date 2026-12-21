@@ -36,6 +36,7 @@ Dado financeiro não é "dado sensível" na definição da LGPD (art. 5º, II), 
 | IP de quem pede código | `login_codes` | Limitar pedidos por IP (RNF-SEG-17) | Interesse | Só o hash, nunca o IP | Igual ao código |
 | Sessão e aparelho | `sessions`, `refresh_tokens` | Manter a pessoa conectada, listar aparelhos, "sair de todos" | Contrato / Interesse | Nome curto do aparelho ("Chrome no Mac"), sem o User-Agent inteiro; tokens só como hash | Sessão de 12 horas, ou de 30 dias com "lembrar este aparelho"; ⏳ a linha encerrada ainda não é apagada |
 | Troca de e-mail | `email_changes` | Trocar o e-mail com confirmação nos dois e-mails (RNF-SEG-19) | Contrato / Interesse | E-mail novo cifrado; códigos só como hash | ⏳ a linha concluída ainda não é apagada |
+| Log de auditoria de segurança (login, falha, troca de contato, exportação, consentimento; depois exclusão, envio a parceiro e acesso de admin) | `security_events` | Saber quem fez o quê na conta e investigar incidente (RNF-SEG-38, RNF-SEG-10) | Interesse / Obrigação | **Só ids, tipo do evento e detalhes sem dado pessoal** (motivo, formato); nada de e-mail, IP ou valor, e `assertSafeDetails` barra. Sem chave para `users`: fica depois da exclusão | No mínimo 6 meses, garantido no banco (só acréscimo); ⏳ limpeza depois disso no M7-10 |
 
 ### 3.2 Controle financeiro
 
@@ -52,6 +53,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Histórico de mudanças | `audit_logs` | Saber quem mudou o quê e quando (RNF-DAD-10) | Interesse | Valor antigo e novo | ⏳ prazo a definir (RNF-SEG-34) |
 | Proteção contra envio duplicado | `idempotency_keys` | Clique duplo não duplica (RNF-DAD-07) | Contrato | Resposta guardada cifrada (AES-256-GCM), porque repete as observações | 24 horas; apagada quando alguém usa a chave vencida; ⏳ limpeza automática |
 | Lembrete de conta já enviado | `bill_reminders` | Não lembrar duas vezes da mesma conta (M3-14) | Contrato | Só o lançamento, o vencimento lembrado e a hora do envio | Some junto com o lançamento apagado de vez; ⏳ sem limpeza automática (RNF-SEG-34) |
+| Meta e aportes | `goals`, `goal_contributions` | Progresso da meta e, depois, o comparador (M4-09, M4-03) | Contrato | Tipo do bem, valor, o que já estava guardado e mês desejado; aportes com data e valor, em centavos | Enquanto a conta existir; some junto com o espaço |
 | Extrato importado (M3-16, em PR) | tabela da prévia | Prévia antes de criar os lançamentos | Contrato | **O arquivo não é guardado**, só as linhas lidas | Prévia vence em 24 horas |
 | Lição concluída (da pessoa, não do espaço) | `lesson_completions` | Mostrar o progresso nas lições em qualquer aparelho (M6-04) | Contrato | Só qual lição e quando; desmarcar apaga a linha | Enquanto a conta existir |
 | Parceiros, taxas e comissão | `partners`, `partner_terms` | Comparador (M4-11) | — | **Sem dado de pessoa**: cadastro interno de empresas | Sem prazo; parceiro que sai é arquivado |
@@ -60,13 +62,12 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 
 | Dado | Tabela | Para quê | Base | Como fica guardado | Por quanto tempo |
 |---|---|---|---|---|---|
-| Eventos `account_created`, `entry_created`, `budget_saved`, `diagnosis_completed`, `lesson_completed` (só qual lição) | `usage_events` | Medir as hipóteses da seção 8 do REQUISITOS | Interesse | **Sem ligação com a pessoa** (não há id de usuário) e sem valores; `assertSafeEvent` barra campo pessoal | ⏳ prazo a definir |
+| Eventos `account_created`, `entry_created`, `budget_saved`, `diagnosis_completed`, `lesson_completed` (só qual lição), `goal_created` (só tipo do bem e meses até o prazo) | `usage_events` | Medir as hipóteses da seção 8 do REQUISITOS | Interesse | **Sem ligação com a pessoa** (não há id de usuário) e sem valores; `assertSafeEvent` barra campo pessoal | ⏳ prazo a definir |
 
 ### 3.4 O que vem nos próximos marcos (⏳)
 
 | Dado | Tarefa | Base proposta | Observação |
 |---|---|---|---|
-| Meta e aportes | M4-09 (Oman) | Contrato | Valor, prazo e tipo do bem |
 | Plano escolhido e premissas | M4-04 (Yure) | Contrato | Guarda a versão do motor |
 | Envio ao parceiro (lead) e consentimento por item | M4-12 (Oman) | **Consentimento** | Vão só nome, contato e valor da meta; renda e dívidas só se a pessoa marcar (RNF-SEG-33). Linha detalhada entra com o M4-12 |
 | Conversas com a IA | M5-04 (Yure) | Contrato | ⏳ D-18: o que pode ir para a IA; RNF-SEG-34 propõe 90 dias |
