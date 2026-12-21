@@ -19,12 +19,26 @@ export interface EntryView {
   accountId: string;
   toAccountId: string | null;
   recurrenceId: string | null;
+  /** A primeira linha da divisão (a única, quando não está dividido). */
   categoryId: string | null;
+  /** Categorias com o valor de cada uma, que somam `amount` (RF-LAN-10). Vazia sem categoria. */
+  categories: CategoryLine[];
+  tagIds: string[];
   description: string | null;
   paid: boolean;
   dueOn: string | null;
   deleted: boolean;
   version: number;
+}
+
+export interface CategoryLine {
+  categoryId: string;
+  amount: number;
+}
+
+export interface TagOption {
+  id: string;
+  name: string;
 }
 
 export interface AccountOption {
@@ -46,6 +60,9 @@ export interface NewEntry {
   date: string;
   accountId: string;
   categoryId?: string;
+  /** Divisão em várias categorias, no lugar de `categoryId`. */
+  categories?: CategoryLine[];
+  tagIds?: string[];
   description?: string;
   paid: boolean;
   dueOn?: string;
@@ -65,6 +82,9 @@ export interface EntryChanges {
   date?: string;
   accountId?: string;
   categoryId?: string | null;
+  categories?: CategoryLine[];
+  /** Troca todas as tags; `[]` tira todas. */
+  tagIds?: string[];
   description?: string | null;
   paid?: boolean;
   dueOn?: string | null;
@@ -73,6 +93,16 @@ export interface EntryChanges {
 export interface EntryPage {
   items: EntryView[];
   nextCursor: string | null;
+}
+
+/**
+ * Busca (M3-26, RF-BUS-01): texto (descrição ou categoria) ou faixa de valor em centavos. Vale para todos
+ * os meses.
+ */
+export interface EntrySearch {
+  q?: string;
+  amountMin?: number;
+  amountMax?: number;
 }
 
 export type Result<T> = { ok: true; value: T } | { ok: false; message: string };
@@ -85,9 +115,14 @@ export interface CsvFile {
 
 export interface EntriesClient {
   readonly mock: boolean;
-  list(from: string, to: string, cursor?: string): Promise<Result<EntryPage>>;
+  /** Com `tagId`, só os lançamentos com essa tag. */
+  list(from: string, to: string, cursor?: string, tagId?: string): Promise<Result<EntryPage>>;
+  /** Busca em todos os meses (RF-BUS-01), do mais novo para o mais antigo. Soma com a tag. */
+  search(search: EntrySearch, cursor?: string, tagId?: string): Promise<Result<EntryPage>>;
   accounts(): Promise<Result<AccountOption[]>>;
   categories(): Promise<Result<CategoryOption[]>>;
+  tags(): Promise<Result<TagOption[]>>;
+  createTag(name: string): Promise<Result<TagOption>>;
   create(input: NewEntry): Promise<Result<EntryView>>;
   transfer(input: NewTransfer): Promise<Result<EntryView>>;
   update(id: string, changes: EntryChanges): Promise<Result<EntryView>>;
@@ -155,8 +190,25 @@ async function downloadCsv(path: string): Promise<Result<CsvFile>> {
 
 export const httpEntriesClient: EntriesClient = {
   mock: false,
-  list(from, to, cursor) {
-    const query = new URLSearchParams({ from, to, limit: "50", ...(cursor ? { cursor } : {}) });
+  list(from, to, cursor, tagId) {
+    const query = new URLSearchParams({
+      from,
+      to,
+      limit: "50",
+      ...(cursor ? { cursor } : {}),
+      ...(tagId ? { tagId } : {}),
+    });
+    return call<EntryPage>("GET", `/entries?${query}`);
+  },
+  search({ q, amountMin, amountMax }, cursor, tagId) {
+    const query = new URLSearchParams({
+      limit: "50",
+      ...(q ? { q } : {}),
+      ...(amountMin !== undefined ? { amountMin: String(amountMin) } : {}),
+      ...(amountMax !== undefined ? { amountMax: String(amountMax) } : {}),
+      ...(cursor ? { cursor } : {}),
+      ...(tagId ? { tagId } : {}),
+    });
     return call<EntryPage>("GET", `/entries?${query}`);
   },
   async accounts() {
@@ -167,6 +219,11 @@ export const httpEntriesClient: EntriesClient = {
     const result = await call<{ items: CategoryOption[] }>("GET", "/categories");
     return result.ok ? { ok: true, value: result.value.items } : result;
   },
+  async tags() {
+    const result = await call<{ items: TagOption[] }>("GET", "/tags");
+    return result.ok ? { ok: true, value: result.value.items } : result;
+  },
+  createTag: (name) => call<TagOption>("POST", "/tags", { name }),
   create: (input) => call<EntryView>("POST", "/entries", input),
   transfer: (input) => call<EntryView>("POST", "/transfers", input),
   update: (id, changes) => call<EntryView>("PATCH", `/entries/${id}`, changes),
@@ -204,10 +261,23 @@ export function createMockEntriesClient(today: string): EntriesClient {
     leaf("cat-moradia", "Moradia", "expense"),
     leaf("cat-salario", "Salário", "income"),
   ];
+  let tags: TagOption[] = [{ id: "tag-casa", name: "casa" }];
   let next = 1;
-  const make = (input: Omit<EntryView, "id" | "deleted" | "version" | "toAccountId">) =>
+  const oneLine = (categoryId: string | null, amount: number): CategoryLine[] =>
+    categoryId ? [{ categoryId, amount }] : [];
+  const make = ({
+    categories: lines,
+    tagIds,
+    ...input
+  }: Omit<EntryView, "id" | "deleted" | "version" | "toAccountId" | "categories" | "tagIds"> & {
+    categories?: CategoryLine[] | undefined;
+    tagIds?: string[] | undefined;
+  }) =>
     ({
       ...input,
+      categoryId: lines?.[0]?.categoryId ?? input.categoryId,
+      categories: lines ?? oneLine(input.categoryId, input.amount),
+      tagIds: tagIds ?? [],
       id: `mock-${next++}`,
       toAccountId: null,
       deleted: false,
@@ -243,6 +313,7 @@ export function createMockEntriesClient(today: string): EntriesClient {
       accountId: "conta-1",
       recurrenceId: "rec-aluguel",
       categoryId: "cat-moradia",
+      tagIds: ["tag-casa"],
       description: "Aluguel",
       paid: false,
       dueOn: `${month}-10`,
@@ -259,8 +330,35 @@ export function createMockEntriesClient(today: string): EntriesClient {
 
   return {
     mock: true,
-    async list(from, to) {
-      const items = entries.filter((e) => !e.deleted && e.date >= from && e.date <= to);
+    async list(from, to, _cursor, tagId) {
+      const items = entries.filter(
+        (e) => !e.deleted && e.date >= from && e.date <= to && (!tagId || e.tagIds.includes(tagId)),
+      );
+      return { ok: true, value: { items: sorted(items), nextCursor: null } };
+    },
+    async search({ q, amountMin = 1, amountMax = Number.MAX_SAFE_INTEGER }, _cursor, tagId) {
+      // Como na API: descrição ou categoria (ou a mãe), sem diferença de maiúscula, e o valor na faixa.
+      const parentOf = new Map(
+        categories.flatMap((parent) => parent.children.map((child) => [child.id, parent.name])),
+      );
+      const names = new Map(
+        categories.flatMap((c) => [c, ...c.children]).map((c) => [c.id, c.name] as const),
+      );
+      const needle = q?.toLocaleLowerCase("pt-BR");
+      const has = (text: string | null | undefined) =>
+        !!text && text.toLocaleLowerCase("pt-BR").includes(needle!);
+      const items = entries.filter(
+        (e) =>
+          !e.deleted &&
+          (!tagId || e.tagIds.includes(tagId)) &&
+          e.amount >= amountMin &&
+          e.amount <= amountMax &&
+          (!needle ||
+            has(e.description) ||
+            e.categories.some(
+              (line) => has(names.get(line.categoryId)) || has(parentOf.get(line.categoryId)),
+            )),
+      );
       return { ok: true, value: { items: sorted(items), nextCursor: null } };
     },
     async accounts() {
@@ -268,6 +366,14 @@ export function createMockEntriesClient(today: string): EntriesClient {
     },
     async categories() {
       return { ok: true, value: categories };
+    },
+    async tags() {
+      return { ok: true, value: tags };
+    },
+    async createTag(name) {
+      const tag = { id: `tag-${next++}`, name: name.trim().replace(/\s+/g, " ") };
+      tags = [...tags, tag];
+      return { ok: true, value: tag };
     },
     async create(input) {
       const entry = make({
@@ -277,6 +383,8 @@ export function createMockEntriesClient(today: string): EntriesClient {
         accountId: input.accountId,
         recurrenceId: null,
         categoryId: input.categoryId ?? null,
+        categories: input.categories,
+        tagIds: input.tagIds,
         description: input.description ?? null,
         paid: input.paid,
         dueOn: input.dueOn ?? null,
@@ -308,7 +416,11 @@ export function createMockEntriesClient(today: string): EntriesClient {
       const defined = Object.fromEntries(
         Object.entries(changes).filter(([, value]) => value !== undefined),
       );
-      return { ok: true, value: replace({ ...current, ...defined, version: version + 1 }) };
+      const updated: EntryView = { ...current, ...defined, version: version + 1 };
+      if (changes.categories) updated.categoryId = changes.categories[0]?.categoryId ?? null;
+      else if (changes.categoryId !== undefined || current.categories.length < 2)
+        updated.categories = oneLine(updated.categoryId, updated.amount);
+      return { ok: true, value: replace(updated) };
     },
     async remove(id) {
       const current = find(id);

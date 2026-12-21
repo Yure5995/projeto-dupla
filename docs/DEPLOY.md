@@ -59,8 +59,9 @@ o que serve para testar e não para gente de verdade.
    No serviço `rumo-api` (produção), também `RESEND_API_KEY` e `EMAIL_FROM` (passo 2), com banco e
    `DATA_ENCRYPTION_KEYS` próprios. Ele não sobe sozinho a cada merge: use **Manual Deploy** quando quiserem
    publicar.
-   `BLIND_INDEX_KEY` e `SESSION_TOKEN_KEY` o Render gera sozinho. **Não troque essas chaves depois**: a do índice
-   cego e a de criptografia tornam ilegíveis os dados já gravados.
+   `BLIND_INDEX_KEY` e `SESSION_TOKEN_KEY` o Render gera sozinho. **Não troque a do índice cego
+   depois**: ninguém mais entraria na conta. A de criptografia troca só com os passos do
+   [CHAVES-E-BACKUP.md](CHAVES-E-BACKUP.md); tirar a antiga antes da hora torna ilegíveis os dados já gravados.
 3. **Apply**. O primeiro deploy instala, faz o build da API, roda as migrações e sobe. Confira
    `https://rumo-api-homolog.onrender.com/health`: tem que responder 200.
 4. No plano grátis, o serviço dorme depois de 15 minutos parado; a primeira chamada depois disso demora uns

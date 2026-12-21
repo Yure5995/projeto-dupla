@@ -36,9 +36,11 @@ Base: *Plano de MVP — Rumo* (out/2026). O protótipo existente é do Rumo Kids
 | App React Native | Não (depois) | Usa a mesma API sem mudança |
 
 ### 1.3 Fora do MVP
-Rumo 60+ · Rumo Kids · Open Finance automático · várias metas · metas compartilhadas · modo Casa ·
-simulação de quitação · histórico do patrimônio · ranking com muitos parceiros · vídeos e trilhas completas ·
-índice completo com score · monitor de CPF · voz dentro do app · cobrança de assinatura (só teste de interesse).
+Rumo 60+ · Rumo Kids · Open Finance automático · várias metas · histórico do patrimônio ·
+ranking com muitos parceiros · vídeos e trilhas completas · índice completo com score · monitor de CPF.
+
+Entraram no MVP em 2026-12-18, com as ideias da seção 3.14: metas compartilhadas, modo Casa, simulação de quitação,
+voz dentro do app e cobrança de assinatura.
 
 ### 1.4 Regras que valem para tudo
 - Toda conta (parcela, custo total, prazo, lance, saldo) é feita **pelo motor de cálculo**. A IA só conversa e explica.
@@ -98,12 +100,12 @@ Todas funcionam em Mac, Windows e Linux. Conferir as versões atuais na hora de 
 ### 3.1 Conta e acesso
 - [ ] **RF-CON-01** Criar conta com e-mail ou celular, confirmada por código de uso único.
 - [ ] **RF-CON-02** Entrar e sair da conta; continuar logado no mesmo aparelho.
-- [ ] **RF-CON-03** Recuperar o acesso se perder o código ou trocar de celular.
+- [x] **RF-CON-03** Recuperar o acesso se perder o código ou trocar de celular.
 - [ ] **RF-CON-05** Aceitar termos de uso e política de privacidade, com data e versão do texto registradas.
 - [ ] **RF-CON-06** Ver, em linguagem simples, quais dados o app guarda e para quê.
 - [ ] **RF-CON-07** Baixar todos os seus dados (LGPD).
 - [ ] **RF-CON-08** Apagar a conta e todos os dados (LGPD), com confirmação.
-- [ ] **RF-CON-09** Editar perfil: nome e cidade.
+- [x] **RF-CON-09** Editar perfil: nome e cidade.
 
 ### 3.2 Diagnóstico
 - [x] **RF-DIA-01** Fluxo guiado em etapas, começando pelas perguntas menos sensíveis (objetivo antes de renda e dívidas).
@@ -149,8 +151,8 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [x] **RF-LAN-06** Contas recorrentes (aluguel, luz, internet) cadastradas uma vez e lançadas todo mês.
 - [x] **RF-LAN-07** Status de cada lançamento: pago ou a pagar (recebido ou a receber), com data de vencimento.
 - [ ] **RF-LAN-08** ⏬ Anexar foto do comprovante ou da nota.
-- [ ] **RF-LAN-09** Tags livres, além da categoria (ex.: "viagem praia", "reforma").
-- [ ] **RF-LAN-10** ⏬ Dividir um lançamento em várias categorias (ex.: compra do mercado com comida e limpeza). O banco já nasce preparado; só a tela pode ficar para depois.
+- [x] **RF-LAN-09** Tags livres, além da categoria (ex.: "viagem praia", "reforma").
+- [x] **RF-LAN-10** ⏬ Dividir um lançamento em várias categorias (ex.: compra do mercado com comida e limpeza). O banco já nasce preparado; só a tela pode ficar para depois.
 - [x] **RF-LAN-11** ⏬ Criar regra de categoria a partir de uma correção (ex.: "tudo que tiver 'iFood' é Alimentação").
 - [ ] **RF-LAN-12** Exportar os lançamentos em CSV ou planilha.
 
@@ -187,11 +189,11 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [ ] **RF-REL-04** Maiores gastos do mês.
 - [ ] **RF-REL-05** ⏬ Fechamento do mês: resumo automático no dia 1 (quanto entrou, saiu, sobrou e onde mais gastou).
 - [ ] **RF-REL-06** Filtros por período, conta, cartão, categoria e tag em todos os relatórios.
-- [ ] **RF-BUS-01** Buscar lançamentos por texto ou por valor.
+- [x] **RF-BUS-01** Buscar lançamentos por texto ou por valor.
 
 **Contas e dívidas — "quanto devo e o que pagar primeiro?"**
 - [x] **RF-DIV-01** Lista de dívidas com juros por mês, parcelas restantes e peso de cada uma na renda.
-- [x] **RF-DIV-02** Indicar qual dívida custa mais caro (sem simulação de quitação no MVP).
+- [x] **RF-DIV-02** Indicar qual dívida custa mais caro (a simulação de quitação é o RF-IDE-05).
 
 **Patrimônio — "quanto tenho de verdade?"**
 - [ ] **RF-PAT-01** O que tem menos o que deve, numa tela só.
@@ -253,6 +255,128 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [ ] **RF-ADM-03** Ver e atualizar os encaminhamentos a parceiros.
 - [ ] **RF-ADM-04** Cadastrar parceiros, taxas e comissões.
 - [ ] **RF-ADM-05** ⏬ Revisar uma amostra de conversas da IA (sem mostrar dados que identifiquem a pessoa).
+
+### 3.14 Ideias aprovadas em 2026-12-18
+As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do código é o mesmo número da ideia.
+- 🟡 espera a decisão entre parênteses (seção 6; a DEC-08 está no `TAREFAS.md`).
+- **A D-18 (IA) fica para o fim, com o resto do MVP pronto.** Quando a ideia também tem conta ou tela, essa parte
+  pode vir antes, sem a IA.
+- Algumas completam um requisito que já existe: RF-IDE-01 (RF-IA-02), 08 e 31 (RF-ASS-01 e 02), 17 (RF-FLX-02),
+  35 (RF-IA-01) e 42 (RF-CMP-05 e RF-PAR-04).
+
+**Assistente, notas e dívidas**
+- [ ] **RF-IDE-01** 🟡 Gasto por texto · A pessoa escreve, a IA pergunta só o que falta e a pessoa confirma. (D-18)
+- [ ] **RF-IDE-02** 🟡 Gasto por áudio no app · O mesmo da 1, falando. (D-18)
+- [ ] **RF-IDE-03** 🟡 Nota por foto · Lê mercado, CNPJ, itens e preços, e confere a soma com o total. (D-18)
+- [ ] **RF-IDE-04** 🟡 Comparar mercados e histórico · Diz onde cada item, ou a compra toda, costuma sair mais barato. (D-18, D-24)
+- [ ] **RF-IDE-05** 🟡 Quitação de dívida · Compara continuar pagando, adiantar, trocar a dívida e fazer acordo. (D-23 só para acordo e parceiros)
+
+**Economizar e decidir**
+- [ ] **RF-IDE-06** 🟡 Lista de compras esperta · Diz em qual mercado a lista inteira sai mais barata. (D-18)
+- [ ] **RF-IDE-07** 🟡 Aviso de preço · Avisa quando um produto subiu desde a última compra. (D-18)
+- [ ] **RF-IDE-08** Assinaturas esquecidas · Soma as assinaturas e pergunta se a pessoa ainda usa.
+- [ ] **RF-IDE-09** 🟡 "Posso comprar?" · Mostra o efeito da compra no mês e na meta. (D-18)
+- [ ] **RF-IDE-10** À vista ou parcelado · Compara o desconto à vista com as parcelas.
+- [ ] **RF-IDE-11** Economia que vira meta · Gastou menos que o normal: oferece registrar a diferença como aporte.
+- [ ] **RF-IDE-12** "E se eu guardar mais?" · Mostra na hora a nova data da meta.
+- [ ] **RF-IDE-13** Custo real do bem · Soma seguro, IPVA, combustível e manutenção à parcela.
+
+**Hábito e imprevistos**
+- [ ] **RF-IDE-14** 🟡 Resumo da semana em áudio · 30 segundos com o que aconteceu e o próximo passo. (D-18)
+- [ ] **RF-IDE-15** 🟡 Conversa pós-salário · Sugere como dividir entre contas, dívida e meta. (D-18)
+- [ ] **RF-IDE-16** 🟡 Meta em dupla · Duas pessoas juntam para o mesmo bem. (D-21)
+- [ ] **RF-IDE-17** "Vai faltar dinheiro" · Avisa o dia e sugere uma saída.
+- [ ] **RF-IDE-18** Gastos do ano · IPVA, matrícula e Natal viram um valor guardado por mês.
+- [ ] **RF-IDE-19** Conta fora do normal · Avisa quando uma conta vem muito acima da média.
+- [ ] **RF-IDE-20** Modo apertado · Perdeu renda: monta o mês mínimo, o que pagar primeiro e o que cortar.
+- [ ] **RF-IDE-21** 🟡 Roteiro de negociação · Prepara o que falar com o banco e treina a conversa. (D-18)
+- [ ] **RF-IDE-22** 🟡 Raio-x do contrato · Foto do contrato: explica juros, seguros embutidos e custo total. (D-18, D-23)
+
+**Comprar o bem grande e voltar ao app**
+- [ ] **RF-IDE-23** 🟡 "Essa proposta é boa?" · Foto da proposta: compara com os outros caminhos. (D-18)
+- [ ] **RF-IDE-24** Pronto para comprar · Lista de documentos, entrada e custos de cartório ou transferência.
+- [ ] **RF-IDE-25** Depois da compra · Avisa quando vale adiantar parcela ou fazer portabilidade.
+- [ ] **RF-IDE-26** Marcos da meta · Comemora as etapas ("já pagou as 4 rodas").
+- [ ] **RF-IDE-27** Retrospectiva do ano · Resumo para compartilhar, sem valores.
+- [ ] **RF-IDE-28** Desafio do mês · Mostra quantos dias a meta adianta.
+- [ ] **RF-IDE-29** Salário próprio · Renda variável: quanto pegar por mês e quanto guardar nos meses bons.
+
+**Proteção e menos trabalho**
+- [ ] **RF-IDE-30** 🟡 "Isso é golpe?" · Aponta sinais de golpe numa mensagem ou oferta, sem garantir que é seguro. (D-18, D-23)
+- [ ] **RF-IDE-31** Cobrança estranha · Compra repetida, tarifa nova ou assinatura que voltou.
+- [ ] **RF-IDE-32** 🟡 Garantias · Guarda o prazo da garantia e avisa antes de vencer. (D-18)
+- [ ] **RF-IDE-33** 🟡 Lançar sem abrir o app · Botão na tela inicial do celular que já começa a ouvir. (D-18)
+- [ ] **RF-IDE-34** 🟡 Boleto por foto · Vira conta a pagar com lembrete. (D-18)
+- [ ] **RF-IDE-35** 🟡 Pergunte qualquer coisa · "Quanto gastei com farmácia este ano?". (D-18)
+
+**Vida no Brasil, família e receita**
+- [ ] **RF-IDE-36** 13º, férias e FGTS · Simula o melhor uso: quitar dívida ou dar entrada.
+- [ ] **RF-IDE-37** 🟡 Pasta do Imposto de Renda · Junta os recibos de saúde e educação do ano. (DEC-08)
+- [ ] **RF-IDE-38** Emprestei para alguém · Quem deve, quanto, e um lembrete educado para enviar.
+- [ ] **RF-IDE-39** 🟡 Dividir a conta · Foto da nota do bar, e cada um vê a sua parte. (D-18)
+- [ ] **RF-IDE-40** 🟡 Mesada · O filho tem a própria meta e os pais acompanham. (D-21, D-23)
+- [ ] **RF-IDE-41** 🟡 Cuidar dos pais · Com autorização deles, o filho recebe os avisos. (D-21, D-23)
+- [ ] **RF-IDE-42** Comissão de parceiros · Sempre visível, e nunca muda a ordem.
+- [ ] **RF-IDE-43** 🟡 Rumo Plus · Básico grátis; áudio, foto e comparações sem limite no plano pago. (D-22, D-23)
+- [ ] **RF-IDE-44** 🟡 Rumo para empresas · A empresa paga como benefício para os funcionários. (D-23)
+
+**Carro e moto**
+- [ ] **RF-IDE-45** 🟡 Custo por km · Foto da bomba: mostra quanto custa rodar. (D-18)
+- [ ] **RF-IDE-46** Álcool ou gasolina · Responde pelo consumo real do carro.
+- [ ] **RF-IDE-47** Agenda do carro · IPVA, licenciamento, seguro e revisão.
+- [ ] **RF-IDE-48** Ter carro ou andar de app · Compara pelo uso da pessoa.
+- [ ] **RF-IDE-49** Ajudante do usado · O que olhar e perguntar antes de comprar.
+
+**Casa**
+- [ ] **RF-IDE-50** Alugar ou comprar · Compara com os números da pessoa.
+- [ ] **RF-IDE-51** Até quanto posso pagar · Valor de imóvel que cabe na renda.
+- [ ] **RF-IDE-52** Reforma sem susto · Orçamento por etapa.
+- [ ] **RF-IDE-53** Custo da mudança · Caução, frete e móveis.
+- [ ] **RF-IDE-54** Vilões da luz · Quais aparelhos mais pesam na conta.
+
+**Mercado**
+- [ ] **RF-IDE-55** 🟡 Inflação da sua casa · Quanto subiu o que a pessoa compra. (D-18)
+- [ ] **RF-IDE-56** 🟡 Encolheu · Avisa quando o pacote diminuiu e o preço não. (D-18)
+- [ ] **RF-IDE-57** 🟡 Vai acabar · Estima quando um produto de casa acaba. (D-18)
+- [ ] **RF-IDE-58** 🟡 Cardápio barato · Monta a semana com o que está em conta. (D-18)
+- [ ] **RF-IDE-59** 🟡 Soma no corredor · A pessoa fala os preços e ele avisa perto do limite. (D-18)
+
+**Comportamento**
+- [ ] **RF-IDE-60** Preço em horas de trabalho · "Esse tênis custa 3 dias seus".
+- [ ] **RF-IDE-61** Espera 24 horas · Guarda o desejo e pergunta no dia seguinte.
+- [ ] **RF-IDE-62** Seu padrão · "Você gasta o dobro nas sextas".
+- [ ] **RF-IDE-63** Valeu a pena? · A pessoa avalia a compra e vê o que aprendeu.
+- [ ] **RF-IDE-64** 🟡 Áudio para mim mesmo · Grava o motivo da meta para ouvir quando pensar em desistir. (DEC-08)
+
+**IA companheira**
+- [ ] **RF-IDE-65** 🟡 Escolher o jeito dela · Calma, direta ou brincalhona. (D-18)
+- [ ] **RF-IDE-66** 🟡 Reunião do mês · 5 minutos de conversa para planejar. (D-18)
+- [ ] **RF-IDE-67** 🟡 Explica fácil · Termos do banco em palavras simples. (D-18)
+- [ ] **RF-IDE-68** 🟡 Simulador de vida · "E se eu tiver um filho ou trocar de emprego?". (D-18)
+
+**Trabalho e renda**
+- [ ] **RF-IDE-69** CLT ou PJ · Compara o que sobra de verdade.
+- [ ] **RF-IDE-70** Quanto cobrar · Preço da hora para autônomo.
+- [ ] **RF-IDE-71** MEI separado · Dinheiro da empresa longe do pessoal.
+- [ ] **RF-IDE-72** Alertas do MEI · Guia mensal e limite de faturamento.
+- [ ] **RF-IDE-73** Renda extra com alvo · Quanto falta ganhar para a meta chegar antes.
+
+**Com outras pessoas**
+- [ ] **RF-IDE-74** 🟡 Conta justa do casal · Cada um paga conforme a renda. (D-21)
+- [ ] **RF-IDE-75** 🟡 Viagem em grupo · Quem pagou o quê e o acerto final. (D-21)
+- [ ] **RF-IDE-76** Festa ou casamento · Orçamento, fornecedores e parcelas.
+- [ ] **RF-IDE-77** 🟡 Turma da meta · Pessoas com o mesmo sonho se motivam, sem valores. (D-21)
+
+**Segurança**
+- [ ] **RF-IDE-78** Quanto tempo eu aguento · Meses que a reserva cobre sem renda.
+- [ ] **RF-IDE-79** Esconder valores · Um toque esconde tudo na tela.
+- [ ] **RF-IDE-80** 🟡 Pasta de emergência · O que a família precisa saber se algo acontecer. (D-21, D-23)
+
+**Crescer**
+- [ ] **RF-IDE-81** Calculadoras abertas no site · Usar sem cadastro e depois salvar no app.
+- [ ] **RF-IDE-82** 🟡 Convide e ganhe · Os dois recebem um mês do Plus. (D-22)
+- [ ] **RF-IDE-83** Cartão da meta · Imagem para postar, sem valores.
+- [ ] **RF-IDE-84** Teste rápido · "Qual é o seu jeito com dinheiro?".
 
 ---
 
@@ -446,9 +570,14 @@ durante o M4, nomear o encarregado de dados (RNF-SEG-08), e a verificação da e
 - [x] **D-15** (2026-12-15) Nomes no código em inglês; comentários, commits, PRs e textos das telas em português.
 - [x] **D-16** (2026-12-15) Metas de cada métrica para o novo foco: tabela da seção 8.
 - [ ] **D-17** (antes do M4) CPF: proposta é não coletar no MVP, e só pedir no encaminhamento se o parceiro exigir.
-- [ ] **D-18** (antes do M5) Provedor de IA e de transcrição (sem treino com os dados, retenção mínima, custo) e a lista do que pode e do que não pode ir para a IA (RNF-SEG-26, 27). Tarefa M5-01.
+- [ ] **D-18** (no fim, com o resto do MVP pronto; decidido em 2026-12-18) Provedor de IA e de transcrição (sem treino com os dados, retenção mínima, custo) e a lista do que pode e do que não pode ir para a IA (RNF-SEG-26, 27). Inclui: IA paga por uso ou servidor próprio, teto de gasto por pessoa e se foto de nota, boleto, contrato e proposta pode ir. Até lá, a RNF-SEG-26 vale como está. Tarefa M5-01.
 - [ ] **D-19** (antes do M6) Preço do Premium que o botão mostra e o que ele promete, só para medir o interesse, sem cobrança (RF-PRE-01, seção 8). Tarefa M6-01.
 - [ ] **D-20** (antes do M7) Tabela de retenção com o prazo de cada dado, segundo fator do painel interno e encarregado de dados (DPO) com o contato publicado (RNF-SEG-08, 10, 34, 40). Tarefa M7-01.
+- [ ] **D-21** (antes das ideias com mais de uma pessoa) Quem vê o quê nos dados compartilhados (casal, pais e filhos, grupos) e como sair do grupo.
+- [ ] **D-22** (antes do RF-IDE-43) Meio de pagamento do Rumo Plus e o que é grátis. O preço é a D-19.
+- [ ] **D-23** (com o advogado) Regras para acordo de dívida e parceiros, leitura de contrato, alerta de golpe, uso por menor de 18 anos, acesso aos dados de outra pessoa, assinatura paga e venda para empresas.
+- [ ] **D-24** (antes do RF-IDE-04) A comparação de mercados usa só as notas da própria pessoa ou também as de outras, sem identificar ninguém.
+- [ ] **D-25** (o quanto antes) Nova data de lançamento e ordem das 84 ideias (proposta no [IDEIAS-MVP.md](IDEIAS-MVP.md)). Sem isso, elas ainda não viram tarefas.
 
 ---
 

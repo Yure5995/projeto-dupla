@@ -27,10 +27,12 @@ import { HealthController } from "./health/health.controller";
 import { ImportsModule } from "./imports/imports.module";
 import { LessonsModule } from "./lessons/lessons.module";
 import { MailModule } from "./mail/mail.module";
+import { ProfileModule } from "./profile/profile.module";
 import { RecurrencesModule } from "./recurrences/recurrences.module";
 import { RemindersModule } from "./reminders/reminders.module";
 import { RumoIndexModule } from "./rumo-index/rumo-index.module";
 import { SchedulerModule } from "./scheduler/scheduler.module";
+import { SecurityAuditModule } from "./security-audit/security-audit.module";
 import { TagsModule } from "./tags/tags.module";
 
 const env = readEnv();
@@ -61,8 +63,10 @@ const env = readEnv();
     ImportsModule,
     CategoryRulesModule,
     TagsModule,
+    ProfileModule,
     GoalsModule,
     LessonsModule,
+    SecurityAuditModule,
     RumoIndexModule,
   ],
   controllers: [HealthController],

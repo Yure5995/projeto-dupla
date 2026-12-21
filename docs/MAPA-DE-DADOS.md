@@ -30,11 +30,13 @@ Dado financeiro não é "dado sensível" na definição da LGPD (art. 5º, II), 
 | Dado | Tabela | Para quê | Base | Como fica guardado | Por quanto tempo |
 |---|---|---|---|---|---|
 | E-mail | `users` | Identificar a conta e mandar o código de login | Contrato | Cifrado (AES-256-GCM) + índice cego (HMAC) para buscar | Enquanto a conta existir |
+| Nome e cidade (opcionais) | `users` | Mostrar e editar o perfil (RF-CON-09) | Contrato | Texto, até 80 letras cada; protegidos pelo acesso (a RNF-SEG-02 cifra e-mail, telefone e texto livre). A exportação e a exclusão da conta, quando existirem, precisam incluir os dois | Enquanto a conta existir, ou até a pessoa apagar |
 | Aceites (termos, privacidade, maioridade) | `consents` | Provar o aceite e a versão do texto (RNF-SEG-06) | Obrigação | Data, tipo e versão do documento; revogar marca a data e não apaga | Enquanto a conta existir; ⏳ prazo depois da exclusão a definir com o advogado |
 | Código de login | `login_codes` | Entrar sem senha | Contrato | Só o hash do código, do e-mail e do IP; 5 tentativas | Vale 10 minutos; ⏳ a linha vencida ainda não é apagada (RNF-SEG-34) |
 | IP de quem pede código | `login_codes` | Limitar pedidos por IP (RNF-SEG-17) | Interesse | Só o hash, nunca o IP | Igual ao código |
 | Sessão e aparelho | `sessions`, `refresh_tokens` | Manter a pessoa conectada, listar aparelhos, "sair de todos" | Contrato / Interesse | Nome curto do aparelho ("Chrome no Mac"), sem o User-Agent inteiro; tokens só como hash | Sessão de 12 horas, ou de 30 dias com "lembrar este aparelho"; ⏳ a linha encerrada ainda não é apagada |
 | Troca de e-mail | `email_changes` | Trocar o e-mail com confirmação nos dois e-mails (RNF-SEG-19) | Contrato / Interesse | E-mail novo cifrado; códigos só como hash | ⏳ a linha concluída ainda não é apagada |
+| Log de auditoria de segurança (login, falha, troca de contato, exportação, consentimento; depois exclusão, envio a parceiro e acesso de admin) | `security_events` | Saber quem fez o quê na conta e investigar incidente (RNF-SEG-38, RNF-SEG-10) | Interesse / Obrigação | **Só ids, tipo do evento e detalhes sem dado pessoal** (motivo, formato); nada de e-mail, IP ou valor, e `assertSafeDetails` barra. Sem chave para `users`: fica depois da exclusão | No mínimo 6 meses, garantido no banco (só acréscimo); ⏳ limpeza depois disso no M7-10 |
 
 ### 3.2 Controle financeiro
 
@@ -49,7 +51,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Orçamento | `budgets`, `budget_limits` | Limite por categoria e alertas | Contrato | Valores em centavos | Enquanto a conta existir |
 | Dívidas do diagnóstico | `debts` | Retrato das dívidas (M3-11, M3-12) | Contrato | Tipo, parcela, parcelas restantes, saldo e juros (podem ficar vazios) | Enquanto a conta existir |
 | Histórico de mudanças | `audit_logs` | Saber quem mudou o quê e quando (RNF-DAD-10) | Interesse | Valor antigo e novo | ⏳ prazo a definir (RNF-SEG-34) |
-| Proteção contra envio duplicado | `idempotency_keys` | Clique duplo não duplica (RNF-DAD-07) | Contrato | Resposta guardada | 24 horas; apagada quando alguém usa a chave vencida; ⏳ limpeza automática |
+| Proteção contra envio duplicado | `idempotency_keys` | Clique duplo não duplica (RNF-DAD-07) | Contrato | Resposta guardada cifrada (AES-256-GCM), porque repete as observações | 24 horas; apagada quando alguém usa a chave vencida; ⏳ limpeza automática |
 | Lembrete de conta já enviado | `bill_reminders` | Não lembrar duas vezes da mesma conta (M3-14) | Contrato | Só o lançamento, o vencimento lembrado e a hora do envio | Some junto com o lançamento apagado de vez; ⏳ sem limpeza automática (RNF-SEG-34) |
 | Meta e aportes | `goals`, `goal_contributions` | Progresso da meta e, depois, o comparador (M4-09, M4-03) | Contrato | Tipo do bem, valor, o que já estava guardado e mês desejado; aportes com data e valor, em centavos | Enquanto a conta existir; some junto com o espaço |
 | Extrato importado (M3-16, em PR) | tabela da prévia | Prévia antes de criar os lançamentos | Contrato | **O arquivo não é guardado**, só as linhas lidas | Prévia vence em 24 horas |
@@ -82,7 +84,8 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | **Vercel** | Requisições do navegador, que o servidor do Next repassa para a API | Hospedar a web | ⏳ confirmar região | D-06, D-13 |
 | **Resend** | E-mail da pessoa e o texto do e-mail (código de login, aviso de aparelho novo, troca de e-mail, lembrete de conta a vencer só com a quantidade de contas, sem descrição nem valor) | Mandar e-mails | ⏳ confirmar região | D-14 |
 | **Monitoramento de erros** | Nome do erro, status e pilha, sem corpo da requisição | Saber quando a API quebra | ⏳ serviço a escolher (hoje só um endereço opcional, M0-12) | M0-12 |
-| **GitHub** | Código, sem dados de pessoas (homologação e testes usam só dados fictícios, RNF-SEG-37) | Código e CI | — | — |
+| **GitHub** | Código, sem dados de pessoas (homologação e testes usam só dados fictícios, RNF-SEG-37). ⏳ Com o backup ligado, o banco passa pela máquina do Actions só durante a cópia e sai cifrado | Código, CI e cópia diária | — | — |
+| ⏳ Armazenamento do backup | Cópia diária do banco inteiro, cifrada antes do envio; ele não tem a chave | Recuperar o banco; as cópias vencem em 30 dias | ⏳ serviço e região a escolher | M7-13 |
 | ⏳ Provedor de IA | O mínimo da D-18 | Assistente | — | D-18 |
 | ⏳ Meta (WhatsApp) | Número, mensagens e áudio | Canal WhatsApp | — | D-04 |
 | ⏳ Parceiros | Só o que a pessoa autorizou, item por item | Encaminhamento | — | M4-12, D-17 |
