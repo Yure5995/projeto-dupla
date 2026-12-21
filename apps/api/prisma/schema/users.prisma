@@ -21,6 +21,7 @@ model User {
   idempotencyKeys  IdempotencyKey[]
   lessonsCompleted LessonCompletion[]
   admin            Admin?
+  aiSpendDays      AiUserSpendDay[]
 
   @@map("users")
 }
