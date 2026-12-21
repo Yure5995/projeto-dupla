@@ -760,6 +760,39 @@ const cases: Record<string, Case> = {
     expect(other.body.debts).toEqual([]);
   },
 
+  "GET /v1/net-worth": async (ana, bia) => {
+    const created = await ana
+      .post("/v1/net-worth/items")
+      .send({ kind: "asset", name: "Carro da Ana", value: 3_000_000 });
+    expect(created.status).toBe(201);
+    const other = await bia.get("/v1/net-worth");
+    expect(other.status).toBe(200);
+    expect(other.body).toMatchObject({ netWorth: 0, assets: [], investments: [] });
+  },
+
+  "POST /v1/net-worth/items": async (ana, bia) => {
+    const created = await bia
+      .post("/v1/net-worth/items")
+      .send({ kind: "investment", name: "Tesouro da Bia", value: 100_000 });
+    expect(created.status).toBe(201);
+    const own = await ana.get("/v1/net-worth");
+    expect(own.body.investments).toEqual([]);
+    expect(own.body.have.investments).toBe(0);
+  },
+
+  "PATCH /v1/net-worth/items/:id": async (ana, bia) => {
+    const created = await ana
+      .post("/v1/net-worth/items")
+      .send({ kind: "asset", name: "Moto da Ana", value: 900_000 });
+    expect(created.status).toBe(201);
+    const attempt = await bia
+      .patch(`/v1/net-worth/items/${created.body.id}`)
+      .send({ version: 1, archived: true });
+    expect(attempt.status).toBe(404);
+    const own = await ana.get("/v1/net-worth");
+    expect(own.body.assets).toMatchObject([{ id: created.body.id, archived: false, version: 1 }]);
+  },
+
   "GET /v1/budgets/:month": async (ana, bia) => {
     await anaBudget(ana, "2026-06");
     const attempt = await bia.get("/v1/budgets/2026-06");
