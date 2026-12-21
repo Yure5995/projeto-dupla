@@ -56,6 +56,8 @@ export const DATA_REGISTRY: Record<Prisma.ModelName, TablePolicy> = {
   Budget: { export: "space", erase: "space" },
   BudgetLimit: { export: "space", erase: "space" },
   Debt: { export: "space", erase: "space" },
+  Goal: { export: "space", erase: "space" },
+  GoalContribution: { export: "space", erase: "space" },
   AuditLog: { export: "space", erase: "space" },
   StatementImport: { export: "space", erase: "space" },
   ImportedItem: { export: "space", erase: "space" },

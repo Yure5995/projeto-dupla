@@ -87,6 +87,10 @@ export class AccountExporter {
     tables.Budget = (await db.budget.findMany({ where: inSpace })).map(plain);
     tables.BudgetLimit = (await db.budgetLimit.findMany({ where: { budget: inSpace } })).map(plain);
     tables.Debt = (await db.debt.findMany({ where: inSpace })).map(plain);
+    tables.Goal = (await db.goal.findMany({ where: inSpace })).map(plain);
+    tables.GoalContribution = (
+      await db.goalContribution.findMany({ where: { goal: inSpace } })
+    ).map(plain);
     tables.AuditLog = (await db.auditLog.findMany({ where: inSpace })).map(plain);
     tables.StatementImport = (await db.statementImport.findMany({ where: inSpace })).map(plain);
     tables.ImportedItem = (await db.importedItem.findMany({ where: { import: inSpace } })).map(
