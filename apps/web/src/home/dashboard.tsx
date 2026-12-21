@@ -11,6 +11,7 @@ import { Card, Money, MoneyList } from "../components";
 import { copy } from "../copy";
 import { call, type Result } from "../entries/client";
 import { brDate } from "../entries/money";
+import { RumoIndexCard } from "../rumo-index/rumo-index";
 
 interface UpcomingBill {
   id: string;
@@ -210,6 +211,7 @@ export function Dashboard() {
             <p role="alert">{free.message}</p>
           )}
         </Card>
+        <RumoIndexCard />
         <Card title={text.upcoming}>
           {!summary ? (
             <p role="status">{text.loading}</p>
