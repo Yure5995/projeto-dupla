@@ -28,6 +28,7 @@ import { AiProvider, FakeAiProvider, OffAiProvider } from "./ai-provider";
         const env = readEnv();
         return {
           dailyCapMicros: BigInt(env.AI_DAILY_BUDGET_CENTS) * 10_000n,
+          userDailyCapMicros: BigInt(env.AI_USER_DAILY_BUDGET_CENTS) * 10_000n,
           timeoutMs: env.AI_TIMEOUT_MS,
         };
       },
