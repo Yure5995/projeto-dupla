@@ -131,6 +131,36 @@ describe("API básica (M0-04)", () => {
     expect(r.body.openapi).toMatch(/^3\./);
     expect(Object.keys(r.body.paths)).toContain("/health");
   });
+
+  it("toda resposta leva os cabeçalhos de segurança (RNF-SEG-22)", async () => {
+    const r = await request(app.getHttpServer()).get("/health");
+    expect(r.headers["content-security-policy"]).toBe(
+      "default-src 'none';base-uri 'none';form-action 'none';frame-ancestors 'none'",
+    );
+    expect(r.headers["strict-transport-security"]).toBe("max-age=31536000");
+    expect(r.headers["x-content-type-options"]).toBe("nosniff");
+    expect(r.headers["x-frame-options"]).toBe("DENY");
+    expect(r.headers["referrer-policy"]).toBe("no-referrer");
+    expect(r.headers["cross-origin-resource-policy"]).toBe("same-origin");
+
+    const erro = await request(app.getHttpServer()).get("/v1/does-not-exist");
+    expect(erro.headers["content-security-policy"]).toContain("default-src 'none'");
+  });
+
+  it("a página do Swagger continua abrindo com o CSP dela", async () => {
+    const server = app.getHttpServer();
+    const page = await request(server).get("/docs/").redirects(1);
+    expect(page.status).toBe(200);
+    expect(page.text).toContain("swagger-ui-bundle.js");
+    const csp = page.headers["content-security-policy"];
+    expect(csp).toContain("script-src 'self'");
+    expect(csp).toContain("style-src 'self' https: 'unsafe-inline'");
+    expect(csp).toContain("img-src 'self' data:");
+    expect(page.headers["x-frame-options"]).toBe("DENY");
+
+    const script = await request(server).get("/docs/swagger-ui-bundle.js");
+    expect(script.status).toBe(200);
+  });
 });
 
 describe("logs sem dados pessoais", () => {
