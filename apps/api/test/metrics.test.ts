@@ -4,6 +4,10 @@ import path from "node:path";
 import request from "supertest";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import {
+  ACTIVITY_MARKS_CLEANUP_JOB,
+  ActivityMarksCleanupService,
+} from "../src/analytics/activity-marks-cleanup.service";
 import { ActivityService } from "../src/analytics/activity.service";
 import { cohortOf, mondayOf, weekSince } from "../src/analytics/cohort";
 import { UsageEventsService } from "../src/analytics/usage-events.service";
@@ -14,6 +18,7 @@ import { FieldCipher } from "../src/common/crypto/field-cipher";
 import { readEnv } from "../src/config/env";
 import { MetricsService } from "../src/metrics/metrics.service";
 import { loadPartners } from "../src/partners/load-partners";
+import { SchedulerService } from "../src/scheduler/scheduler.service";
 import { freshIp, startTestApp } from "./support/test-app";
 import type { TestApp, TestUser } from "./support/test-app";
 
@@ -146,6 +151,40 @@ describe("quem está ativo", () => {
     const later = new Date((await signedUpAt(duda)).getTime() + 60 * 86_400_000);
     const events = await eventsDuring(() => t.app.get(ActivityService).markActive(duda.id, later));
     expect(events.map((e) => e.name)).toEqual(["active_month"]);
+  });
+
+  it("o agendador apaga as marcas de semana e de mês que já fecharam", async () => {
+    const fabi = await t.signIn("metricas-limpeza");
+    const createdAt = await signedUpAt(fabi);
+    const day = (days: number) => new Date(createdAt.getTime() + days * 86_400_000);
+    await t.prisma.activityMark.createMany({
+      data: ["week:1", "week:2", "week:8", "month:2000-01", "diagnosis", "plan", "path_change"].map(
+        (mark) => ({ userId: fabi.id, mark }),
+      ),
+    });
+    const marksOf = async () =>
+      (await t.prisma.activityMark.findMany({ where: { userId: fabi.id } }))
+        .map((m) => m.mark)
+        .sort();
+    const cleanup = t.app.get(ActivityMarksCleanupService);
+
+    // Dia 10: a semana 1 acabou, a 2 ainda está aberta.
+    await cleanup.run(day(10));
+    expect(await marksOf()).toEqual(["diagnosis", "path_change", "plan", "week:2", "week:8"]);
+
+    // Dia 56: a semana 8 acabou. O mês corrente fica até o mês virar.
+    const month = `month:${todayInSaoPaulo(day(56)).slice(0, 7)}`;
+    await t.prisma.activityMark.create({ data: { userId: fabi.id, mark: month } });
+    await cleanup.run(day(56));
+    expect(await marksOf()).toEqual(["diagnosis", "path_change", "plan", month].sort());
+
+    // Rodar de novo não apaga mais nada, e o marco segue contando uma vez só.
+    expect(await cleanup.run(day(56))).toEqual({ weeks: 0, months: 0 });
+    const events = await eventsDuring(() =>
+      t.app.get(ActivityService).markFirst(fabi.id, "diagnosis", day(56)),
+    );
+    expect(named(events, "first_diagnosis")).toEqual([]);
+    expect(await t.app.get(SchedulerService).runNow(ACTIVITY_MARKS_CLEANUP_JOB)).toBe(true);
   });
 
   it("falha na métrica não derruba o pedido da pessoa", async () => {
