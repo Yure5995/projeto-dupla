@@ -68,6 +68,22 @@ async function anaEntry(ana: TestUser) {
   };
 }
 
+/** Ana com uma meta e um aporte de R$ 100,00 nela. */
+async function anaGoal(ana: TestUser) {
+  const goal = await ana
+    .post("/v1/goal")
+    .send({ kind: "car", target: 5_000_000, desiredMonth: todayInSaoPaulo().slice(0, 7) });
+  expect(goal.status).toBe(201);
+  const added = await ana
+    .post("/v1/goal/contributions")
+    .send({ date: todayInSaoPaulo(), amount: 10_000 });
+  expect(added.status).toBe(201);
+  return {
+    goal: goal.body as { id: string; version: number },
+    contributionId: added.body.contribution.id as string,
+  };
+}
+
 /** Ana com uma tag e um gasto marcado com ela. */
 async function anaTag(ana: TestUser) {
   const { accountId } = await anaEntry(ana);
@@ -145,6 +161,17 @@ const lessonsDone = async (user: TestUser) =>
   ((await user.get("/v1/lessons")).body.items as { lesson: string; completedAt: string | null }[])
     .filter((item) => item.completedAt !== null)
     .map((item) => item.lesson);
+
+/** Nem a pessoa comum nem a sessão dela no app servem no painel (M7-02). Os casos de admin: admin.test.ts. */
+const adminOnly =
+  (method: "get" | "post", url: string, body?: object): Case =>
+  async (_ana, bia) => {
+    const res = await bia[method](url).send(body);
+    expect({ status: res.status, code: res.body.code }).toEqual({
+      status: 401,
+      code: "unauthenticated",
+    });
+  };
 
 const cases: Record<string, Case> = {
   "GET /v1/calendar": async (ana, bia) => {
@@ -508,12 +535,27 @@ const cases: Record<string, Case> = {
   },
 
   "GET /v1/entries": async (ana, bia) => {
-    const { entry } = await anaEntry(ana);
+    const { entry, accountId } = await anaEntry(ana);
     const biaList = await bia.get("/v1/entries?trash=false");
     expect(biaList.status).toBe(200);
     expect(biaList.body.items.map((e: { id: string }) => e.id)).not.toContain(entry.id);
     const biaTrash = await bia.get("/v1/entries?trash=true");
     expect(biaTrash.body.items).toEqual([]);
+    // A busca (RF-BUS-01) não acha o lançamento da Ana, nem pelo texto nem pelo valor.
+    const secret = await ana.post("/v1/entries").send({
+      kind: "expense",
+      amount: 5_000,
+      date: "2026-12-01",
+      accountId,
+      description: "Presente secreto",
+    });
+    expect(secret.status).toBe(201);
+    const byText = await bia.get("/v1/entries?q=secreto");
+    expect(byText.status).toBe(200);
+    expect(byText.body.items.map((e: { id: string }) => e.id)).not.toContain(secret.body.id);
+    const byAmount = await bia.get("/v1/entries?amountMin=5000&amountMax=5000");
+    expect(byAmount.status).toBe(200);
+    expect(byAmount.body.items.map((e: { id: string }) => e.id)).not.toContain(entry.id);
   },
 
   "GET /v1/entries/export": async (ana, bia) => {
@@ -634,6 +676,12 @@ const cases: Record<string, Case> = {
 
   "GET /v1/recurrences": async (ana, bia) => {
     const { recurrence } = await anaRecurrence(ana);
+    // Filtrar pela recorrência da Ana não mostra os lançamentos dela.
+    const path = `/v1/entries?recurrenceId=${recurrence.id}`;
+    expect((await ana.get(path)).body.items).not.toEqual([]);
+    const filtered = await bia.get(path);
+    expect(filtered.status).toBe(200);
+    expect(filtered.body.items).toEqual([]);
     const list = await bia.get("/v1/recurrences");
     expect(list.status).toBe(200);
     expect(list.body.items.map((r: { id: string }) => r.id)).not.toContain(recurrence.id);
@@ -659,6 +707,23 @@ const cases: Record<string, Case> = {
     expect(attempt.status).toBe(404);
     const list = await ana.get("/v1/recurrences");
     expect(list.body.items.find((r: { id: string }) => r.id === recurrence.id).amount).toBe(9_900);
+  },
+
+  "GET /v1/recurrences/subscriptions": async (ana, bia) => {
+    const { recurrence } = await anaRecurrence(ana);
+    const list = await bia.get("/v1/recurrences/subscriptions");
+    expect(list.status).toBe(200);
+    expect(list.body.items.map((r: { id: string }) => r.id)).not.toContain(recurrence.id);
+  },
+
+  "PATCH /v1/recurrences/:id/subscription": async (ana, bia) => {
+    const { recurrence } = await anaRecurrence(ana);
+    const attempt = await bia
+      .patch(`/v1/recurrences/${recurrence.id}/subscription`)
+      .send({ version: 1, isSubscription: false });
+    expect(attempt.status).toBe(404);
+    const list = await ana.get("/v1/recurrences/subscriptions");
+    expect(list.body.items.map((r: { id: string }) => r.id)).toContain(recurrence.id);
   },
 
   "DELETE /v1/recurrences/:id": async (ana, bia) => {
@@ -710,6 +775,39 @@ const cases: Record<string, Case> = {
     const other = await bia.get("/v1/debts");
     expect(other.status).toBe(200);
     expect(other.body.debts).toEqual([]);
+  },
+
+  "GET /v1/net-worth": async (ana, bia) => {
+    const created = await ana
+      .post("/v1/net-worth/items")
+      .send({ kind: "asset", name: "Carro da Ana", value: 3_000_000 });
+    expect(created.status).toBe(201);
+    const other = await bia.get("/v1/net-worth");
+    expect(other.status).toBe(200);
+    expect(other.body).toMatchObject({ netWorth: 0, assets: [], investments: [] });
+  },
+
+  "POST /v1/net-worth/items": async (ana, bia) => {
+    const created = await bia
+      .post("/v1/net-worth/items")
+      .send({ kind: "investment", name: "Tesouro da Bia", value: 100_000 });
+    expect(created.status).toBe(201);
+    const own = await ana.get("/v1/net-worth");
+    expect(own.body.investments).toEqual([]);
+    expect(own.body.have.investments).toBe(0);
+  },
+
+  "PATCH /v1/net-worth/items/:id": async (ana, bia) => {
+    const created = await ana
+      .post("/v1/net-worth/items")
+      .send({ kind: "asset", name: "Moto da Ana", value: 900_000 });
+    expect(created.status).toBe(201);
+    const attempt = await bia
+      .patch(`/v1/net-worth/items/${created.body.id}`)
+      .send({ version: 1, archived: true });
+    expect(attempt.status).toBe(404);
+    const own = await ana.get("/v1/net-worth");
+    expect(own.body.assets).toMatchObject([{ id: created.body.id, archived: false, version: 1 }]);
   },
 
   "GET /v1/budgets/:month": async (ana, bia) => {
@@ -833,6 +931,57 @@ const cases: Record<string, Case> = {
     expect((await bia.del(`/v1/category-rules/${id}`)).status).toBe(404);
     expect((await ana.get("/v1/category-rules")).body.items).toHaveLength(1);
   },
+  "GET /v1/goal": async (ana, bia) => {
+    await anaGoal(ana);
+    const res = await bia.get("/v1/goal");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ goal: null });
+  },
+
+  "POST /v1/goal": async (ana, bia) => {
+    const { goal } = await anaGoal(ana);
+    // A Bia cria a meta dela: a da Ana não conta como "já existe".
+    const own = await bia
+      .post("/v1/goal")
+      .send({ kind: "real_estate", target: 1_000, desiredMonth: todayInSaoPaulo().slice(0, 7) });
+    expect(own.status).toBe(201);
+    expect(own.body.id).not.toBe(goal.id);
+    expect((await ana.get("/v1/goal")).body.goal).toMatchObject({ id: goal.id, kind: "car" });
+  },
+
+  "PATCH /v1/goal": async (ana, bia) => {
+    const { goal } = await anaGoal(ana);
+    const attempt = await bia.patch("/v1/goal").send({ version: goal.version, target: 1 });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get("/v1/goal")).body.goal).toMatchObject({ target: 5_000_000 });
+  },
+
+  "DELETE /v1/goal": async (ana, bia) => {
+    const { goal } = await anaGoal(ana);
+    expect((await bia.del("/v1/goal")).status).toBe(404);
+    expect((await ana.get("/v1/goal")).body.goal).toMatchObject({ id: goal.id });
+  },
+
+  "GET /v1/goal/contributions": async (ana, bia) => {
+    await anaGoal(ana);
+    expect((await bia.get("/v1/goal/contributions")).status).toBe(404);
+  },
+
+  "POST /v1/goal/contributions": async (ana, bia) => {
+    await anaGoal(ana);
+    // Sem meta própria, a Bia não aporta na meta da Ana.
+    const attempt = await bia
+      .post("/v1/goal/contributions")
+      .send({ date: todayInSaoPaulo(), amount: 1 });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get("/v1/goal/contributions")).body.items).toHaveLength(1);
+  },
+
+  "DELETE /v1/goal/contributions/:id": async (ana, bia) => {
+    const { contributionId } = await anaGoal(ana);
+    expect((await bia.del(`/v1/goal/contributions/${contributionId}`)).status).toBe(404);
+    expect((await ana.get("/v1/goal/contributions")).body.items).toHaveLength(1);
+  },
 
   "GET /v1/lessons": async (ana, bia) => {
     await ana.put("/v1/lessons/interest/completion");
@@ -849,6 +998,26 @@ const cases: Record<string, Case> = {
     await ana.put("/v1/lessons/financing/completion");
     expect((await bia.del("/v1/lessons/financing/completion")).status).toBe(204);
     expect(await lessonsDone(ana)).toContain("financing");
+  },
+
+  "GET /v1/admin/me": adminOnly("get", "/v1/admin/me"),
+  "POST /v1/admin/second-factor": adminOnly("post", "/v1/admin/second-factor", { code: "123456" }),
+  "POST /v1/admin/second-factor/setup": adminOnly("post", "/v1/admin/second-factor/setup", {
+    setupCode: "AAAA",
+  }),
+  "POST /v1/admin/second-factor/confirm": adminOnly("post", "/v1/admin/second-factor/confirm", {
+    code: "123456",
+  }),
+  "GET /v1/index": async (ana, bia) => {
+    await anaEntry(ana);
+    await anaGoal(ana);
+    const theirs = (await ana.get("/v1/index")).body;
+    expect(theirs.factors.find((f: { key: string }) => f.key === "goal").available).toBe(true);
+    // A Bia não vê o lançamento, a conta nem a meta da Ana: nada conta para ela.
+    const res = await bia.get("/v1/index");
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ status: "notEnoughData", reason: "tooNew" });
+    expect(res.body.factors.every((f: { available: boolean }) => !f.available)).toBe(true);
   },
 };
 

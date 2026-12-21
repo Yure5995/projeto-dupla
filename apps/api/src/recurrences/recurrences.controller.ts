@@ -18,7 +18,12 @@ import type { AuthContext } from "../auth/sessions.service";
 import { IdempotencyService } from "../common/idempotency.service";
 import { idempotencyHeader, respond } from "../entries/entries.controller";
 import { EntriesService } from "../entries/entries.service";
-import { CreateRecurrenceDto, RecurrenceIdDto, UpdateRecurrenceDto } from "./recurrences.schemas";
+import {
+  CreateRecurrenceDto,
+  RecurrenceIdDto,
+  SubscriptionDto,
+  UpdateRecurrenceDto,
+} from "./recurrences.schemas";
 import { RecurrencesService } from "./recurrences.service";
 
 @ApiTags("recurrences")
@@ -33,6 +38,12 @@ export class RecurrencesController {
   @Get()
   list(@CurrentAuth() auth: AuthContext) {
     return this.recurrences.list(auth.userId);
+  }
+
+  /** Assinaturas com o total por mês e por ano (M3-27, RF-ASS-01). */
+  @Get("subscriptions")
+  subscriptions(@CurrentAuth() auth: AuthContext) {
+    return this.recurrences.subscriptions(auth.userId);
   }
 
   @Post()
@@ -60,6 +71,16 @@ export class RecurrencesController {
     @Body() body: UpdateRecurrenceDto,
   ) {
     return this.recurrences.updateFuture(auth.userId, params.id, body);
+  }
+
+  /** Marcar ou desmarcar como assinatura, sem dividir a recorrência (M3-27). */
+  @Patch(":id/subscription")
+  markSubscription(
+    @CurrentAuth() auth: AuthContext,
+    @Param() params: RecurrenceIdDto,
+    @Body() body: SubscriptionDto,
+  ) {
+    return this.recurrences.markSubscription(auth.userId, params.id, body);
   }
 
   /** Parar a recorrência: os lançamentos futuros ainda não pagos nem mexidos saem. */

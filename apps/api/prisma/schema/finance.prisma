@@ -26,6 +26,7 @@ model Space {
   tags                 Tag[]
   statementImports     StatementImport[]
   categoryRules        CategoryRule[]
+  goal                 Goal?
   monthClosings        MonthClosing[]
 
   @@map("spaces")
