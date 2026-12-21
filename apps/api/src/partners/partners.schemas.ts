@@ -15,14 +15,14 @@ const termsBase = {
   commissionRate: Rate,
 };
 
-const ConsortiumTerms = z.strictObject({
+export const ConsortiumTerms = z.strictObject({
   ...termsBase,
   maxMonths: consortiumSchema.shape.termMonths,
   adminFeeRate: Rate,
   reserveFundRate: Rate,
 });
 
-const FinancingTerms = z.strictObject({
+export const FinancingTerms = z.strictObject({
   ...termsBase,
   maxMonths: z.int().min(1).max(maxFinancingMonths),
   monthlyRate: Rate,
@@ -34,7 +34,7 @@ const FinancingTerms = z.strictObject({
 const noRepeatedTerms = (terms: { assetKind: string; validFrom: string }[]) =>
   new Set(terms.map((t) => `${t.assetKind} ${t.validFrom}`)).size === terms.length;
 
-const partnerBase = {
+export const partnerBase = {
   key: z
     .string()
     .max(40)
