@@ -32,6 +32,7 @@ import { ProfileModule } from "./profile/profile.module";
 import { RecurrencesModule } from "./recurrences/recurrences.module";
 import { RemindersModule } from "./reminders/reminders.module";
 import { RumoIndexModule } from "./rumo-index/rumo-index.module";
+import { ReportsModule } from "./reports/reports.module";
 import { SchedulerModule } from "./scheduler/scheduler.module";
 import { SecurityAuditModule } from "./security-audit/security-audit.module";
 import { TagsModule } from "./tags/tags.module";
@@ -70,6 +71,7 @@ const env = readEnv();
     NetWorthModule,
     SecurityAuditModule,
     RumoIndexModule,
+    ReportsModule,
   ],
   controllers: [HealthController],
   providers: [
