@@ -10,7 +10,13 @@ import {
   type EntryView,
 } from "../entries/client";
 import { brDate } from "../entries/money";
-import { isUntouched, recurrencesClient, type RecurrenceView } from "./client";
+import {
+  isUntouched,
+  recurrencesClient,
+  type RecurrenceView,
+  type SubscriptionList,
+  type SubscriptionSuggestion,
+} from "./client";
 import { recurrencesCopy as text } from "./copy";
 import { EditForm } from "./edit-form";
 import { RecurrenceForm } from "./recurrence-form";
@@ -18,9 +24,14 @@ import styles from "./recurrences.module.css";
 
 // Tela de contas recorrentes (M2-18, RF-LAN-06, RNF-DAD-08): a lista, os lançamentos de cada uma com
 // "só esta" ou "esta e as próximas", apagar com confirmação e cadastrar. Usa as rotas do M2-07.
+// Assinaturas (M3-27, RF-ASS-01): marcar um gasto como assinatura e ver a lista com o total por mês e
+// por ano. Possíveis assinaturas (M3-28, RF-ASS-02): o que se repete nos extratos importados, com a
+// pergunta "é uma assinatura?".
 
 type Data = {
   recurrences: RecurrenceView[];
+  subscriptions: SubscriptionList;
+  suggestions: SubscriptionSuggestion[];
   accounts: AccountOption[];
   categories: CategoryOption[];
 };
@@ -46,16 +57,22 @@ export function Recurrences() {
 
   const load = useCallback(async () => {
     const options = entriesClient(today);
-    const [recurrences, accounts, categories] = await Promise.all([
+    const [recurrences, subscriptions, suggestions, accounts, categories] = await Promise.all([
       client.list(),
+      client.subscriptions(),
+      client.suggestions(),
       options.accounts(),
       options.categories(),
     ]);
     if (!recurrences.ok) return setError(recurrences.message);
+    if (!subscriptions.ok) return setError(subscriptions.message);
+    if (!suggestions.ok) return setError(suggestions.message);
     if (!accounts.ok) return setError(accounts.message);
     if (!categories.ok) return setError(categories.message);
     setData({
       recurrences: recurrences.value,
+      subscriptions: subscriptions.value,
+      suggestions: suggestions.value,
       accounts: accounts.value,
       categories: categories.value,
     });
@@ -115,6 +132,34 @@ export function Recurrences() {
     await load();
   }
 
+  async function toggleSubscription(recurrence: RecurrenceView) {
+    const isSubscription = !recurrence.isSubscription;
+    setBusy(true);
+    const result = await client.markSubscription(recurrence.id, {
+      version: recurrence.version,
+      isSubscription,
+    });
+    setBusy(false);
+    reset();
+    if (!result.ok) return setError(result.message);
+    const name = nameOf(recurrence);
+    setStatus(isSubscription ? text.marked(name) : text.unmarked(name));
+    await load();
+  }
+
+  async function answer(suggestion: SubscriptionSuggestion, isSubscription: boolean) {
+    setBusy(true);
+    const result = isSubscription
+      ? await client.acceptSuggestion(suggestion.key)
+      : await client.dismissSuggestion(suggestion.key);
+    setBusy(false);
+    reset();
+    if (!result.ok) return setError(result.message);
+    const name = suggestion.description;
+    setStatus(isSubscription ? text.accepted(name) : text.dismissed(name));
+    await load();
+  }
+
   function categoryName(id: string | null): string | undefined {
     return data?.categories.flatMap((c) => [c, ...c.children]).find((c) => c.id === id)?.name;
   }
@@ -128,6 +173,7 @@ export function Recurrences() {
   function details(recurrence: RecurrenceView): string {
     const account = data?.accounts.find((a) => a.id === recurrence.accountId)?.name;
     return [
+      ...(recurrence.isSubscription ? [text.subscriptionTag] : []),
       text.every[recurrence.frequency](recurrence.interval),
       account ?? text.currentAccount,
       categoryName(recurrence.categoryId) ?? text.noCategory,
@@ -246,6 +292,19 @@ export function Recurrences() {
               className={recurrence.kind === "income" ? "positive" : ""}
             />
             <div className={styles.rowActions}>
+              {recurrence.kind === "expense" && (
+                <button
+                  type="button"
+                  className={styles.button}
+                  disabled={busy}
+                  aria-label={
+                    recurrence.isSubscription ? text.unmarkLabel(name) : text.markLabel(name)
+                  }
+                  onClick={() => void toggleSubscription(recurrence)}
+                >
+                  {recurrence.isSubscription ? text.unmark : text.mark}
+                </button>
+              )}
               <button
                 type="button"
                 className={styles.button}
@@ -304,6 +363,106 @@ export function Recurrences() {
     );
   }
 
+  function suggestionsCard(suggestions: SubscriptionSuggestion[]) {
+    return (
+      <Card title={text.suggestions} variant="full">
+        <p className="muted">{text.suggestionsIntro}</p>
+        <ul className={styles.list} aria-label={text.suggestionsLabel}>
+          {suggestions.map((suggestion) => {
+            const name = suggestion.description;
+            return (
+              <li key={suggestion.key}>
+                <div className={styles.row}>
+                  <div className={styles.info}>
+                    <strong>{text.suggestionQuestion(name)}</strong>
+                    <small>
+                      {text.every[suggestion.frequency](1)} · <Money cents={suggestion.amount} />
+                    </small>
+                    <small>{text.charged(suggestion.charges, brDate(suggestion.lastDate))}</small>
+                    <small>
+                      {suggestion.recurrenceId
+                        ? text.suggestionHintMark
+                        : text.suggestionHint(brDate(suggestion.nextDate))}
+                    </small>
+                  </div>
+                  <div className={styles.rowActions}>
+                    <button
+                      type="button"
+                      className={styles.button}
+                      disabled={busy}
+                      aria-label={text.yesLabel(name)}
+                      onClick={() => void answer(suggestion, true)}
+                    >
+                      {text.yes}
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.button}
+                      disabled={busy}
+                      aria-label={text.noLabel(name)}
+                      onClick={() => void answer(suggestion, false)}
+                    >
+                      {text.no}
+                    </button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+    );
+  }
+
+  function subscriptionsCard(list: SubscriptionList) {
+    return (
+      <Card title={text.subscriptions} variant="full">
+        <p className="muted">{text.subscriptionsIntro}</p>
+        <dl className={styles.totals}>
+          <div>
+            <dt>{text.perMonth}</dt>
+            <dd>
+              <Money cents={list.monthlyTotal} />
+            </dd>
+          </div>
+          <div>
+            <dt>{text.perYear}</dt>
+            <dd>
+              <Money cents={list.yearlyTotal} />
+            </dd>
+          </div>
+        </dl>
+        <p className="muted">{text.totalsHint(brDate(list.from), brDate(list.to))}</p>
+        {list.items.length === 0 ? (
+          <p>{text.subscriptionsEmpty}</p>
+        ) : (
+          <ul className={styles.list} aria-label={text.subscriptions}>
+            {list.items.map((subscription) => (
+              <li key={subscription.id}>
+                <div className={styles.row}>
+                  <div className={styles.info}>
+                    <strong>{nameOf(subscription)}</strong>
+                    <small>
+                      {text.every[subscription.frequency](subscription.interval)} ·{" "}
+                      <Money cents={subscription.amount} />
+                    </small>
+                    {subscription.nextOccurrence && (
+                      <small>{text.next(brDate(subscription.nextOccurrence))}</small>
+                    )}
+                  </div>
+                  <div className={styles.side}>
+                    <Money cents={subscription.monthlyAmount} />
+                    <small>{text.perMonthShort}</small>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    );
+  }
+
   return (
     <>
       <p>{text.intro}</p>
@@ -329,6 +488,8 @@ export function Recurrences() {
         <p className="muted">{text.loading}</p>
       ) : (
         <div className={`grid ${styles.grid}`}>
+          {data.suggestions.length > 0 && suggestionsCard(data.suggestions)}
+          {subscriptionsCard(data.subscriptions)}
           <Card title={text.list} variant="full">
             {data.recurrences.length === 0 ? (
               <p>{text.empty}</p>
