@@ -1,7 +1,6 @@
+import { recurrenceFrequencySchema } from "@rumo/tipos";
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
-
-import { recurrenceFrequencySchema } from "./recurrence-rule";
 
 const Amount = z.int().min(1, "O valor tem que ser maior que zero").max(999_999_999_999);
 const Description = z.string().trim().min(1).max(140);
@@ -42,9 +41,19 @@ export const UpdateRecurrenceBody = z.strictObject({
 
 export const RecurrenceIdParam = z.strictObject({ id: z.uuid() });
 
+/**
+ * Marcar ou desmarcar como assinatura (M3-27). Muda só a marca da regra, sem dividir a recorrência nem
+ * mexer nos lançamentos. Só vale para gasto.
+ */
+export const SubscriptionBody = z.strictObject({
+  version: z.int().min(1),
+  isSubscription: z.boolean(),
+});
+
 export class CreateRecurrenceDto extends createZodDto(CreateRecurrenceBody) {}
 export class UpdateRecurrenceDto extends createZodDto(UpdateRecurrenceBody) {}
 export class RecurrenceIdDto extends createZodDto(RecurrenceIdParam) {}
+export class SubscriptionDto extends createZodDto(SubscriptionBody) {}
 
 export interface RecurrenceView {
   id: string;
@@ -62,4 +71,19 @@ export interface RecurrenceView {
   /** Próxima data a partir de hoje, ou `null` se já acabou. */
   nextOccurrence: string | null;
   version: number;
+}
+
+/** Uma assinatura com o quanto custa nos próximos 12 meses (`yearlyAmount`) e por mês (`monthlyAmount`). */
+export interface SubscriptionView extends RecurrenceView {
+  yearlyAmount: number;
+  monthlyAmount: number;
+}
+
+/** `GET /v1/recurrences/subscriptions` (M3-27, RF-ASS-01). Período: de `from` a `to`, os próximos 12 meses. */
+export interface SubscriptionList {
+  from: string;
+  to: string;
+  monthlyTotal: number;
+  yearlyTotal: number;
+  items: SubscriptionView[];
 }

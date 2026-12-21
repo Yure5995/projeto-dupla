@@ -25,6 +25,7 @@ export const cashFlowCopy = {
   // Lista de dias com movimento
   details: "Ver os dias com dinheiro entrando ou saindo",
   noMoves: "Nenhuma entrada ou saída prevista nos próximos 30 dias.",
+  movesTable: "Movimentos dia a dia",
   day: "Dia",
   inflow: "Entra",
   outflow: "Sai",
