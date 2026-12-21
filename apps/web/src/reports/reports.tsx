@@ -2,7 +2,7 @@
 
 import { formatBRL, todayInSaoPaulo } from "@rumo/motor";
 import { moneyCentsSchema } from "@rumo/tipos";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { Card, Money } from "../components";
 import type { CategoryOption } from "../entries/client";
 import { addMonths, brDate, monthLabel } from "../entries/money";
@@ -129,7 +129,7 @@ function Filters({
         >
           {options.accounts.map((account) => (
             <option key={account.id} value={account.id}>
-              {account.name}
+              {account.archived ? text.archivedAccount(account.name) : account.name}
             </option>
           ))}
         </FilterSelect>
@@ -142,7 +142,7 @@ function Filters({
         >
           {options.cards.map((card) => (
             <option key={card.id} value={card.id}>
-              {card.name}
+              {card.archived ? text.archivedCard(card.name) : card.name}
             </option>
           ))}
         </FilterSelect>
@@ -219,12 +219,22 @@ function ByCategory({ report }: { report: ReportView }) {
   );
 }
 
+/** Tabela que rola para o lado no celular: recebe foco, para rolar pelo teclado (RNF-QUA-08). */
+function ScrollTable({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className={styles.tableWrap} role="region" aria-label={label} tabIndex={0}>
+      {children}
+    </div>
+  );
+}
+
 // Medidas do gráfico de 12 meses, em unidades do viewBox. O SVG estica na largura do cartão.
 const W = 640;
 const H = 200;
 const TOP = 8;
 
 function Last12Chart({ months }: { months: MonthTotalsView[] }) {
+  const stripes = useId();
   const high = Math.max(1, ...months.flatMap((m) => [m.income, m.expense]));
   const slot = W / months.length;
   const bar = Math.max(2, slot * 0.34);
@@ -254,6 +264,18 @@ function Last12Chart({ months }: { months: MonthTotalsView[] }) {
         aria-label={summary}
         preserveAspectRatio="none"
       >
+        {/* Saídas listradas: dá para separar das entradas sem depender da cor. */}
+        <defs>
+          <pattern
+            id={stripes}
+            width="6"
+            height="6"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
+            <rect className={styles.stripe} width="3" height="6" />
+          </pattern>
+        </defs>
         {months.map((m, i) => {
           const left = i * slot + (slot - bar * 2 - 2) / 2;
           return (
@@ -270,6 +292,7 @@ function Last12Chart({ months }: { months: MonthTotalsView[] }) {
               </rect>
               <rect
                 className={styles.expenseBar}
+                fill={`url(#${stripes})`}
                 x={left + bar + 2}
                 y={y(m.expense)}
                 width={bar}
@@ -291,7 +314,7 @@ function Last12Chart({ months }: { months: MonthTotalsView[] }) {
       </ol>
       <details className={styles.details}>
         <summary>{text.details}</summary>
-        <div className={styles.tableWrap}>
+        <ScrollTable label={text.monthsTable}>
           <table className={styles.table}>
             <thead>
               <tr>
@@ -312,7 +335,7 @@ function Last12Chart({ months }: { months: MonthTotalsView[] }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollTable>
       </details>
     </>
   );
@@ -326,7 +349,7 @@ function Comparison({ report }: { report: ReportView }) {
       {categories.length === 0 ? (
         <p>{text.noComparison}</p>
       ) : (
-        <div className={styles.tableWrap}>
+        <ScrollTable label={text.comparisonTable}>
           <table className={styles.table}>
             <thead>
               <tr>
@@ -353,7 +376,7 @@ function Comparison({ report }: { report: ReportView }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollTable>
       )}
     </>
   );
