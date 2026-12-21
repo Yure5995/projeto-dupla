@@ -16,6 +16,8 @@ const pages = [
   { path: "/planejar", name: "Planejar" },
   { path: "/indice", name: "Índice Rumo" },
   { path: "/diagnostico", name: "Diagnóstico" },
+  { path: "/licoes", name: "Lições" },
+  { path: "/licoes/juros", name: "Lição de juros" },
   { path: "/mais", name: "Mais" },
   { path: "/patrimonio", name: "Patrimônio" },
   { path: "/perfil", name: "Perfil" },
