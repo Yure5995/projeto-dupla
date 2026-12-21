@@ -36,6 +36,8 @@ export abstract class Mailer {
   abstract sendBillReminder(to: string, count: number): Promise<void>;
   /** Pedido de contato para o parceiro (M4-12). Mesma `deliveryKey` em 24 h, um e-mail só. */
   abstract sendPartnerLead(to: string, lead: PartnerLeadMail, deliveryKey: string): Promise<void>;
+  /** Fechamento do mês pronto (M3-30). Só o nome do mês: os valores ficam no app. */
+  abstract sendMonthClosing(to: string, monthName: string): Promise<void>;
 }
 
 /**
@@ -74,6 +76,12 @@ export class ConsoleMailer extends Mailer {
       `\n[e-mail de desenvolvimento] para ${to}: ${T.partnerLead.text(lead)}\n\n`,
     );
   }
+
+  async sendMonthClosing(to: string, monthName: string): Promise<void> {
+    process.stdout.write(
+      `\n[e-mail de desenvolvimento] para ${to}: ${T.monthClosing.text(monthName)}\n\n`,
+    );
+  }
 }
 
 /** Testes: guarda os e-mails na memória. */
@@ -84,6 +92,7 @@ export class MemoryMailer extends Mailer {
   readonly changeCodes: { to: string; code: string; newEmail: string }[] = [];
   readonly billReminders: { to: string; count: number }[] = [];
   readonly partnerLeads: { to: string; lead: PartnerLeadMail; deliveryKey: string }[] = [];
+  readonly monthClosings: { to: string; monthName: string }[] = [];
 
   async sendLoginCode(to: string, code: string): Promise<void> {
     this.sent.push({ to, code });
@@ -107,6 +116,10 @@ export class MemoryMailer extends Mailer {
 
   async sendPartnerLead(to: string, lead: PartnerLeadMail, deliveryKey: string): Promise<void> {
     this.partnerLeads.push({ to, lead, deliveryKey });
+  }
+
+  async sendMonthClosing(to: string, monthName: string): Promise<void> {
+    this.monthClosings.push({ to, monthName });
   }
 
   lastChangeCodeFor(to: string): string | undefined {
@@ -168,6 +181,10 @@ export class ResendMailer extends Mailer {
 
   async sendPartnerLead(to: string, lead: PartnerLeadMail, deliveryKey: string): Promise<void> {
     await this.send(to, T.partnerLead.subject, T.partnerLead.text(lead), deliveryKey);
+  }
+
+  async sendMonthClosing(to: string, monthName: string): Promise<void> {
+    await this.send(to, T.monthClosing.subject(monthName), T.monthClosing.text(monthName));
   }
 
   /** Com `idempotencyKey`, repetir em 24 h não entrega de novo (o Resend devolve a primeira resposta). */

@@ -391,6 +391,30 @@ describe("revogar (RNF-SEG-33)", () => {
     expect(await t.prisma.partnerConsent.count({ where: { userId: user.id } })).toBe(2);
   });
 
+  it("aceite, envio e revogação ficam na auditoria, cada um uma vez e só com ids", async () => {
+    const { user, planId } = await ready();
+    const { id: partnerId } = await partner();
+    const { body } = await send(user, planId, { debts: true });
+    await send(user, planId, { debts: true });
+    await user.post(`/v1/partner-leads/${body.id}/revoke`).send({});
+    await user.post(`/v1/partner-leads/${body.id}/revoke`).send({});
+
+    const events = await t.prisma.securityEvent.findMany({
+      where: { userId: user.id, details: { path: ["leadId"], equals: body.id } },
+      orderBy: { id: "asc" },
+    });
+    const items = ["name", "contact", "goal_value", "debts"];
+    const ids = { leadId: body.id, partnerId };
+    expect(events.map((e) => [e.kind, e.details])).toEqual([
+      [
+        "consent_given",
+        { ...ids, kinds: ["partner"], items, textVersion: PARTNER_CONSENT_VERSION },
+      ],
+      ["partner_shared", { ...ids, items }],
+      ["consent_revoked", { ...ids, kinds: ["partner"] }],
+    ]);
+  });
+
   it("revogar e pedir de novo tem limite por dia", async () => {
     const { user, planId } = await ready();
     for (let i = 0; i < 3; i++) {

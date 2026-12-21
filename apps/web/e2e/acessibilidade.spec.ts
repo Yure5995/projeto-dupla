@@ -6,16 +6,27 @@ import { expect, test } from "@playwright/test";
 const pages = [
   { path: "/", name: "Início" },
   { path: "/controle", name: "Controle" },
+  { path: "/contas", name: "Contas" },
   { path: "/lancamentos", name: "Lançamentos" },
   { path: "/importar", name: "Importar extrato" },
   { path: "/orcamento", name: "Orçamento" },
   { path: "/recorrentes", name: "Contas recorrentes" },
+  { path: "/relatorios", name: "Relatórios" },
+  { path: "/tags-e-regras", name: "Tags e regras" },
   { path: "/planejar", name: "Planejar" },
   { path: "/encaminhamentos", name: "Quem recebeu meus dados" },
+  { path: "/indice", name: "Índice Rumo" },
   { path: "/diagnostico", name: "Diagnóstico" },
+  { path: "/licoes", name: "Lições" },
+  { path: "/licoes/juros", name: "Lição de juros" },
   { path: "/mais", name: "Mais" },
+  { path: "/patrimonio", name: "Patrimônio" },
   { path: "/perfil", name: "Perfil" },
+  { path: "/seguranca", name: "Segurança" },
   { path: "/entrar", name: "Entrar" },
+  { path: "/sem-internet", name: "Sem internet" },
+  // Os outros passos do painel (cadastro com QR code e tela de dentro) passam pelo axe em painel.spec.ts.
+  { path: "/painel", name: "Entrada do painel" },
 ];
 
 for (const { path, name } of pages) {
