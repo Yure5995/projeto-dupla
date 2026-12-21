@@ -1,5 +1,9 @@
 import { Injectable, Logger } from "@nestjs/common";
 import type { OnModuleInit } from "@nestjs/common";
+import { occurrencesBetween, splitRecurrence } from "@rumo/motor";
+import { civilDateSchema, recurrenceRuleSchema } from "@rumo/tipos";
+import type { CivilDate, RecurrenceRule } from "@rumo/tipos";
+import type { z } from "zod";
 
 import {
   addDaysCivil,
@@ -13,8 +17,6 @@ import { PrismaService } from "../database/prisma.service";
 import { EntriesService } from "../entries/entries.service";
 import type { Tx } from "../entries/entries.service";
 import { SchedulerService } from "../scheduler/scheduler.service";
-import { occurrencesBetween, recurrenceRuleSchema, splitRecurrence } from "./recurrence-rule";
-import type { RecurrenceRule } from "./recurrence-rule";
 import { RecurrenceErrors } from "./recurrences.errors";
 import type { RecurrenceView } from "./recurrences.schemas";
 
@@ -162,7 +164,7 @@ export class RecurrencesService implements OnModuleInit {
       if (current.version !== changes.version) throw RecurrenceErrors.versionConflict();
       let split: ReturnType<typeof splitRecurrence>;
       try {
-        split = splitRecurrence(ruleOf(current), changes.from);
+        split = splitRecurrence(ruleOf(current), civil(changes.from));
       } catch {
         throw RecurrenceErrors.notAnOccurrence();
       }
@@ -291,7 +293,9 @@ export class RecurrencesService implements OnModuleInit {
     // Conta arquivada: a recorrência fica parada até a pessoa desarquivar ou mudar a conta.
     if (account.archivedAt || from > until) return row;
 
-    const dates = occurrencesBetween(ruleOf(row), from, until).filter((d) => !options.skip?.has(d));
+    const dates = occurrencesBetween(ruleOf(row), civil(from), civil(until)).filter(
+      (d) => !options.skip?.has(d),
+    );
     await this.entries.generateInTx(
       tx,
       row.spaceId,
@@ -354,7 +358,10 @@ export class RecurrencesService implements OnModuleInit {
   }
 }
 
-function parseRule(input: RecurrenceRule): RecurrenceRule {
+/** Data civil (AAAA-MM-DD) no tipo do `@rumo/tipos`. As datas daqui já vêm conferidas. */
+const civil = (date: string): CivilDate => civilDateSchema.parse(date);
+
+function parseRule(input: z.input<typeof recurrenceRuleSchema>): RecurrenceRule {
   const result = recurrenceRuleSchema.safeParse(input);
   if (!result.success) throw RecurrenceErrors.invalidRule();
   return result.data;
@@ -364,8 +371,8 @@ function ruleOf(row: RecurrenceRow): RecurrenceRule {
   return {
     frequency: row.frequency,
     interval: row.interval,
-    startDate: dbToCivilDate(row.startDate),
-    ...(row.endDate ? { endDate: dbToCivilDate(row.endDate) } : {}),
+    startDate: civil(dbToCivilDate(row.startDate)),
+    ...(row.endDate ? { endDate: civil(dbToCivilDate(row.endDate)) } : {}),
     ...(row.count !== null ? { count: row.count } : {}),
     ...(row.dayOfMonth !== null ? { dayOfMonth: row.dayOfMonth } : {}),
   };
@@ -386,7 +393,11 @@ const maxDate = (a: string, b: string) => (a > b ? a : b);
 
 function toView(row: RecurrenceRow, today: string): RecurrenceView {
   // Uma semana a mais que um ano cobre qualquer regra (a mais espaçada é anual).
-  const next = occurrencesBetween(ruleOf(row), today, addDaysCivil(addMonthsCivil(today, 12), 7));
+  const next = occurrencesBetween(
+    ruleOf(row),
+    civil(today),
+    civil(addDaysCivil(addMonthsCivil(today, 12), 7)),
+  );
   return {
     id: row.id,
     kind: row.kind as "income" | "expense",
