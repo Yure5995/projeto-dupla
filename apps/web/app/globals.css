@@ -502,3 +502,13 @@ small,
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Aviso de sem internet (M7-19). */
+.offline-banner {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--pale);
+  color: var(--ink);
+}

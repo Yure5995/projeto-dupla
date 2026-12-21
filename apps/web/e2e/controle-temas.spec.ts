@@ -10,6 +10,7 @@ test("atalhos do Controle quebram em telas estreitas e levam às telas corretas"
   const shortcuts = page.getByRole("list", { name: "Atalhos do Controle" });
   const links = shortcuts.getByRole("link");
   const destinations = [
+    "/contas",
     "/lancamentos",
     "/orcamento",
     "/cartoes",
