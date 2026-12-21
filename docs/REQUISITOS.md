@@ -98,7 +98,7 @@ Todas funcionam em Mac, Windows e Linux. Conferir as versões atuais na hora de 
 ### 3.1 Conta e acesso
 - [ ] **RF-CON-01** Criar conta com e-mail ou celular, confirmada por código de uso único.
 - [ ] **RF-CON-02** Entrar e sair da conta; continuar logado no mesmo aparelho.
-- [ ] **RF-CON-03** Recuperar o acesso se perder o código ou trocar de celular.
+- [x] **RF-CON-03** Recuperar o acesso se perder o código ou trocar de celular.
 - [ ] **RF-CON-05** Aceitar termos de uso e política de privacidade, com data e versão do texto registradas.
 - [ ] **RF-CON-06** Ver, em linguagem simples, quais dados o app guarda e para quê.
 - [ ] **RF-CON-07** Baixar todos os seus dados (LGPD).
