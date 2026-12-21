@@ -129,7 +129,8 @@
   min-height: 48px;
 }
 /* O globals.css dá largura total a todo campo do formulário; o botão de escolha fica no tamanho dele. */
-.form .choice input[type="radio"] {
+.form .choice input[type="radio"],
+.form .choice input[type="checkbox"] {
   width: 22px;
   min-height: 22px;
   accent-color: var(--blue);
@@ -140,4 +141,19 @@
 }
 .status:empty {
   margin: 0;
+}
+/* Assinaturas (M3-27): os dois totais lado a lado. */
+.totals {
+  display: flex;
+  gap: 16px 32px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+}
+.totals dt {
+  font-weight: 700;
+}
+.totals dd {
+  margin: 4px 0 0;
+  font-size: 1.5rem;
+  font-weight: 800;
 }

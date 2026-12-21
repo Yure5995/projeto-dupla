@@ -6,6 +6,7 @@ import { type Bytes, FieldCipher } from "../common/crypto/field-cipher";
 import { PrismaService } from "../database/prisma.service";
 import { type EmailChange, Prisma } from "../generated/prisma/client";
 import { Mailer } from "../mail/mailer";
+import { SecurityAuditService } from "../security-audit/security-audit.service";
 import { AuthErrors } from "./auth.errors";
 import { EMAIL_CONTEXT, MAX_ATTEMPTS } from "./auth.constants";
 import { AUTH_TEXTS as T } from "./auth.texts";
@@ -49,6 +50,7 @@ export class EmailChangeService {
     private readonly prisma: PrismaService,
     private readonly cipher: FieldCipher,
     private readonly mailer: Mailer,
+    private readonly audit: SecurityAuditService,
   ) {}
 
   /**
@@ -100,6 +102,14 @@ export class EmailChangeService {
           codesExpireAt: new Date(now.getTime() + EMAIL_CHANGE_CODE_TTL_SECONDS * 1000),
         },
       });
+      await this.audit.record(
+        {
+          kind: "contact_change_requested",
+          userId,
+          details: { contact: "email", changeId: created.id },
+        },
+        tx,
+      );
       return tx.emailChange.update({
         where: { id: created.id },
         data: {
@@ -150,11 +160,21 @@ export class EmailChangeService {
     }
 
     const effectiveAt = new Date(now.getTime() + EMAIL_CHANGE_WAIT_MS);
-    const marked = await this.prisma.emailChange.updateMany({
-      where: { id: change.id, confirmedAt: null, cancelledAt: null },
-      data: { confirmedAt: now, effectiveAt, confirmedSessionId: sessionId },
+    await this.prisma.$transaction(async (tx) => {
+      const marked = await tx.emailChange.updateMany({
+        where: { id: change.id, confirmedAt: null, cancelledAt: null },
+        data: { confirmedAt: now, effectiveAt, confirmedSessionId: sessionId },
+      });
+      if (marked.count === 0) throw AuthErrors.emailChangeNotFound();
+      await this.audit.record(
+        {
+          kind: "contact_change_confirmed",
+          userId: change.userId,
+          details: { contact: "email", changeId: change.id },
+        },
+        tx,
+      );
     });
-    if (marked.count === 0) throw AuthErrors.emailChangeNotFound();
 
     const { oldEmail, newEmail } = await this.emails(change.userId, change.newEmailCiphertext);
     const message = T.noticeEmailChangeScheduled(newEmail, when(effectiveAt));
@@ -191,9 +211,19 @@ export class EmailChangeService {
       where: { userId, cancelledAt: null, completedAt: null, failedReason: null },
     });
     if (open.length === 0) throw AuthErrors.emailChangeNotFound();
-    await this.prisma.emailChange.updateMany({
-      where: { id: { in: open.map((c) => c.id) }, cancelledAt: null, completedAt: null },
-      data: { cancelledAt: new Date() },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.emailChange.updateMany({
+        where: { id: { in: open.map((c) => c.id) }, cancelledAt: null, completedAt: null },
+        data: { cancelledAt: new Date() },
+      });
+      await this.audit.record(
+        {
+          kind: "contact_change_cancelled",
+          userId,
+          details: { contact: "email", changeIds: open.map((c) => c.id) },
+        },
+        tx,
+      );
     });
     const scheduled = open.find((c) => c.confirmedAt);
     if (scheduled) {
@@ -265,6 +295,14 @@ export class EmailChangeService {
           },
           data: { revokedAt: new Date(), revokedReason: "email_changed" },
         });
+        await this.audit.record(
+          {
+            kind: "contact_change_completed",
+            userId: change.userId,
+            details: { contact: "email", changeId: change.id },
+          },
+          tx,
+        );
         return true;
       });
       if (!applied) return;

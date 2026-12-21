@@ -44,6 +44,34 @@ test("cadastrar, ajustar, arquivar e ver no Controle", async ({ page }) => {
   await expect(total).toContainText("2.400,00");
 });
 
+// M2-23: renomear pela tela; nome repetido é recusado e o novo nome aparece na lista.
+test("renomear uma conta e recusar nome repetido", async ({ page }) => {
+  await page.goto("/contas");
+  const row = page.getByRole("listitem").filter({ hasText: "Carteira digital" });
+  await row.getByRole("button", { name: "Renomear Carteira digital" }).click();
+  await row.getByLabel("Novo nome").fill("conta CORRENTE");
+  await row.getByRole("button", { name: "Salvar nome" }).click();
+  await expect(row.getByRole("alert")).toContainText("Você já tem uma conta com esse nome.");
+
+  await row.getByLabel("Novo nome").fill("Pix");
+  await row.getByRole("button", { name: "Salvar nome" }).click();
+  await expect(page.getByText("Conta renomeada para Pix.")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Pix" })).toContainText("350,00");
+  // "Carteira digital" continua no tipo da conta; o nome em negrito é que mudou.
+  await expect(page.getByRole("strong").filter({ hasText: /^Pix$/ })).toHaveCount(1);
+});
+
+// M2-23: o saldo inicial negativo sai com o sinal de menos, na lista de lançamentos e no Controle.
+test("saldo inicial negativo mostra o sinal de menos", async ({ page }) => {
+  await page.goto("/lancamentos");
+  const entry = page.getByRole("listitem").filter({ hasText: "Saldo inicial da conta" });
+  await expect(entry).toContainText("-R$ 500,00");
+
+  await page.goto("/controle");
+  const recent = page.getByRole("listitem").filter({ hasText: "Saldo inicial da conta" });
+  await expect(recent).toContainText("-R$ 500,00");
+});
+
 test("a data do saldo inicial não pode ser depois de hoje", async ({ page }) => {
   await page.goto("/contas");
   await page.getByLabel("Nome da conta").fill("Futuro");

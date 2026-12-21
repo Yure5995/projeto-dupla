@@ -4,7 +4,13 @@ import { todayInSaoPaulo } from "@rumo/motor";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Card, Money, MoneyList } from "../components";
-import { entriesClient, type CategoryOption, type EntryView, type Result } from "../entries/client";
+import {
+  entriesClient,
+  signedCents,
+  type CategoryOption,
+  type EntryView,
+  type Result,
+} from "../entries/client";
 import { entriesCopy } from "../entries/copy";
 import { addMonths, brDate } from "../entries/money";
 import { accountsClient, type AccountList } from "./client";
@@ -114,7 +120,7 @@ export function ControlOverview() {
                       </small>
                     </span>
                     <Money
-                      cents={entry.kind === "expense" ? -entry.amount : entry.amount}
+                      cents={signedCents(entry)}
                       className={entry.kind === "income" ? "positive" : ""}
                     />
                   </li>

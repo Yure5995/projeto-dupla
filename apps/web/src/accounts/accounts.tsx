@@ -7,10 +7,11 @@ import { AccountForm } from "./account-form";
 import { AdjustForm } from "./adjust-form";
 import { accountsClient, type AccountList, type AccountView } from "./client";
 import { accountsCopy as text } from "./copy";
+import { RenameForm } from "./rename-form";
 import styles from "./accounts.module.css";
 
 // Tela de contas (M2-17, RF-CTA-01, 02, 04, 05): saldo total e de cada conta, cadastrar com saldo inicial,
-// ajustar o saldo e arquivar. Usa as rotas do M2-03 e do M2-06.
+// ajustar o saldo, renomear (M2-23) e arquivar. Usa as rotas do M2-03 e do M2-06.
 
 export function Accounts() {
   const today = useMemo(() => todayInSaoPaulo(new Date()), []);
@@ -18,6 +19,7 @@ export function Accounts() {
   const [data, setData] = useState<AccountList | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [adjustingId, setAdjustingId] = useState<string | null>(null);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -41,6 +43,7 @@ export function Accounts() {
 
   async function changed(message: string) {
     setAdjustingId(null);
+    setRenamingId(null);
     setError("");
     setStatus(message);
     await load();
@@ -121,6 +124,22 @@ export function Accounts() {
                             type="button"
                             className={styles.button}
                             disabled={busy}
+                            aria-label={text.renameLabel(account.name)}
+                            aria-expanded={renamingId === account.id}
+                            onClick={() => {
+                              setStatus("");
+                              setError("");
+                              setRenamingId(renamingId === account.id ? null : account.id);
+                            }}
+                          >
+                            {text.rename}
+                          </button>
+                        )}
+                        {!account.archived && (
+                          <button
+                            type="button"
+                            className={styles.button}
+                            disabled={busy}
                             aria-label={text.adjustLabel(account.name)}
                             aria-expanded={adjustingId === account.id}
                             onClick={() => {
@@ -147,6 +166,14 @@ export function Accounts() {
                         </button>
                       </div>
                     </div>
+                    {renamingId === account.id && !account.archived && (
+                      <RenameForm
+                        client={client}
+                        account={account}
+                        onSaved={(name) => void changed(text.renamed(name))}
+                        onCancel={() => setRenamingId(null)}
+                      />
+                    )}
                     {adjustingId === account.id && !account.archived && (
                       <AdjustForm
                         client={client}

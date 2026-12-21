@@ -200,6 +200,47 @@ describe("cadastrar conta recorrente (RF-LAN-06, RNF-DAD-08)", () => {
   });
 });
 
+describe("lançamentos de uma conta recorrente (M2-22)", () => {
+  it("filtra por recorrência, junto com período, página e lixeira", async () => {
+    const { user, accountId } = await setup();
+    const rentId = (await user.post("/v1/recurrences").send(rent(accountId))).body.id as string;
+    await user.post("/v1/recurrences").send(rent(accountId, { description: "Internet" }));
+    await user
+      .post("/v1/entries")
+      .send({ kind: "expense", amount: 1_000, accountId, date: firstOfMonth(today) });
+    const newestFirst = (await generated(rentId)).reverse();
+    const ids = newestFirst.map((e) => e.id);
+    const idsOf = (body: { items: Entry[] }) => body.items.map((e) => e.id);
+
+    const all = await user.get(`/v1/entries?recurrenceId=${rentId}`);
+    expect(all.status).toBe(200);
+    expect(idsOf(all.body)).toEqual(ids);
+
+    const { date } = newestFirst[1]!;
+    const oneDay = await user.get(`/v1/entries?recurrenceId=${rentId}&from=${date}&to=${date}`);
+    expect(idsOf(oneDay.body)).toEqual([ids[1]]);
+
+    const first = await user.get(`/v1/entries?recurrenceId=${rentId}&limit=3`);
+    expect(idsOf(first.body)).toEqual(ids.slice(0, 3));
+    const second = await user.get(
+      `/v1/entries?recurrenceId=${rentId}&limit=3&cursor=${first.body.nextCursor}`,
+    );
+    expect(idsOf(second.body)).toEqual(ids.slice(3));
+    expect(second.body.nextCursor).toBeNull();
+
+    expect((await user.del(`/v1/entries/${ids[0]}`)).status).toBe(204);
+    const left = await user.get(`/v1/entries?recurrenceId=${rentId}`);
+    expect(idsOf(left.body)).toEqual(ids.slice(1));
+    const trash = await user.get(`/v1/entries?recurrenceId=${rentId}&trash=true`);
+    expect(idsOf(trash.body)).toEqual([ids[0]]);
+  });
+
+  it("recusa id inválido", async () => {
+    const { user } = await setup();
+    expect((await user.get("/v1/entries?recurrenceId=aluguel")).status).toBe(400);
+  });
+});
+
 describe("agendador (RNF-DAD-13)", () => {
   it("não gera quando a recorrência é pausada depois da seleção do agendador", async () => {
     const { user, accountId } = await setup();

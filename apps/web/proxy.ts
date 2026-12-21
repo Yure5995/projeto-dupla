@@ -10,6 +10,8 @@ export function proxy(request: NextRequest) {
     `style-src 'self'${dev ? " 'unsafe-inline'" : ""}`,
     "img-src 'self' data:",
     `connect-src 'self'${dev ? " ws://127.0.0.1:* ws://localhost:*" : ""}`,
+    // O service worker do uso sem internet (M7-19). Com 'strict-dynamic', o script-src não libera o /sw.js.
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
