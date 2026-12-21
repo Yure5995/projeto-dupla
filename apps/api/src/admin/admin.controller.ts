@@ -10,6 +10,7 @@ import { ADMIN_COOKIE, AdminCookie } from "./admin-cookie";
 import { type AdminContext, BeforeSecondFactor, CurrentAdmin } from "./admin-route";
 import { AdminSessionsService } from "./admin-sessions.service";
 import { AdminLoginDto, SecondFactorDto, SetupSecondFactorDto } from "./admin.schemas";
+import { RevealService } from "./reveal.service";
 
 // Entrada do painel (docs/PAINEL-ADMIN.md). O código do e-mail é pedido no `POST /v1/auth/code`, como no app.
 @ApiTags("admin")
@@ -19,6 +20,7 @@ export class AdminController {
     private readonly auth: AdminAuthService,
     private readonly sessions: AdminSessionsService,
     private readonly cookie: AdminCookie,
+    private readonly reveals: RevealService,
   ) {}
 
   @Public()
@@ -79,5 +81,14 @@ export class AdminController {
       email: await this.auth.emailOf(admin.userId),
       sessionExpiresAt: admin.expiresAt.toISOString(),
     };
+  }
+
+  /** "Mostrar" o próprio e-mail. É POST porque cada chamada grava na auditoria. */
+  @Post("me/email/reveal")
+  @HttpCode(200)
+  revealEmail(@CurrentAdmin() admin: AdminContext) {
+    return this.reveals.reveal(admin, { userId: admin.userId, fields: ["email"] }, async () => ({
+      email: await this.auth.emailOf(admin.userId),
+    }));
   }
 }

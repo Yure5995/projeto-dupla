@@ -168,7 +168,7 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 
 **Assinaturas**
 - [x] **RF-ASS-01** Lista das assinaturas (streaming, academia, apps) com o total por mês e por ano.
-- [ ] **RF-ASS-02** ⏬ Detectar possíveis assinaturas nos lançamentos importados e perguntar se são.
+- [x] **RF-ASS-02** ⏬ Detectar possíveis assinaturas nos lançamentos importados e perguntar se são.
 
 **Orçamento — "quanto ainda posso gastar?"**
 - [x] **RF-ORC-01** Valor livre no mês e por dia.
@@ -250,7 +250,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [ ] **RF-PRE-01** Botão "Quero o Premium" com preço, sem cobrança; registra o clique e agradece.
 
 ### 3.13 Painel interno (só para vocês dois)
-- [ ] **RF-ADM-01** Login separado, só para administradores.
+- [x] **RF-ADM-01** Login separado, só para administradores.
 - [ ] **RF-ADM-02** Ver as métricas das hipóteses (seção 8 deste documento): diagnóstico concluído, mudança de caminho, uso na semana 4, encaminhamentos, cliques no Premium.
 - [ ] **RF-ADM-03** Ver e atualizar os encaminhamentos a parceiros.
 - [ ] **RF-ADM-04** Cadastrar parceiros, taxas e comissões.
@@ -459,7 +459,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 **Auditoria, painel e segredos**
 - [ ] **RNF-SEG-38** Log de auditoria separado, só de acréscimo, guardado por no mínimo 6 meses: login, falha, troca de contato, exportação, exclusão, consentimento, envio a parceiro, acesso de admin.
 - [ ] **RNF-SEG-39** Filtro automático nos logs e no monitoramento de erros que remove corpo da requisição, cookies, tokens, e-mail e telefone.
-- [ ] **RNF-SEG-40** Painel interno com papel de admin guardado no servidor, segundo fator obrigatório, sessão curta e dados mascarados por padrão.
+- [x] **RNF-SEG-40** Painel interno com papel de admin guardado no servidor, segundo fator obrigatório, sessão curta e dados mascarados por padrão.
 - [ ] **RNF-SEG-41** Segredos de homologação e produção no cofre da hospedagem; verificador de segredos no CI e no push; teto de gasto nas chaves de IA e de envio de código.
 - [ ] **RNF-SEG-42** Limites mais rígidos nas rotas caras ou sensíveis: login, envio de código, IA, upload e exportação.
 - [ ] **RNF-SEG-43** Plano de incidente com responsável, como conter, prazo para avisar a ANPD e as pessoas, e um ensaio antes do beta.

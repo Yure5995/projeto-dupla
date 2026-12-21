@@ -58,6 +58,15 @@ const schema = z
     // Monitoramento de erros (RNF-OPE-03), opcional: endereço que recebe um POST a cada erro 500.
     // Sem valor, os erros ficam só no log. Ver docs/DEPLOY.md.
     ERROR_REPORT_URL: z.url().optional(),
+
+    // Assistente (M5-02). "off" não manda nada para a IA; "fake" é só para testes e CI. O provedor de
+    // verdade, com a chave dele, entra depois da D-18.
+    AI_PROVIDER: z.enum(["off", "fake"]).default("off"),
+    // Teto de gasto com a IA por dia (São Paulo), em centavos. Passou, o assistente fica fora do ar até o
+    // dia seguinte.
+    AI_DAILY_BUDGET_CENTS: z.coerce.number().int().min(0).max(100_000_000).default(500),
+    // Tempo máximo de uma resposta da IA, em milissegundos.
+    AI_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(120_000).default(30_000),
   })
   .refine(
     (env) => env.NODE_ENV !== "production" || !["console", "memory"].includes(env.MAIL_TRANSPORT),
@@ -66,6 +75,10 @@ const schema = z
       path: ["MAIL_TRANSPORT"],
     },
   )
+  .refine((env) => env.NODE_ENV !== "production" || env.AI_PROVIDER !== "fake", {
+    message: "Em produção o assistente não pode usar o provedor falso.",
+    path: ["AI_PROVIDER"],
+  })
   .refine((env) => env.MAIL_TRANSPORT !== "resend" || (env.RESEND_API_KEY && env.EMAIL_FROM), {
     message: "Com MAIL_TRANSPORT=resend, preencha RESEND_API_KEY e EMAIL_FROM (D-14).",
     path: ["RESEND_API_KEY"],
