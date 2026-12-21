@@ -9,6 +9,7 @@
   margin: 4px 0 0;
 }
 .log {
+  margin-top: 12px;
   max-height: 60vh;
   overflow-y: auto;
 }
