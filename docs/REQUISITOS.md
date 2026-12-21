@@ -223,7 +223,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 ### 3.7 Parceiros e encaminhamento
 - [ ] **RF-PAR-01** Botão "quero falar com um parceiro" no plano escolhido (consórcio ou financiamento).
 - [ ] **RF-PAR-02** Pedir consentimento antes de enviar qualquer dado ao parceiro, dizendo quais dados vão.
-- [ ] **RF-PAR-03** Registrar o encaminhamento (lead) e o status: enviado, em conversa, contratado, desistiu.
+- [x] **RF-PAR-03** Registrar o encaminhamento (lead) e o status: enviado, em conversa, contratado, desistiu.
 - [x] **RF-PAR-04** Cadastro interno de parceiros com taxas e comissão (usado pelo comparador).
 
 ### 3.8 Assistente com IA
