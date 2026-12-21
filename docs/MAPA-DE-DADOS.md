@@ -79,6 +79,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 |---|---|---|---|
 | Envio ao parceiro (lead) e consentimento por item | M4-12 (Oman) | **Consentimento** | Vão só nome, contato e valor da meta; renda e dívidas só se a pessoa marcar (RNF-SEG-33). Linha detalhada entra com o M4-12 |
 | Gasto do dia com a IA | M5-02 (Oman), tabela `ai_spend_days` | — | Sem dado pessoal: só o dia e o valor, para o teto de gasto |
+| Gasto do dia com a IA por pessoa | M7-14 (Oman), tabela `ai_user_spend_days` | Interesse | Id da pessoa, dia, valor e quantos pedidos, nada da conversa. Serve para o teto de cada pessoa e para medir o custo por usuário (RNF-OPE-04), que sai só somado. Some com a conta; ⏳ prazo de guarda a combinar na limpeza automática (M7-10, #315) |
 | Número de WhatsApp e áudio | M5-09/10/13 (Oman) | **Consentimento** | Só se a D-04 aprovar; áudio apagado depois de transcrito (RNF-SEG-30) |
 | Preferências de lembrete | M6 | Contrato | — |
 | Comprovante anexado | M3-21 | Contrato | Onde guardar ainda não decidido |

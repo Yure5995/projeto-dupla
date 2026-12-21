@@ -83,10 +83,27 @@ A API limita pedidos de código por IP (`AUTH_CODES_PER_IP_PER_DAY`). Com a Verc
 proxies, por isso `TRUST_PROXY=2`. Depois do primeiro deploy, peça um código pela web e veja no log do Render se o
 IP registrado é o seu (e não um IP da Vercel ou do Render). Se não for, ajuste `TRUST_PROXY` e anote aqui.
 
+## Teto de gasto nas chaves (M7-14, RNF-SEG-41)
+A API já tem os próprios tetos, que valem antes de qualquer cobrança:
+- **IA:** `AI_DAILY_BUDGET_CENTS` (todo mundo, padrão R$ 5,00 por dia) e `AI_USER_DAILY_BUDGET_CENTS` (cada pessoa,
+  padrão R$ 0,50 por dia). Passou, o assistente fica fora do ar até o dia seguinte. Hoje não sai nada para a IA
+  (`AI_PROVIDER=off`).
+- **Código de login por e-mail:** `AUTH_CODES_PER_EMAIL_PER_DAY`, `AUTH_CODES_PER_IP_PER_DAY` e
+  `AUTH_CODES_PER_DAY_TOTAL` (padrão 2.000 por dia).
+
+O teto **no painel do fornecedor** é a segunda trava, para o caso de a API errar ou a chave vazar. Quem tem a
+conta liga uma vez:
+1. **IA (depois da D-18, #193):** no console da AWS, **Billing → Budgets → Create budget**, valor mensal um pouco
+   acima de 30 × `AI_DAILY_BUDGET_CENTS`, com aviso por e-mail em 80% e 100%. A chave da API fica num usuário do IAM
+   que só pode chamar o modelo escolhido.
+2. **Resend:** o plano grátis já para em 100 e-mails por dia. Num plano pago, ligar o aviso de uso no painel.
+3. Anotar aqui a data e quem ligou cada um.
+
 ## Monitoramento de erros
 Sem pacote novo, por enquanto: a API (`AllErrorsFilter`) e a web (`apps/web/instrumentation.ts`) mandam um POST
 para `ERROR_REPORT_URL` a cada erro 500, com o tipo, a pilha, o serviço e a hora. Nunca vão o corpo da
-requisição, a query ou dados de pessoa (RNF-SEG-39). Sem a variável, os erros ficam só nos logs do Render e da
+requisição, a query ou dados de pessoa (RNF-SEG-39). A mensagem e a pilha passam antes pelo `scrubForLog`
+(`apps/api/src/common/log-scrub.ts`), que tira e-mail, telefone, CPF, número de conta, token e código (M7-14). Sem a variável, os erros ficam só nos logs do Render e da
 Vercel. Sugestão para depois: ligar num serviço de verdade (Sentry, Better Stack…) quando os dois escolherem,
 numa decisão própria no `docs/DECISOES.md`.
 

@@ -24,6 +24,7 @@ model User {
   aiMessages       AiMessage[]
   aiMessageDays    AiMessageDay[]
   admin            Admin?
+  aiSpendDays      AiUserSpendDay[]
 
   @@map("users")
 }

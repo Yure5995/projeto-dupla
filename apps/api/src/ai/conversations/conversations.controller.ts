@@ -4,6 +4,7 @@ import { Throttle } from "@nestjs/throttler";
 
 import { CurrentAuth } from "../../auth/auth.guard";
 import type { AuthContext } from "../../auth/sessions.service";
+import { ROUTE_LIMITS } from "../../common/throttle-limits";
 import { ConversationIdDto, SendMessageDto } from "./conversations.schemas";
 import { ConversationsService } from "./conversations.service";
 
@@ -33,7 +34,7 @@ export class ConversationsController {
   /** Manda uma mensagem e devolve a resposta do assistente. Rota cara: limite mais rígido (RNF-SEG-42). */
   @Post(":id/messages")
   @HttpCode(201)
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ default: ROUTE_LIMITS.ai })
   send(
     @CurrentAuth() auth: AuthContext,
     @Param() params: ConversationIdDto,
