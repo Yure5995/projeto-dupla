@@ -22,6 +22,11 @@ export const copy = {
     preview: "Prévia com dados de exemplo.",
     loading: "Carregando…",
     owed: "Quanto deve",
+    owedUnknown: "Não informado",
+    debtsWithoutBalance: (count: number) =>
+      count === 1
+        ? "1 dívida está sem o valor que falta, e por isso não entrou em Quanto deve."
+        : `${count} dívidas estão sem o valor que falta, e por isso não entraram em Quanto deve.`,
     signIn: "Entrar",
     summary: "Retrato do mês",
     income: "Entrou",
@@ -44,12 +49,6 @@ export const copy = {
   },
   control: {
     title: "Controle",
-    accounts: "Contas",
-    bank: "Conta corrente",
-    wallet: "Carteira digital",
-    recent: "Últimos lançamentos",
-    market: "Mercado",
-    transport: "Transporte",
   },
   sections: {
     planejar: {
