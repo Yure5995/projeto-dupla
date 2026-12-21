@@ -244,7 +244,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [ ] **RF-LEM-03** A pessoa escolhe o canal e o horário, e pode desligar. Começa por e-mail; notificação no iPhone só funciona com o app instalado; WhatsApp 🟡.
 
 ### 3.11 Índice Rumo (simples)
-- [ ] **RF-IND-01** Nota simples de organização + progresso da meta, com explicação de como melhorar.
+- [x] **RF-IND-01** Nota simples de organização + progresso da meta, com explicação de como melhorar.
 
 ### 3.12 Teste do Premium
 - [ ] **RF-PRE-01** Botão "Quero o Premium" com preço, sem cobrança; registra o clique e agradece.

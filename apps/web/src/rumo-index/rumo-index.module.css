@@ -1,0 +1,72 @@
+/* Tela do Índice Rumo (M6-10). Arquivo próprio para não cruzar com o globals.css dos outros PRs. */
+.grid {
+  display: grid;
+  gap: 16px;
+  margin-top: 8px;
+}
+.score {
+  margin: 0 0 4px;
+  font-size: 1.2rem;
+}
+.score strong {
+  font-size: 3rem;
+  line-height: 1;
+}
+.notYet {
+  margin: 0 0 4px;
+  font-size: 1.4rem;
+  font-weight: 750;
+}
+.factors {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+}
+.factors li {
+  display: grid;
+  gap: 6px;
+}
+.factors h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.factors p {
+  margin: 0;
+}
+.rowHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pending .rowHead strong {
+  font-weight: 600;
+}
+.improve {
+  font-size: 0.95rem;
+}
+.bar {
+  width: 100%;
+  height: 14px;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--pale);
+  accent-color: var(--blue);
+}
+.bar::-webkit-progress-bar {
+  background: var(--pale);
+  border-radius: 999px;
+}
+.bar::-webkit-progress-value {
+  background: var(--blue);
+  border-radius: 999px;
+}
+.bar::-moz-progress-bar {
+  background: var(--blue);
+  border-radius: 999px;
+}
