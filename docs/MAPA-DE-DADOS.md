@@ -46,30 +46,33 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 
 | Dado | Tabela | Para quê | Base | Como fica guardado | Por quanto tempo |
 |---|---|---|---|---|---|
-| Contas e cartões (nome, tipo, limite, fechamento e vencimento) | `accounts`, `card_settings`, `invoices` | Saldo, fatura e limite disponível | Contrato | Valores em centavos; nome em texto | Enquanto a conta existir |
+| Contas, cartões, investimentos e bens (nome, tipo, limite, fechamento e vencimento; o valor do investimento ou bem é o saldo da conta, M3-29) | `accounts`, `card_settings`, `invoices` | Saldo, fatura, limite disponível e patrimônio | Contrato | Valores em centavos; nome em texto | Enquanto a conta existir |
 | Lançamentos (data, valor, descrição, categoria, pago) | `entries`, `movements`, `entry_categories` | Controle do dia a dia, retrato do mês, fluxo de caixa | Contrato | Observações cifradas (`notesCiphertext`); valores em texto claro, protegidos pelo acesso (RNF-SEG-02) | Enquanto a conta existir; apagado vai para a lixeira (RNF-DAD-10) |
 | Parcelamentos e recorrências | `installment_purchases`, `recurrences` | Gerar parcelas e contas fixas | Contrato | Regra e valores | Enquanto a conta existir |
 | Categorias | `categories` | Organizar os gastos | Contrato | Texto | Enquanto a conta existir |
 | Orçamento | `budgets`, `budget_limits` | Limite por categoria e alertas | Contrato | Valores em centavos | Enquanto a conta existir |
 | Dívidas do diagnóstico | `debts` | Retrato das dívidas (M3-11, M3-12) | Contrato | Tipo, parcela, parcelas restantes, saldo e juros (podem ficar vazios) | Enquanto a conta existir |
+| Respostas do diagnóstico em andamento (renda, gastos fixos e dívidas) | Só no navegador da pessoa (`localStorage`, `rumo.diagnosis.answers.v1`) | Continuar o diagnóstico de onde parou (RF-DIA-06) | Contrato | Valores em texto claro, só depois do login, com o id da conta | Até concluir ou sair da conta; sem mexer por 24 horas, deixam de valer e são apagadas na próxima vez que o diagnóstico abrir |
 | Histórico de mudanças | `audit_logs` | Saber quem mudou o quê e quando (RNF-DAD-10) | Interesse | Valor antigo e novo | ⏳ prazo a definir (RNF-SEG-34) |
 | Proteção contra envio duplicado | `idempotency_keys` | Clique duplo não duplica (RNF-DAD-07) | Contrato | Resposta guardada cifrada (AES-256-GCM), porque repete as observações | 24 horas; apagada quando alguém usa a chave vencida; ⏳ limpeza automática |
 | Lembrete de conta já enviado | `bill_reminders` | Não lembrar duas vezes da mesma conta (M3-14) | Contrato | Só o lançamento, o vencimento lembrado e a hora do envio | Some junto com o lançamento apagado de vez; ⏳ sem limpeza automática (RNF-SEG-34) |
+| Meta e aportes | `goals`, `goal_contributions` | Progresso da meta e, depois, o comparador (M4-09, M4-03) | Contrato | Tipo do bem, valor, o que já estava guardado e mês desejado; aportes com data e valor, em centavos | Enquanto a conta existir; some junto com o espaço |
+| Aviso de fechamento do mês já enviado | `month_closings` | Não avisar duas vezes do mesmo mês fechado (M3-30) | Contrato | Só o espaço, o mês (`AAAA-MM`) e a hora do envio; o resumo não é guardado, a rota calcula na hora | Some junto com o espaço; ⏳ sem limpeza automática (RNF-SEG-34) |
 | Extrato importado (M3-16, em PR) | tabela da prévia | Prévia antes de criar os lançamentos | Contrato | **O arquivo não é guardado**, só as linhas lidas | Prévia vence em 24 horas |
 | Lição concluída (da pessoa, não do espaço) | `lesson_completions` | Mostrar o progresso nas lições em qualquer aparelho (M6-04) | Contrato | Só qual lição e quando; desmarcar apaga a linha | Enquanto a conta existir |
 | Parceiros, taxas e comissão | `partners`, `partner_terms` | Comparador (M4-11) | — | **Sem dado de pessoa**: cadastro interno de empresas | Sem prazo; parceiro que sai é arquivado |
+| Cópia para abrir sem internet (M7-19) | No aparelho da pessoa: cache `rumo-dados` do navegador (`apps/web/public/sw.js`) | Mostrar as telas já abertas sem internet, só para leitura (RNF-DES-02) | Contrato | Última resposta de cada leitura da API (saldos, lançamentos e o resto que a tela abriu); nunca login, exportação ou arquivo baixado. As páginas guardadas em `rumo-paginas-*` não têm dado da pessoa | Até sair da conta, entrar de novo (pode ser outra pessoa) ou a sessão acabar: nessas horas o cache é apagado |
 
 ### 3.3 Métricas de uso
 
 | Dado | Tabela | Para quê | Base | Como fica guardado | Por quanto tempo |
 |---|---|---|---|---|---|
-| Eventos `account_created`, `entry_created`, `budget_saved`, `diagnosis_completed`, `lesson_completed` (só qual lição) | `usage_events` | Medir as hipóteses da seção 8 do REQUISITOS | Interesse | **Sem ligação com a pessoa** (não há id de usuário) e sem valores; `assertSafeEvent` barra campo pessoal | ⏳ prazo a definir |
+| Eventos `account_created`, `entry_created`, `budget_saved`, `diagnosis_completed`, `lesson_completed` (só qual lição), `goal_created` (só tipo do bem e meses até o prazo), `net_worth_item_created` (só o tipo, investimento ou bem, e se é o primeiro), `plan_generated` (só tipo do bem e quantas opções saíram) | `usage_events` | Medir as hipóteses da seção 8 do REQUISITOS | Interesse | **Sem ligação com a pessoa** (não há id de usuário) e sem valores; `assertSafeEvent` barra campo pessoal | ⏳ prazo a definir |
 
 ### 3.4 O que vem nos próximos marcos (⏳)
 
 | Dado | Tarefa | Base proposta | Observação |
 |---|---|---|---|
-| Meta e aportes | M4-09 (Oman) | Contrato | Valor, prazo e tipo do bem |
 | Plano escolhido e premissas | M4-04 (Yure) | Contrato | Guarda a versão do motor |
 | Envio ao parceiro (lead) e consentimento por item | M4-12 (Oman) | **Consentimento** | Vão só nome, contato e valor da meta; renda e dívidas só se a pessoa marcar (RNF-SEG-33). Linha detalhada entra com o M4-12 |
 | Conversas com a IA | M5-04 (Yure) | Contrato | ⏳ D-18: o que pode ir para a IA; RNF-SEG-34 propõe 90 dias |
