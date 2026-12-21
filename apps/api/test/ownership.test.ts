@@ -805,6 +805,21 @@ const cases: Record<string, Case> = {
     expect((await ana.get("/v1/cash-flow")).body.accountIds).toContain(accountId);
   },
 
+  "GET /v1/reports/:month": async (ana, bia) => {
+    const { categoryId } = await anaBudget(ana, "2026-06");
+    const { tag } = await anaTag(ana);
+    const { accountId } = await anaEntry(ana);
+    expect((await ana.get("/v1/reports/2026-06")).body.byCategory.total).toBe(5_000);
+    const attempt = await bia.get("/v1/reports/2026-06");
+    expect(attempt.status).toBe(200);
+    expect(attempt.body).toMatchObject({ byCategory: { total: 0, categories: [] }, biggest: [] });
+    // Filtrar pelo que é da Ana responde como se não existisse.
+    expect((await bia.get(`/v1/reports/2026-06?categoryId=${categoryId}`)).status).toBe(404);
+    expect((await bia.get(`/v1/reports/2026-12?tagId=${tag.id}`)).status).toBe(404);
+    expect((await bia.get(`/v1/reports/2026-12?accountId=${accountId}`)).status).toBe(404);
+    expect((await bia.get(`/v1/reports/2026-12?cardId=${accountId}`)).status).toBe(404);
+  },
+
   "GET /v1/alerts": async (ana, bia) => {
     const { accountId } = await anaEntry(ana);
     const spend = await ana.post("/v1/entries").send({
