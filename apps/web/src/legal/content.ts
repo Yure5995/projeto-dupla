@@ -152,7 +152,7 @@ export const storedData = {
       name: "Preferências de lembrete",
       purpose: "Mandar os lembretes de conta a vencer e de aporte da meta só se você quiser.",
       detail:
-        "Se cada lembrete está ligado, por onde chega e a partir de que horas. Você muda na aba Mais, em Lembretes.",
+        "Se cada lembrete está ligado, por onde chega e a partir de que horas. Se o último envio de um lembrete falhou, só a hora da falha, que some no próximo envio que der certo. Você muda na aba Mais, em Lembretes.",
       retention: "Enquanto a conta existir.",
     },
     {
@@ -193,6 +193,14 @@ export const storedData = {
       purpose: "Calcular saldo, resumo do mês e planos de compra.",
       detail: "Contas, lançamentos e metas que você digitar. Não pedimos a senha do seu banco.",
       retention: "Enquanto a conta existir ou até você apagar.",
+    },
+    {
+      name: "Pedidos a parceiros",
+      purpose: "Mandar o seu pedido de contato e mostrar quem recebeu os seus dados.",
+      detail:
+        "Só existe se você pedir. Guardamos a sua autorização e, cifrado, o que foi enviado: nome, e-mail e valor da meta, e renda e dívidas se você marcar. O CPF não vai.",
+      retention:
+        "Enquanto a conta existir. Revogar não apaga o registro nem o e-mail que o parceiro já recebeu.",
     },
   ],
   labels: { purpose: "Para quê", detail: "Como", retention: "Por quanto tempo" },

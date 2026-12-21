@@ -105,10 +105,14 @@ describe("lembrete de conta a vencer", () => {
     const first = await service.run(noon("2034-09-15"));
     expect(first.failed).toBeGreaterThanOrEqual(1);
     expect(remindersTo(user)).toEqual([]);
+    // A falha aparece nas preferências (M6-06).
+    const failed = (await user.get("/v1/me/reminders")).body.items[0];
+    expect(failed).toMatchObject({ kind: "bill", lastFailureAt: noon("2034-09-15").toISOString() });
 
     send.mockRestore();
     await service.run(noon("2034-09-15"));
     expect(remindersTo(user)).toEqual([{ to: user.email, count: 1 }]);
+    expect((await user.get("/v1/me/reminders")).body.items[0]).not.toHaveProperty("lastFailureAt");
   });
 
   it("segue a preferência de cada pessoa: desligado não manda, e cada uma recebe no próprio horário", async () => {
