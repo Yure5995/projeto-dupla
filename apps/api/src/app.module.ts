@@ -18,6 +18,7 @@ import { CategoryRulesModule } from "./category-rules/category-rules.module";
 import { CsrfGuard } from "./common/csrf.guard";
 import { AllErrorsFilter } from "./common/error.filter";
 import { buildLoggerParams } from "./common/logging";
+import { DEFAULT_LIMIT } from "./common/throttle-limits";
 import { readEnv } from "./config/env";
 import { DatabaseModule } from "./database/database.module";
 import { DebtsModule } from "./debts/debts.module";
@@ -49,7 +50,7 @@ const env = readEnv();
   imports: [
     LoggerModule.forRoot(buildLoggerParams(env)),
     // Limite geral por IP (RNF-API-09). Rotas sensíveis terão limites próprios (RNF-SEG-42).
-    ThrottlerModule.forRoot([{ name: "default", ttl: 60_000, limit: 120 }]),
+    ThrottlerModule.forRoot([{ name: "default", ...DEFAULT_LIMIT }]),
     DatabaseModule,
     // Cada área nova entra aqui, uma linha por módulo, sempre no fim da lista.
     AnalyticsModule,

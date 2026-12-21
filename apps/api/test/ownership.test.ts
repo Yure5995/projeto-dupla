@@ -1139,17 +1139,6 @@ const cases: Record<string, Case> = {
     expect(await lessonsDone(ana)).toContain("financing");
   },
 
-  "GET /v1/admin/me": adminOnly("get", "/v1/admin/me"),
-  "POST /v1/admin/me/email/reveal": adminOnly("post", "/v1/admin/me/email/reveal"),
-  "POST /v1/admin/second-factor": adminOnly("post", "/v1/admin/second-factor", { code: "123456" }),
-  "POST /v1/admin/second-factor/setup": adminOnly("post", "/v1/admin/second-factor/setup", {
-    setupCode: "AAAA",
-  }),
-  "POST /v1/admin/second-factor/confirm": adminOnly("post", "/v1/admin/second-factor/confirm", {
-    code: "123456",
-  }),
-  "GET /v1/admin/metrics": adminOnly("get", "/v1/admin/metrics"),
-
   "GET /v1/premium": async (ana, bia) => {
     await ana.put("/v1/premium/interest");
     expect((await ana.get("/v1/premium")).body.interestedThisMonth).toBe(true);
@@ -1160,6 +1149,17 @@ const cases: Record<string, Case> = {
     expect((await bia.put("/v1/premium/interest")).status).toBe(200);
     expect((await ana.get("/v1/premium")).body.interestedThisMonth).toBe(false);
   },
+
+  "GET /v1/admin/me": adminOnly("get", "/v1/admin/me"),
+  "POST /v1/admin/me/email/reveal": adminOnly("post", "/v1/admin/me/email/reveal"),
+  "POST /v1/admin/second-factor": adminOnly("post", "/v1/admin/second-factor", { code: "123456" }),
+  "POST /v1/admin/second-factor/setup": adminOnly("post", "/v1/admin/second-factor/setup", {
+    setupCode: "AAAA",
+  }),
+  "POST /v1/admin/second-factor/confirm": adminOnly("post", "/v1/admin/second-factor/confirm", {
+    code: "123456",
+  }),
+  "GET /v1/admin/metrics": adminOnly("get", "/v1/admin/metrics"),
 
   "GET /v1/index": async (ana, bia) => {
     await anaEntry(ana);
