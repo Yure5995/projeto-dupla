@@ -100,6 +100,10 @@
 .tableWrap {
   overflow-x: auto;
 }
+.tableWrap:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
 .table {
   width: 100%;
   border-collapse: collapse;
