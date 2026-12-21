@@ -2,19 +2,19 @@ import Link from "next/link";
 import { Card } from "../../src/components";
 import { copy } from "../../src/copy";
 import { diagnosisCopy } from "../../src/diagnosis/copy";
-import { goalCopy } from "../../src/goals/copy";
-import { Goal } from "../../src/goals/goal";
 import { lessonScreenCopy } from "../../src/lessons/screen-copy";
+import { planCopy } from "../../src/plans/copy";
+import { PlanTab } from "../../src/plans/plan-tab";
 
-// Aba Planejar: a meta vem primeiro (M4-10); o comparador (M4-05) entra depois.
+// Aba Planejar: a meta vem primeiro (M4-10) e o comparador de caminhos depois (M4-05).
 export default function Page() {
   const text = copy.sections.planejar;
   return (
     <>
       <h1>{text.title}</h1>
-      <Goal />
+      <PlanTab />
       <Card title={text.heading}>
-        <p className="muted">{goalCopy.compareSoon}</p>
+        <p className="muted">{planCopy.diagnosis}</p>
         <Link className="auth-link" href="/diagnostico">
           {diagnosisCopy.open}
         </Link>
