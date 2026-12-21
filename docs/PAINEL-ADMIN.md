@@ -38,6 +38,24 @@ login) ou `403 second_factor_required`. Não existe renovação: venceu, entra d
 Na tela de cadastro, desenhe o QR code no próprio navegador. O `otpauthUrl` leva o segredo: não pode ir para um site
 que gera QR code, para o log nem para o armazenamento do navegador.
 
+## Encaminhamentos e parceiros (M7-07)
+
+Rotas para a tela do M7-08. Todas seguem as regras acima: sessão do painel com segundo fator e e-mail mascarado
+(inclusive o `contactEmail` do parceiro). Cada mudança vai para o log de auditoria na mesma transação; ver a lista de
+pedidos também grava quem viu o pedido de quem.
+
+| Rota | Corpo | Sucesso | Erros próprios |
+|---|---|---|---|
+| `GET /v1/admin/partner-leads?status=&partnerId=&limit=&cursor=` | — | `200 { items, nextCursor }`, do mais novo para o mais antigo. Cada item: `id`, `partner { id, name }`, `path`, `status`, `revoked`, `createdAt`, `sentAt`, `closedAt`. Nada da pessoa | `400` filtro inválido |
+| `PATCH /v1/admin/partner-leads/:id` | `{ status }`: `sent`, `in_conversation`, `contracted` ou `gave_up` | `200` com o pedido. Contratado e desistiu encerram; voltar atrás reabre | `404 not_found`, `409 lead_not_sent`, `409 lead_other_open` |
+| `GET /v1/admin/partners` | — | `200 { items }`. Cada parceiro com `active` e `terms`; `current: true` marca a taxa que vale hoje para cada bem | — |
+| `POST /v1/admin/partners` | `{ key, kind, name, fictitious, contactEmail?, terms: [...] }` | `201` com o parceiro | `409 partner_key_taken`, `422 repeated_terms`, `422 real_email_in_fictitious`, `422 fictitious_in_production` |
+| `PATCH /v1/admin/partners/:id` | ao menos um de `{ name, contactEmail, active }` | `200` com o parceiro | `404 not_found`, `422 real_email_in_fictitious` |
+| `PUT /v1/admin/partners/:id/terms` | uma linha de taxas, nos campos do arquivo de carga | `201` quando entrou uma data nova; `200` quando corrigiu uma data futura ou já estava igual | `404 not_found`, `409 terms_already_valid`, `422 terms_kind_mismatch` |
+
+Taxas seguem a regra da carga: a linha que já vale não muda. Para trocar uma taxa, cadastre outra com data de hoje em
+diante; a antiga fica no histórico. Taxas em pontos-base (1% = 100) e valores em centavos. A tela mostra em R$.
+
 ## Tela (M7-04)
 
 Fica em `/painel`, fora das 5 abas e sem link no app. O `AdminPanel` (layout de `/painel`) mostra a entrada ou, para
@@ -48,6 +66,13 @@ quem já entrou, o menu com a tela pedida.
 2. Passe todo erro da API pelo `closedBy` do `useAdmin()`: se a sessão acabou, ele volta para a entrada.
 3. Para dado pessoal, use o `MaskedValue`. Ele precisa de uma rota `POST` própria na API que chame o `RevealService`.
    O dado se esconde de novo depois de 1 minuto.
+
+**Encaminhamentos e parceiros (M7-08):** `/painel/encaminhamentos` e `/painel/parceiros`, com o cliente em
+`apps/web/src/admin/partners/` e os textos em `partners/copy.ts`. Chamam as rotas do M7-07; fora de produção, sem
+`NEXT_PUBLIC_AUTH_API=1`, usam dados de exemplo no mesmo formato. A tela mostra taxa em % e valor em R$ e converte
+para pontos-base e centavos antes de enviar. Os formulários não são controlados: se a API recusar, o que foi digitado
+fica na tela. O e-mail de contato do parceiro aparece mascarado e não tem "Mostrar", porque a API não tem rota para
+revelar esse campo.
 
 ## Dar, refazer e retirar o papel
 
