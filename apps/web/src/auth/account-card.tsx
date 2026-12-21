@@ -8,6 +8,7 @@ import { copy } from "../copy";
 import { authClient, type AuthResult } from "./client";
 import { authCopy } from "./copy";
 import { clearDiagnosisDraft } from "../diagnosis/draft";
+import { clearOfflineData } from "../offline/clear";
 
 const text = copy.sections.mais;
 
@@ -33,6 +34,8 @@ export function AccountCard() {
     setBusy(true);
     setError("");
     const result = await client.logout();
+    // Os dados guardados para abrir sem internet saem mesmo se a saída falhar (M7-19).
+    await clearOfflineData();
     setBusy(false);
     if (!result.ok) return setError(result.message);
     clearDiagnosisDraft();

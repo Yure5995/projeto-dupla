@@ -33,4 +33,9 @@ export const MAIL_TEXTS = {
         : `Você tem ${count} contas que vencem hoje ou amanhã.`) +
       "\n\nAbra o Rumo para ver quais são e marcar como pagas.",
   },
+  monthClosing: {
+    subject: (monthName: string) => `O fechamento de ${monthName} está pronto`,
+    text: (monthName: string) =>
+      `O mês de ${monthName} fechou.\n\nAbra o Rumo para ver quanto entrou, quanto saiu, quanto sobrou e onde você mais gastou.`,
+  },
 } as const;

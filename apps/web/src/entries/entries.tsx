@@ -2,22 +2,25 @@
 
 import { formatBRL, todayInSaoPaulo } from "@rumo/motor";
 import { moneyCentsSchema } from "@rumo/tipos";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Card, Money } from "../components";
 import {
   entriesClient,
+  signedCents,
   type AccountOption,
   type CategoryOption,
+  type EntrySearch,
   type EntryView,
   type TagOption,
 } from "./client";
 import { entriesCopy as text } from "./copy";
 import { EntryForm } from "./entry-form";
 import styles from "./entries.module.css";
-import { addMonths, brDate, monthBounds, monthLabel } from "./money";
+import { addMonths, brDate, monthBounds, monthLabel, parseSearch } from "./money";
 
 // Tela de lançamentos (M2-05, RF-LAN-01, 02, 07): os lançamentos do mês, do mais novo para o mais
 // antigo, com formulário para registrar, editar, marcar como pago e apagar (vai para a lixeira).
+// A busca (M3-26, RF-BUS-01) troca o mês por todos os meses, pelo texto ou pelo valor digitado.
 
 function flatten(categories: CategoryOption[]): Map<string, string> {
   const names = new Map<string, string>();
@@ -26,11 +29,6 @@ function flatten(categories: CategoryOption[]): Map<string, string> {
     for (const child of category.children) names.set(child.id, child.name);
   }
   return names;
-}
-
-/** Entrada soma, gasto subtrai. Transferência, ajuste e saldo inicial aparecem sem sinal. */
-function signed(entry: EntryView): number {
-  return entry.kind === "expense" ? -entry.amount : entry.amount;
 }
 
 export function Entries() {
@@ -44,6 +42,9 @@ export function Entries() {
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [tags, setTags] = useState<TagOption[]>([]);
   const [tagFilter, setTagFilter] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  /** Busca ativa: o termo como a pessoa digitou e o filtro que vai para a API. */
+  const [search, setSearch] = useState<{ term: string; filter: EntrySearch } | null>(null);
   const lastLoad = useRef(0);
   const [editing, setEditing] = useState<EntryView | null>(null);
   const [error, setError] = useState("");
@@ -72,15 +73,18 @@ export function Entries() {
       const { from, to } = monthBounds(month);
       setLoading(true);
       const thisLoad = ++lastLoad.current;
-      const result = await client.list(from, to, more, tagFilter || undefined);
-      // Trocou o mês ou a tag antes da resposta: só vale a última busca.
+      const tag = tagFilter || undefined;
+      const result = search
+        ? await client.search(search.filter, more, tag)
+        : await client.list(from, to, more, tag);
+      // Trocou o mês, a tag ou a busca antes da resposta: só vale a última.
       if (thisLoad !== lastLoad.current) return;
       setLoading(false);
       if (!result.ok) return setError(result.message);
       setEntries((current) => (more ? [...current, ...result.value.items] : result.value.items));
       setCursor(result.value.nextCursor);
     },
-    [client, month, tagFilter],
+    [client, month, tagFilter, search],
   );
 
   useEffect(() => {
@@ -94,8 +98,22 @@ export function Entries() {
     // Sem a tag do filtro, o lançamento salvo ficaria escondido.
     const hidden = tagFilter !== "" && !entry.tagIds.includes(tagFilter);
     if (hidden) setTagFilter("");
-    if (entry.date.slice(0, 7) !== month) setMonth(entry.date.slice(0, 7));
+    if (search) void load();
+    else if (entry.date.slice(0, 7) !== month) setMonth(entry.date.slice(0, 7));
     else if (!hidden) void load();
+  }
+
+  function runSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const filter = parseSearch(searchInput);
+    setStatus("");
+    setUndoId(null);
+    setSearch(filter ? { term: searchInput.trim(), filter } : null);
+  }
+
+  function clearSearch() {
+    setSearchInput("");
+    setSearch(null);
   }
 
   async function markPaid(entry: EntryView) {
@@ -190,33 +208,66 @@ export function Entries() {
       </p>
       <div className={`grid ${styles.grid}`}>
         <Card title={text.list} variant="full">
-          <nav className={styles.months} aria-label={text.monthLabel(monthLabel(month))}>
-            <button
-              type="button"
-              className={styles.button}
-              onClick={() => setMonth(addMonths(month, -1))}
-            >
-              <span aria-hidden="true">←</span> {text.previousMonth}
-            </button>
-            <strong aria-live="polite">{monthLabel(month)}</strong>
-            <button
-              type="button"
-              className={styles.button}
-              onClick={() => setMonth(addMonths(month, 1))}
-            >
-              {text.nextMonth} <span aria-hidden="true">→</span>
-            </button>
-          </nav>
-          <p className={styles.export}>
-            <button
-              type="button"
-              className={styles.button}
-              disabled={busy}
-              onClick={() => void exportMonth()}
-            >
-              {text.exportMonth}
-            </button>
-          </p>
+          <form className={styles.search} role="search" onSubmit={runSearch}>
+            <label htmlFor="entries-search">{text.search}</label>
+            <div className={styles.searchRow}>
+              <input
+                id="entries-search"
+                type="search"
+                value={searchInput}
+                maxLength={100}
+                placeholder={text.searchPlaceholder}
+                aria-describedby="entries-search-hint"
+                onChange={(event) => setSearchInput(event.target.value)}
+              />
+              <button type="submit" className={styles.button}>
+                {text.searchButton}
+              </button>
+              {search && (
+                <button type="button" className={styles.button} onClick={clearSearch}>
+                  {text.searchClear}
+                </button>
+              )}
+            </div>
+            <small id="entries-search-hint" className="muted">
+              {text.searchHint}
+            </small>
+          </form>
+          {search ? (
+            <p aria-live="polite">
+              <strong>{text.searchResults(search.term)}</strong>
+            </p>
+          ) : (
+            <nav className={styles.months} aria-label={text.monthLabel(monthLabel(month))}>
+              <button
+                type="button"
+                className={styles.button}
+                onClick={() => setMonth(addMonths(month, -1))}
+              >
+                <span aria-hidden="true">←</span> {text.previousMonth}
+              </button>
+              <strong aria-live="polite">{monthLabel(month)}</strong>
+              <button
+                type="button"
+                className={styles.button}
+                onClick={() => setMonth(addMonths(month, 1))}
+              >
+                {text.nextMonth} <span aria-hidden="true">→</span>
+              </button>
+            </nav>
+          )}
+          {!search && (
+            <p className={styles.export}>
+              <button
+                type="button"
+                className={styles.button}
+                disabled={busy}
+                onClick={() => void exportMonth()}
+              >
+                {text.exportMonth}
+              </button>
+            </p>
+          )}
           {tags.length > 0 && (
             <label className={styles.tagFilter}>
               {text.tagFilter}
@@ -233,7 +284,7 @@ export function Entries() {
           {loading && entries.length === 0 ? (
             <p className="muted">{text.loading}</p>
           ) : entries.length === 0 ? (
-            <p>{tagFilter ? text.emptyTag : text.empty}</p>
+            <p>{search ? text.emptySearch : tagFilter ? text.emptyTag : text.empty}</p>
           ) : (
             <ul className={styles.list}>
               {entries.map((entry) => (
@@ -256,7 +307,7 @@ export function Entries() {
                   </div>
                   <div className={styles.side}>
                     <Money
-                      cents={signed(entry)}
+                      cents={signedCents(entry)}
                       className={entry.kind === "income" ? "positive" : ""}
                     />
                     {editable(entry) && (

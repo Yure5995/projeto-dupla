@@ -39,7 +39,7 @@ export class HomeController {
     const today = todayInSaoPaulo();
     const month = today.slice(0, 7);
     const { from, to } = monthRange(month);
-    const [accounts, entries, upcoming] = await Promise.all([
+    const [accounts, entries, debts, upcoming] = await Promise.all([
       this.accounts.list(auth.userId, false),
       this.prisma.entry.findMany({
         where: {
@@ -56,8 +56,17 @@ export class HomeController {
           movements: { select: { accountId: true, amount: true } },
         },
       }),
+      this.prisma.debt.findMany({
+        where: { spaceId, deletedAt: null },
+        select: { remainingPrincipal: true },
+      }),
       this.upcoming(spaceId, today),
     ]);
+    // Entram todas as dívidas cadastradas (M2-26), também a de cartão: a compra no cartão é gravada como
+    // paga, então a fatura não está em `owed` e nada conta duas vezes.
+    const balances = debts.flatMap(({ remainingPrincipal }) =>
+      remainingPrincipal === null ? [] : [moneyCentsSchema.parse(Number(remainingPrincipal))],
+    );
     const summary = monthSummary(
       entries.map((entry) => ({
         kind: entry.kind,
@@ -69,8 +78,15 @@ export class HomeController {
         })),
       })),
       month,
+      { debts: balances },
     );
-    return { ...summary, balance: accounts.total, upcoming };
+    return {
+      ...summary,
+      balance: accounts.total,
+      /** Dívidas sem saldo informado: ficam fora de `owed`, e a tela avisa. */
+      debtsWithoutBalance: debts.length - balances.length,
+      upcoming,
+    };
   }
 
   /**
