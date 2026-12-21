@@ -7,6 +7,8 @@ export const adminCopy = {
   menu: "Menu do painel",
   menuItems: [
     { href: "/painel", label: "Início" },
+    { href: "/painel/encaminhamentos", label: "Encaminhamentos" },
+    { href: "/painel/parceiros", label: "Parceiros" },
     { href: "/painel/metricas", label: "Métricas" },
   ],
   logout: "Sair do painel",

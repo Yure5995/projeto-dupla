@@ -1,5 +1,5 @@
 import { civilDateToDb, todayInSaoPaulo } from "../common/civil-date";
-import type { PrismaClient } from "../generated/prisma/client";
+import type { PartnerTerms, Prisma, PrismaClient } from "../generated/prisma/client";
 import { PartnersFile } from "./partners.schemas";
 import { PARTNER_TEXTS as T } from "./partners.texts";
 
@@ -13,7 +13,11 @@ export interface LoadPartnersResult {
 /** Domínios reservados, que não entregam e-mail a ninguém (RFC 2606). */
 const RESERVED_DOMAIN = /[@.](test|example|invalid|example\.(com|net|org))$/i;
 
-type Terms = PartnersFile["partners"][number]["terms"][number];
+/** E-mail que chegaria a alguém de verdade. Parceiro fictício não pode ter um. */
+export const isRealEmail = (contactEmail: string | null | undefined) =>
+  !!contactEmail && !RESERVED_DOMAIN.test(contactEmail);
+
+export type Terms = PartnersFile["partners"][number]["terms"][number];
 
 /** Colunas da linha, com os campos do outro tipo de parceiro nulos. */
 function columns(terms: Terms) {
@@ -43,9 +47,8 @@ export async function loadPartners(
 ): Promise<LoadPartnersResult> {
   const file = PartnersFile.parse(input);
   if (file.fictitious && options.production) throw new Error(T.fictitiousInProduction);
-  const realEmail = ({ contactEmail }: { contactEmail?: string | null }) =>
-    !!contactEmail && !RESERVED_DOMAIN.test(contactEmail);
-  if (file.fictitious && file.partners.some(realEmail)) throw new Error(T.realEmailInFictitious);
+  if (file.fictitious && file.partners.some((p) => isRealEmail(p.contactEmail)))
+    throw new Error(T.realEmailInFictitious);
   const today = options.today ?? todayInSaoPaulo();
   const result: LoadPartnersResult = {
     partners: file.partners.length,
@@ -76,30 +79,43 @@ export async function loadPartners(
           });
 
       for (const terms of item.terms) {
-        const { assetKind } = terms;
-        const validFrom = civilDateToDb(terms.validFrom);
-        const values = columns(terms);
-        const sameAsset = (current?.terms ?? []).filter((t) => t.assetKind === assetKind);
-        const existing = sameAsset.find((t) => t.validFrom.getTime() === validFrom.getTime());
-        const names = Object.keys(values) as (keyof typeof values)[];
-        if (existing && names.every((name) => existing[name] === values[name])) {
-          result.unchanged++;
-          continue;
-        }
-        // Linha que já vale não muda, e data passada só entra quando o bem ainda não tinha taxa.
-        const rewritesPast = existing
-          ? terms.validFrom <= today
-          : terms.validFrom < today && sameAsset.length > 0;
-        if (rewritesPast) throw new Error(T.pastTerms(item.key, assetKind, terms.validFrom));
-        if (existing) {
-          await tx.partnerTerms.update({ where: { id: existing.id }, data: values });
-          result.updated++;
-        } else {
-          await tx.partnerTerms.create({ data: { partnerId, assetKind, validFrom, ...values } });
-          result.created++;
-        }
+        result[await saveTerms(tx, partnerId, item.key, current?.terms ?? [], terms, today)]++;
       }
     }
   });
   return result;
+}
+
+export class PastTermsError extends Error {}
+
+/**
+ * Grava uma linha de taxas (RF-PAR-04), na carga e no painel (M7-07). Taxa que já começou a valer não muda: a
+ * nova entra com outra data, e a antiga fica no histórico. Data passada só entra quando o bem ainda não tinha taxa.
+ */
+export async function saveTerms(
+  tx: Pick<Prisma.TransactionClient, "partnerTerms">,
+  partnerId: string,
+  partnerKey: string,
+  currentTerms: readonly PartnerTerms[],
+  terms: Terms,
+  today: string,
+): Promise<"created" | "updated" | "unchanged"> {
+  const { assetKind } = terms;
+  const validFrom = civilDateToDb(terms.validFrom);
+  const values = columns(terms);
+  const sameAsset = currentTerms.filter((t) => t.assetKind === assetKind);
+  const existing = sameAsset.find((t) => t.validFrom.getTime() === validFrom.getTime());
+  const names = Object.keys(values) as (keyof typeof values)[];
+  if (existing && names.every((name) => existing[name] === values[name])) return "unchanged";
+  // Linha que já vale não muda, e data passada só entra quando o bem ainda não tinha taxa.
+  const rewritesPast = existing
+    ? terms.validFrom <= today
+    : terms.validFrom < today && sameAsset.length > 0;
+  if (rewritesPast) throw new PastTermsError(T.pastTerms(partnerKey, assetKind, terms.validFrom));
+  if (existing) {
+    await tx.partnerTerms.update({ where: { id: existing.id }, data: values });
+    return "updated";
+  }
+  await tx.partnerTerms.create({ data: { partnerId, assetKind, validFrom, ...values } });
+  return "created";
 }

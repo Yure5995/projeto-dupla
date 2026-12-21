@@ -122,7 +122,12 @@ test("layout próprio: sem as 5 abas, sem link no app, e sair volta para a entra
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 
   await enter(page);
-  await expect(page.getByRole("link")).toHaveText(["Início", "Métricas"]);
+  await expect(page.getByRole("link")).toHaveText([
+    "Início",
+    "Encaminhamentos",
+    "Parceiros",
+    "Métricas",
+  ]);
   await page.getByRole("button", { name: "Sair do painel" }).click();
   await expect(page.getByRole("status")).toHaveText("Você saiu do painel.");
   await expect(page.getByRole("heading", { level: 1, name: "Entrar no painel" })).toBeVisible();

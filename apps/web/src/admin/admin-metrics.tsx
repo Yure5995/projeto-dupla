@@ -189,8 +189,8 @@ function MetricTable({
   minPeople: number;
 }) {
   return (
-    <div className={styles.tableWrap}>
-      <table className={styles.table}>
+    <div className={styles.metricsTableWrap}>
+      <table className={styles.metricsTable}>
         <thead>
           <tr>
             <th scope="col">{text.period}</th>
@@ -245,8 +245,8 @@ function Leads({ report }: { report: MetricsReport }) {
   return (
     <article className={`card ${styles.metric}`} aria-labelledby="metricas-encaminhamentos">
       <h3 id="metricas-encaminhamentos">{t.title}</h3>
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
+      <div className={styles.metricsTableWrap}>
+        <table className={styles.metricsTable}>
           <thead>
             <tr>
               <th scope="col">{t.month}</th>

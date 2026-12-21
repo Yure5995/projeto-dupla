@@ -210,15 +210,15 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [x] **RF-MET-04** Avisar quando o ritmo de aportes atrasar a data prevista.
 
 ### 3.6 Comparador
-- [ ] **RF-CMP-01** Comparar 3 caminhos para a meta: juntar e comprar à vista, consórcio (com e sem lance) e financiamento.
-- [ ] **RF-CMP-02** Para cada caminho: parcela, prazo, custo total e quanto a mais paga em relação ao valor do bem.
-- [ ] **RF-CMP-03** Usar quanto sobra por mês, calculado pelo motor a partir do controle financeiro (média dos últimos meses + recorrentes), para dizer se cada caminho cabe no orçamento.
-- [ ] **RF-CMP-04** Ordenar pelo menor custo total para a pessoa, nunca pela comissão.
-- [ ] **RF-CMP-05** Mostrar a comissão que o Rumo recebe em cada opção de parceiro.
-- [ ] **RF-CMP-06** Deixar claras as premissas (taxa de administração, juros, rendimento usado para "juntar", data).
-- [ ] **RF-CMP-07** Permitir mudar as premissas (entrada, prazo, valor do lance) e recalcular na hora.
-- [ ] **RF-CMP-08** Salvar o plano escolhido, com a versão do motor que calculou.
-- [ ] **RF-CMP-09** Aviso de que é uma simulação e não uma oferta de crédito.
+- [x] **RF-CMP-01** Comparar 3 caminhos para a meta: juntar e comprar à vista, consórcio (com e sem lance) e financiamento.
+- [x] **RF-CMP-02** Para cada caminho: parcela, prazo, custo total e quanto a mais paga em relação ao valor do bem.
+- [x] **RF-CMP-03** Usar quanto sobra por mês, calculado pelo motor a partir do controle financeiro (média dos últimos meses + recorrentes), para dizer se cada caminho cabe no orçamento.
+- [x] **RF-CMP-04** Ordenar pelo menor custo total para a pessoa, nunca pela comissão.
+- [x] **RF-CMP-05** Mostrar a comissão que o Rumo recebe em cada opção de parceiro.
+- [x] **RF-CMP-06** Deixar claras as premissas (taxa de administração, juros, rendimento usado para "juntar", data).
+- [x] **RF-CMP-07** Permitir mudar as premissas (entrada, prazo, valor do lance) e recalcular na hora.
+- [x] **RF-CMP-08** Salvar o plano escolhido, com a versão do motor que calculou.
+- [x] **RF-CMP-09** Aviso de que é uma simulação e não uma oferta de crédito.
 
 ### 3.7 Parceiros e encaminhamento
 - [ ] **RF-PAR-01** Botão "quero falar com um parceiro" no plano escolhido (consórcio ou financiamento).
@@ -252,8 +252,8 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 ### 3.13 Painel interno (só para vocês dois)
 - [x] **RF-ADM-01** Login separado, só para administradores.
 - [x] **RF-ADM-02** Ver as métricas das hipóteses (seção 8 deste documento): diagnóstico concluído, mudança de caminho, uso na semana 4, encaminhamentos, cliques no Premium.
-- [ ] **RF-ADM-03** Ver e atualizar os encaminhamentos a parceiros.
-- [ ] **RF-ADM-04** Cadastrar parceiros, taxas e comissões.
+- [x] **RF-ADM-03** Ver e atualizar os encaminhamentos a parceiros.
+- [x] **RF-ADM-04** Cadastrar parceiros, taxas e comissões.
 - [ ] **RF-ADM-05** ⏬ Revisar uma amostra de conversas da IA (sem mostrar dados que identifiquem a pessoa).
 
 ### 3.14 Ideias aprovadas em 2026-12-18
