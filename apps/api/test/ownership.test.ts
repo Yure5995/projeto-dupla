@@ -9,6 +9,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { todayInSaoPaulo } from "../src/common/civil-date";
 import { IS_PUBLIC } from "../src/common/public.decorator";
+import { loadPartners } from "../src/partners/load-partners";
+import { PARTNER_CONSENT_VERSION } from "../src/partners/partner-leads.texts";
 import { freshEmail, freshIp, startTestApp } from "./support/test-app";
 import type { TestApp, TestUser } from "./support/test-app";
 
@@ -25,6 +27,10 @@ beforeAll(async () => {
   t = await startTestApp();
 });
 afterAll(async () => {
+  // Os outros arquivos usam o mesmo banco e apagam os parceiros.
+  await t.prisma.partnerLead.deleteMany();
+  await t.prisma.partnerConsent.deleteMany();
+  await t.prisma.partner.deleteMany();
   await t.close();
 });
 
@@ -66,6 +72,25 @@ async function anaEntry(ana: TestUser) {
     accountId: account.body.id as string,
     entry: entry.body as { id: string; version: number },
   };
+}
+
+/** Ana com o consórcio fictício escolhido e o pedido mandado a ele (e-mail na memória). */
+async function anaLead(ana: TestUser) {
+  const file = path.resolve(__dirname, "../prisma/data/partners.test.json");
+  await loadPartners(t.prisma, JSON.parse(readFileSync(file, "utf8")), {
+    production: false,
+    today: "2026-12-01",
+  });
+  const partner = await t.prisma.partner.findUniqueOrThrow({ where: { key: "teste-consorcio" } });
+  const { version } = (await ana.get("/v1/me/profile")).body as { version: number };
+  await ana.patch("/v1/me/profile").send({ version, name: "Ana Teste" });
+  await anaGoal(ana);
+  const plan = await ana.post("/v1/plan").send({ path: "consortium", partnerId: partner.id });
+  expect(plan.status, JSON.stringify(plan.body)).toBe(201);
+  const body = { planId: plan.body.id, accepted: true, consentVersion: PARTNER_CONSENT_VERSION };
+  const lead = await ana.post("/v1/partner-leads").send(body);
+  expect(lead.status, JSON.stringify(lead.body)).toBe(201);
+  return { leadId: lead.body.id as string, body };
 }
 
 /** Ana com uma meta e um aporte de R$ 100,00 nela. */
@@ -1085,6 +1110,36 @@ const cases: Record<string, Case> = {
     const res = await bia.post("/v1/plan/compare").send({});
     expect(res.status).toBe(404);
     expect((await ana.post("/v1/plan/compare").send({})).status).toBe(200);
+  },
+
+  "GET /v1/partner-leads": async (ana, bia) => {
+    const { leadId } = await anaLead(ana);
+    expect((await bia.get("/v1/partner-leads")).body).toEqual({ items: [] });
+    expect((await ana.get("/v1/partner-leads")).body.items).toMatchObject([{ id: leadId }]);
+  },
+
+  "GET /v1/partner-leads/preview": async (ana, bia) => {
+    await anaLead(ana);
+    const res = await bia.get("/v1/partner-leads/preview");
+    expect(res.status).toBe(404);
+    expect(res.text).not.toContain("Ana Teste");
+  },
+
+  "POST /v1/partner-leads": async (ana, bia) => {
+    const { body } = await anaLead(ana);
+    const sent = t.mailer.partnerLeads.length;
+    // O plano é o da Ana: a Bia não manda pedido com ele, com ou sem plano próprio.
+    expect((await bia.post("/v1/partner-leads").send(body)).status).toBe(404);
+    await anaLead(bia);
+    expect((await bia.post("/v1/partner-leads").send(body)).status).toBe(409);
+    expect(t.mailer.partnerLeads).toHaveLength(sent + 1);
+    expect((await ana.get("/v1/partner-leads")).body.items).toHaveLength(1);
+  },
+
+  "POST /v1/partner-leads/:id/revoke": async (ana, bia) => {
+    const { leadId } = await anaLead(ana);
+    expect((await bia.post(`/v1/partner-leads/${leadId}/revoke`).send({})).status).toBe(404);
+    expect((await ana.get("/v1/partner-leads")).body.items).toMatchObject([{ revokedAt: null }]);
   },
 
   "GET /v1/lessons": async (ana, bia) => {
