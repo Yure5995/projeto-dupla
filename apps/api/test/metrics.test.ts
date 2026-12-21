@@ -289,7 +289,10 @@ describe("relatório do painel", () => {
     add(8, "first_diagnosis", on(cohortB, 1), { cohort: cohortB, days: 0 });
     // Fevereiro de 2025: 100 ativos, 7 cliques no Premium, 5 pedidos, 1 contrato e 1 pedido que só andou.
     add(100, "active_month", on(cohortA, 2), { month: "2025-02" });
-    add(7, "premium_interest", on(cohortA, 4), { priceCents: 1490 });
+    // Os três planos da D-19 somam no mesmo número: cada pessoa conta uma vez, qualquer que seja o plano.
+    add(4, "premium_interest", on(cohortA, 4), { plan: "standard", priceCents: 2000 });
+    add(2, "premium_interest", on(cohortA, 4), { plan: "ai", priceCents: 3000 });
+    add(1, "premium_interest", on(cohortA, 4), { plan: "ai_pair", priceCents: 4000 });
     add(5, "partner_lead_sent", on(cohortA, 5), { path: "consortium" });
     add(1, "partner_lead_status_changed", on(cohortB, 2), { from: "sent", to: "contracted" });
     add(1, "partner_lead_status_changed", on(cohortB, 2), { from: "sent", to: "in_conversation" });

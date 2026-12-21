@@ -32,6 +32,7 @@ import { LessonsModule } from "./lessons/lessons.module";
 import { MailModule } from "./mail/mail.module";
 import { MetricsModule } from "./metrics/metrics.module";
 import { NetWorthModule } from "./net-worth/net-worth.module";
+import { AdminPartnersModule } from "./partners/admin-partners.module";
 import { PartnerLeadsModule } from "./partners/partner-leads.module";
 import { PlansModule } from "./plans/plans.module";
 import { PremiumModule } from "./premium/premium.module";
@@ -85,6 +86,7 @@ const env = readEnv();
     ReportsModule,
     AiModule,
     PartnerLeadsModule,
+    AdminPartnersModule,
   ],
   controllers: [HealthController],
   providers: [

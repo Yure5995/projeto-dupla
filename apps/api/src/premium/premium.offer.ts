@@ -1,8 +1,13 @@
-// O que o botão "Quero o Premium" mostra (D-19, M6-01).
-//
-// ⚠️ Preço proposto pelo Yure em 19/12/2026 na issue #194, ainda sem o ok do Oman.
-// Se a D-19 fechar com outro valor, basta trocar o número abaixo: a tela lê o preço da API
-// e o evento de uso grava o preço que a pessoa viu.
+// Os planos que o cartão "Rumo Premium" mostra (D-19, M6-01), com o preço por mês em centavos.
+// A tela lê esta lista da API, e o evento de uso grava o plano e o preço que a pessoa viu.
+// Nada é cobrado: os planos ainda não existem. Os textos ficam na web (`apps/web/src/premium/copy.ts`).
 
-/** Preço por mês, em centavos. */
-export const PREMIUM_PRICE_CENTS = 1490;
+/** Normal, com IA, e para duas pessoas com IA para as duas. */
+export const PREMIUM_PLAN_IDS = ["standard", "ai", "ai_pair"] as const;
+export type PremiumPlanId = (typeof PREMIUM_PLAN_IDS)[number];
+
+export const PREMIUM_PRICE_CENTS: Record<PremiumPlanId, number> = {
+  standard: 2000,
+  ai: 3000,
+  ai_pair: 4000,
+};
