@@ -109,13 +109,13 @@ Todas funcionam em Mac, Windows e Linux. Conferir as versões atuais na hora de 
 
 ### 3.2 Diagnóstico
 - [x] **RF-DIA-01** Fluxo guiado em etapas, começando pelas perguntas menos sensíveis (objetivo antes de renda e dívidas).
-- [ ] **RF-DIA-02** Informar renda do mês (salário, extras).
-- [ ] **RF-DIA-03** Informar gastos fixos por categoria.
-- [ ] **RF-DIA-04** Informar dívidas: tipo, parcela, parcelas restantes e juros (quando a pessoa souber).
+- [x] **RF-DIA-02** Informar renda do mês (salário, extras).
+- [x] **RF-DIA-03** Informar gastos fixos por categoria.
+- [x] **RF-DIA-04** Informar dívidas: tipo, parcela, parcelas restantes e juros (quando a pessoa souber).
 - [x] **RF-DIA-05** Informar o objetivo de compra: carro, moto ou imóvel.
-- [ ] **RF-DIA-06** Salvar no meio e continuar depois de onde parou.
-- [ ] **RF-DIA-07** Mostrar o "retrato do mês" no final: quanto entra, quanto sai, quanto sobra, quanto deve.
-- [ ] **RF-DIA-08** Registrar quanto tempo a pessoa levou para concluir (métrica da hipótese "Confiança").
+- [x] **RF-DIA-06** Salvar no meio e continuar depois de onde parou.
+- [x] **RF-DIA-07** Mostrar o "retrato do mês" no final: quanto entra, quanto sai, quanto sobra, quanto deve.
+- [x] **RF-DIA-08** Registrar quanto tempo a pessoa levou para concluir (métrica da hipótese "Confiança").
 - [x] **RF-DIA-09** O diagnóstico não guarda dados próprios: renda e gastos fixos viram contas recorrentes, e dívidas viram registros de dívida do controle financeiro.
 
 ### 3.3 Controle financeiro — o centro do app
@@ -167,8 +167,8 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [ ] **RF-CAL-03** Destacar contas atrasadas.
 
 **Assinaturas**
-- [ ] **RF-ASS-01** Lista das assinaturas (streaming, academia, apps) com o total por mês e por ano.
-- [ ] **RF-ASS-02** ⏬ Detectar possíveis assinaturas nos lançamentos importados e perguntar se são.
+- [x] **RF-ASS-01** Lista das assinaturas (streaming, academia, apps) com o total por mês e por ano.
+- [x] **RF-ASS-02** ⏬ Detectar possíveis assinaturas nos lançamentos importados e perguntar se são.
 
 **Orçamento — "quanto ainda posso gastar?"**
 - [x] **RF-ORC-01** Valor livre no mês e por dia.
@@ -183,12 +183,12 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [x] **RF-FLX-05** ⏬ Simular "e se": um gasto extra ou uma entrada a mais, e ver o efeito no saldo.
 
 **Relatórios**
-- [ ] **RF-REL-01** Gastos por categoria no mês, em gráfico.
-- [ ] **RF-REL-02** Entradas e saídas mês a mês nos últimos 12 meses.
-- [ ] **RF-REL-03** Comparar o mês atual com a média dos meses anteriores, por categoria.
-- [ ] **RF-REL-04** Maiores gastos do mês.
+- [x] **RF-REL-01** Gastos por categoria no mês, em gráfico.
+- [x] **RF-REL-02** Entradas e saídas mês a mês nos últimos 12 meses.
+- [x] **RF-REL-03** Comparar o mês atual com a média dos meses anteriores, por categoria.
+- [x] **RF-REL-04** Maiores gastos do mês.
 - [ ] **RF-REL-05** ⏬ Fechamento do mês: resumo automático no dia 1 (quanto entrou, saiu, sobrou e onde mais gastou).
-- [ ] **RF-REL-06** Filtros por período, conta, cartão, categoria e tag em todos os relatórios.
+- [x] **RF-REL-06** Filtros por período, conta, cartão, categoria e tag em todos os relatórios.
 - [x] **RF-BUS-01** Buscar lançamentos por texto ou por valor.
 
 **Contas e dívidas — "quanto devo e o que pagar primeiro?"**
@@ -196,34 +196,34 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [x] **RF-DIV-02** Indicar qual dívida custa mais caro (a simulação de quitação é o RF-IDE-05).
 
 **Patrimônio — "quanto tenho de verdade?"**
-- [ ] **RF-PAT-01** O que tem menos o que deve, numa tela só.
-- [ ] **RF-PAT-02** Cadastrar à mão investimentos e bens (ex.: carro) com valor, para entrar no patrimônio.
+- [x] **RF-PAT-01** O que tem menos o que deve, numa tela só.
+- [x] **RF-PAT-02** Cadastrar à mão investimentos e bens (ex.: carro) com valor, para entrar no patrimônio.
 
 ### 3.4 Planejar compra (aba Planejar)
 
 A meta de compra e o comparador ficam numa aba própria e usam os números do controle financeiro.
 
 ### 3.5 Meta de compra
-- [ ] **RF-MET-01** Criar uma meta principal: carro, moto ou imóvel, valor e prazo desejado.
-- [ ] **RF-MET-02** Ver o progresso: quanto já juntou, quanto falta e a data prevista no ritmo atual.
-- [ ] **RF-MET-03** Registrar aportes na meta.
-- [ ] **RF-MET-04** Avisar quando o ritmo de aportes atrasar a data prevista.
+- [x] **RF-MET-01** Criar uma meta principal: carro, moto ou imóvel, valor e prazo desejado.
+- [x] **RF-MET-02** Ver o progresso: quanto já juntou, quanto falta e a data prevista no ritmo atual.
+- [x] **RF-MET-03** Registrar aportes na meta.
+- [x] **RF-MET-04** Avisar quando o ritmo de aportes atrasar a data prevista.
 
 ### 3.6 Comparador
-- [ ] **RF-CMP-01** Comparar 3 caminhos para a meta: juntar e comprar à vista, consórcio (com e sem lance) e financiamento.
-- [ ] **RF-CMP-02** Para cada caminho: parcela, prazo, custo total e quanto a mais paga em relação ao valor do bem.
-- [ ] **RF-CMP-03** Usar quanto sobra por mês, calculado pelo motor a partir do controle financeiro (média dos últimos meses + recorrentes), para dizer se cada caminho cabe no orçamento.
-- [ ] **RF-CMP-04** Ordenar pelo menor custo total para a pessoa, nunca pela comissão.
-- [ ] **RF-CMP-05** Mostrar a comissão que o Rumo recebe em cada opção de parceiro.
-- [ ] **RF-CMP-06** Deixar claras as premissas (taxa de administração, juros, rendimento usado para "juntar", data).
-- [ ] **RF-CMP-07** Permitir mudar as premissas (entrada, prazo, valor do lance) e recalcular na hora.
-- [ ] **RF-CMP-08** Salvar o plano escolhido, com a versão do motor que calculou.
-- [ ] **RF-CMP-09** Aviso de que é uma simulação e não uma oferta de crédito.
+- [x] **RF-CMP-01** Comparar 3 caminhos para a meta: juntar e comprar à vista, consórcio (com e sem lance) e financiamento.
+- [x] **RF-CMP-02** Para cada caminho: parcela, prazo, custo total e quanto a mais paga em relação ao valor do bem.
+- [x] **RF-CMP-03** Usar quanto sobra por mês, calculado pelo motor a partir do controle financeiro (média dos últimos meses + recorrentes), para dizer se cada caminho cabe no orçamento.
+- [x] **RF-CMP-04** Ordenar pelo menor custo total para a pessoa, nunca pela comissão.
+- [x] **RF-CMP-05** Mostrar a comissão que o Rumo recebe em cada opção de parceiro.
+- [x] **RF-CMP-06** Deixar claras as premissas (taxa de administração, juros, rendimento usado para "juntar", data).
+- [x] **RF-CMP-07** Permitir mudar as premissas (entrada, prazo, valor do lance) e recalcular na hora.
+- [x] **RF-CMP-08** Salvar o plano escolhido, com a versão do motor que calculou.
+- [x] **RF-CMP-09** Aviso de que é uma simulação e não uma oferta de crédito.
 
 ### 3.7 Parceiros e encaminhamento
-- [ ] **RF-PAR-01** Botão "quero falar com um parceiro" no plano escolhido (consórcio ou financiamento).
-- [ ] **RF-PAR-02** Pedir consentimento antes de enviar qualquer dado ao parceiro, dizendo quais dados vão.
-- [ ] **RF-PAR-03** Registrar o encaminhamento (lead) e o status: enviado, em conversa, contratado, desistiu.
+- [x] **RF-PAR-01** Botão "quero falar com um parceiro" no plano escolhido (consórcio ou financiamento).
+- [x] **RF-PAR-02** Pedir consentimento antes de enviar qualquer dado ao parceiro, dizendo quais dados vão.
+- [x] **RF-PAR-03** Registrar o encaminhamento (lead) e o status: enviado, em conversa, contratado, desistiu.
 - [x] **RF-PAR-04** Cadastro interno de parceiros com taxas e comissão (usado pelo comparador).
 
 ### 3.8 Assistente com IA
@@ -244,16 +244,16 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [ ] **RF-LEM-03** A pessoa escolhe o canal e o horário, e pode desligar. Começa por e-mail; notificação no iPhone só funciona com o app instalado; WhatsApp 🟡.
 
 ### 3.11 Índice Rumo (simples)
-- [ ] **RF-IND-01** Nota simples de organização + progresso da meta, com explicação de como melhorar.
+- [x] **RF-IND-01** Nota simples de organização + progresso da meta, com explicação de como melhorar.
 
 ### 3.12 Teste do Premium
 - [ ] **RF-PRE-01** Botão "Quero o Premium" com preço, sem cobrança; registra o clique e agradece.
 
 ### 3.13 Painel interno (só para vocês dois)
-- [ ] **RF-ADM-01** Login separado, só para administradores.
+- [x] **RF-ADM-01** Login separado, só para administradores.
 - [ ] **RF-ADM-02** Ver as métricas das hipóteses (seção 8 deste documento): diagnóstico concluído, mudança de caminho, uso na semana 4, encaminhamentos, cliques no Premium.
-- [ ] **RF-ADM-03** Ver e atualizar os encaminhamentos a parceiros.
-- [ ] **RF-ADM-04** Cadastrar parceiros, taxas e comissões.
+- [x] **RF-ADM-03** Ver e atualizar os encaminhamentos a parceiros.
+- [x] **RF-ADM-04** Cadastrar parceiros, taxas e comissões.
 - [ ] **RF-ADM-05** ⏬ Revisar uma amostra de conversas da IA (sem mostrar dados que identifiquem a pessoa).
 
 ### 3.14 Ideias aprovadas em 2026-12-18
@@ -450,7 +450,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 **LGPD**
 - [ ] **RNF-SEG-31** Mapa de dados em `docs/` ([MAPA-DE-DADOS.md](MAPA-DE-DADOS.md), primeira versão no M4-06): o que coleta, para quê, base legal, onde fica, quem recebe e por quanto tempo. Consentimento só para o que depende dele (parceiros, WhatsApp), separado, não pré-marcado e revogável.
 - [ ] **RNF-SEG-32** Relatório de impacto (RIPD) e lista de operadores (hospedagem, banco, IA, e-mail, Meta, monitoramento) com contrato de dados, antes do beta.
-- [ ] **RNF-SEG-33** Parceiro recebe só o mínimo (nome, contato, valor da meta); renda e dívidas só com consentimento item a item; cada envio registrado; a pessoa vê quem recebeu seus dados e pode revogar.
+- [x] **RNF-SEG-33** Parceiro recebe só o mínimo (nome, contato, valor da meta); renda e dívidas só com consentimento item a item; cada envio registrado; a pessoa vê quem recebeu seus dados e pode revogar.
 - [ ] **RNF-SEG-34** Tabela de retenção com limpeza automática (ex.: códigos em minutos, áudios após transcrever, conversas da IA em 90 dias, contas inativas após prazo definido).
 - [ ] **RNF-SEG-35** Apagar a conta apaga banco, arquivos e cópias na IA e avisa os parceiros; backups expiram em até 30 dias.
 - [ ] **RNF-SEG-36** Direitos do titular (acesso, correção, portabilidade, revogação, revisão de decisão automática) atendidos em até 15 dias; exportação em JSON ou CSV só depois de confirmar a identidade de novo.
@@ -458,8 +458,8 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 
 **Auditoria, painel e segredos**
 - [ ] **RNF-SEG-38** Log de auditoria separado, só de acréscimo, guardado por no mínimo 6 meses: login, falha, troca de contato, exportação, exclusão, consentimento, envio a parceiro, acesso de admin.
-- [ ] **RNF-SEG-39** Filtro automático nos logs e no monitoramento de erros que remove corpo da requisição, cookies, tokens, e-mail e telefone.
-- [ ] **RNF-SEG-40** Painel interno com papel de admin guardado no servidor, segundo fator obrigatório, sessão curta e dados mascarados por padrão.
+- [x] **RNF-SEG-39** Filtro automático nos logs e no monitoramento de erros que remove corpo da requisição, cookies, tokens, e-mail e telefone.
+- [x] **RNF-SEG-40** Painel interno com papel de admin guardado no servidor, segundo fator obrigatório, sessão curta e dados mascarados por padrão.
 - [ ] **RNF-SEG-41** Segredos de homologação e produção no cofre da hospedagem; verificador de segredos no CI e no push; teto de gasto nas chaves de IA e de envio de código.
 - [ ] **RNF-SEG-42** Limites mais rígidos nas rotas caras ou sensíveis: login, envio de código, IA, upload e exportação.
 - [ ] **RNF-SEG-43** Plano de incidente com responsável, como conter, prazo para avisar a ANPD e as pessoas, e um ensaio antes do beta.
@@ -473,7 +473,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 
 ### 4.5 Desempenho e disponibilidade
 - [ ] **RNF-DES-01** Web: primeira tela útil em até 2,5 s num celular comum em 4G.
-- [ ] **RNF-DES-02** ⏬ (a parte sem internet) Web instalável como PWA, com as telas principais abrindo sem internet (só leitura).
+- [x] **RNF-DES-02** ⏬ (a parte sem internet) Web instalável como PWA, com as telas principais abrindo sem internet (só leitura).
 - [ ] **RNF-DES-03** API: 95% das respostas em até 500 ms (fora chamadas de IA).
 - [ ] **RNF-DES-04** Disponibilidade alvo de 99,5% no beta.
 
