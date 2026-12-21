@@ -240,8 +240,8 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 
 ### 3.10 Lembretes
 - [ ] **RF-LEM-01** Lembrete de conta a vencer.
-- [ ] **RF-LEM-02** Lembrete de aporte da meta.
-- [ ] **RF-LEM-03** A pessoa escolhe o canal e o horário, e pode desligar. Começa por e-mail; notificação no iPhone só funciona com o app instalado; WhatsApp 🟡.
+- [x] **RF-LEM-02** Lembrete de aporte da meta.
+- [x] **RF-LEM-03** A pessoa escolhe o canal e o horário, e pode desligar. Começa por e-mail; notificação no iPhone só funciona com o app instalado; WhatsApp 🟡.
 
 ### 3.11 Índice Rumo (simples)
 - [x] **RF-IND-01** Nota simples de organização + progresso da meta, com explicação de como melhorar.
