@@ -1,0 +1,57 @@
+/* Painel interno (M7-04). */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+}
+.menu a {
+  padding: 4px 18px;
+  font-size: 1rem;
+}
+.button {
+  min-height: 44px;
+  border: 2px solid var(--blue);
+  border-radius: 16px;
+  padding: 6px 16px;
+  background: var(--paper);
+  color: var(--blue);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.button:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.masked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  overflow-wrap: anywhere;
+}
+/* Sempre preto no branco, também no tema escuro: é o que os leitores de QR code esperam. */
+.qr {
+  width: 100%;
+  max-width: 260px;
+  border-radius: 12px;
+  background: #fff;
+  fill: #000;
+}
+.secret {
+  display: block;
+  margin-top: 6px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}

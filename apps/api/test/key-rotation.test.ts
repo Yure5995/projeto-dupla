@@ -7,6 +7,7 @@ import {
   ENCRYPTED_FIELDS,
   notesContext,
   partnerLeadContext,
+  totpSecretContext,
 } from "../src/common/crypto/encrypted-fields";
 import { FieldCipher } from "../src/common/crypto/field-cipher";
 import { isFullyRotated, rotateEncryptedFields } from "../src/common/crypto/key-rotation";
@@ -123,6 +124,12 @@ describe("rotação da chave (RNF-SEG-02)", () => {
         payloadCiphertext: back.encrypt("enviado", partnerLeadContext(user.id)),
       },
     });
+    await t.prisma.admin.create({
+      data: {
+        userId: user.id,
+        totpSecretCiphertext: back.encrypt("SEGREDOFICTICIO", totpSecretContext(user.id)),
+      },
+    });
     const before = await t.prisma.entry.findUniqueOrThrow({ where: { id: entryId } });
 
     const reports = await rotateEncryptedFields(t.prisma, next, { write: true });
@@ -136,6 +143,10 @@ describe("rotação da chave (RNF-SEG-02)", () => {
     const sentLead = await t.prisma.partnerLead.findUniqueOrThrow({ where: { id: lead.id } });
     expect(onlyNew.decrypt(sentLead.payloadCiphertext, partnerLeadContext(user.id))).toBe(
       "enviado",
+    );
+    const admin = await t.prisma.admin.findUniqueOrThrow({ where: { userId: user.id } });
+    expect(onlyNew.decrypt(admin.totpSecretCiphertext!, totpSecretContext(user.id))).toBe(
+      "SEGREDOFICTICIO",
     );
     expect(entry.updatedAt).toEqual(before.updatedAt);
     expect(entry.version).toBe(before.version);
