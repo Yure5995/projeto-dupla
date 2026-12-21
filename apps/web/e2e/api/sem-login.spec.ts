@@ -14,6 +14,7 @@ const screens = [
   "/indice",
   "/lancamentos",
   "/lancamentos/novo",
+  "/lembretes",
   "/orcamento",
   "/patrimonio",
   "/perfil",
