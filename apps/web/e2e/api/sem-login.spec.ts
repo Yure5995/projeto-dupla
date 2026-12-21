@@ -9,6 +9,7 @@ const screens = [
   "/contas",
   "/controle",
   "/dividas",
+  "/encaminhamentos",
   "/fluxo-de-caixa",
   "/importar",
   "/indice",
@@ -36,7 +37,8 @@ test("telas de quem tem conta mostram um aviso só, com Entrar", async ({ page }
         { timeout: 30_000 },
       );
       await expect(main.getByRole("alert")).toHaveCount(1);
-      await expect(main.getByRole("link")).toHaveCount(1);
+      // O menu fica dentro do <main> e não conta.
+      await expect(main.locator("a:not(nav a)")).toHaveCount(1);
       await expect(main.getByRole("link", { name: "Entrar" })).toHaveAttribute(
         "href",
         `/entrar?voltar=${encodeURIComponent(path)}`,
