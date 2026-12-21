@@ -1,0 +1,124 @@
+/* Tela de tags e regras (M3-31). Arquivo próprio para não cruzar com o globals.css dos outros PRs. */
+.grid {
+  margin-top: 8px;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.rowText {
+  display: grid;
+  gap: 2px;
+}
+.rowActions,
+.actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.actions {
+  margin-top: 8px;
+}
+.warning {
+  color: var(--danger, #b3361f);
+  font-size: 0.95rem;
+}
+.confirm {
+  margin-top: 8px;
+  padding: 16px;
+  border: 2px solid var(--danger, #b3361f);
+  border-radius: 16px;
+}
+.confirm p {
+  margin: 6px 0 0;
+}
+.button,
+.primary,
+.danger,
+.small {
+  min-height: 48px;
+  border: 2px solid var(--blue);
+  border-radius: 16px;
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 750;
+  background: var(--paper);
+  color: var(--blue);
+  cursor: pointer;
+}
+.small {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 0.95rem;
+}
+.primary {
+  background: var(--blue);
+  color: var(--on-primary, var(--paper));
+}
+.danger {
+  border-color: var(--danger, #b3361f);
+  color: var(--danger, #b3361f);
+}
+.button:disabled,
+.primary:disabled,
+.danger:disabled,
+.small:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.button:focus-visible,
+.primary:focus-visible,
+.danger:focus-visible,
+.small:focus-visible,
+.form :is(input, select):focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.form {
+  display: grid;
+  gap: 8px;
+  max-width: 540px;
+  margin: 8px 0 4px;
+  padding: 16px;
+  border: 2px solid var(--pale);
+  border-radius: 18px;
+  background: var(--paper);
+}
+.form h3 {
+  margin: 0 0 4px;
+}
+.form > label {
+  font-weight: 700;
+}
+.form > input,
+.form select {
+  min-height: 48px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 8px 12px;
+  font: inherit;
+  background: var(--paper);
+  color: var(--ink);
+}
+.error {
+  color: var(--danger, #b3361f);
+  font-weight: 700;
+}
+.status:empty {
+  margin: 0;
+}

@@ -48,20 +48,9 @@ export class AiClient {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.options.timeoutMs);
     const started = Date.now();
+    let reply: AiReply;
     try {
-      const reply = await this.provider.complete(safe, controller.signal);
-      await this.budget.settle(reservation, reply.usage.costMicros);
-      this.logger.log(
-        {
-          provider: this.provider.name,
-          inputTokens: reply.usage.inputTokens,
-          outputTokens: reply.usage.outputTokens,
-          costMicros: reply.usage.costMicros.toString(),
-          ms: Date.now() - started,
-        },
-        "IA respondeu.",
-      );
-      return reply;
+      reply = await this.provider.complete(safe, controller.signal);
     } catch (error) {
       // Sem saber se o provedor cobrou, conta a reserva inteira: o erro fica do lado do teto.
       await this.budget.settle(reservation, reservation.micros);
@@ -78,6 +67,31 @@ export class AiClient {
     } finally {
       clearTimeout(timer);
     }
+
+    // Fora do `try` da chamada: um erro aqui não conta o custo duas vezes.
+    await this.budget.settle(reservation, reply.usage.costMicros);
+    if (reply.usage.costMicros > reservation.micros) {
+      // O dia pode ter passado do teto: a estimativa do provedor precisa subir.
+      this.logger.warn(
+        {
+          provider: this.provider.name,
+          costMicros: reply.usage.costMicros.toString(),
+          reservedMicros: reservation.micros.toString(),
+        },
+        "IA custou mais que a estimativa.",
+      );
+    }
+    this.logger.log(
+      {
+        provider: this.provider.name,
+        inputTokens: reply.usage.inputTokens,
+        outputTokens: reply.usage.outputTokens,
+        costMicros: reply.usage.costMicros.toString(),
+        ms: Date.now() - started,
+      },
+      "IA respondeu.",
+    );
+    return reply;
   }
 
   /** O pedido como ele sai da API: sem os dados pessoais, nem os que a pessoa digitou. */
