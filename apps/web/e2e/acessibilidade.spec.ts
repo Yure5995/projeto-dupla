@@ -11,11 +11,15 @@ const pages = [
   { path: "/importar", name: "Importar extrato" },
   { path: "/orcamento", name: "Orçamento" },
   { path: "/recorrentes", name: "Contas recorrentes" },
+  { path: "/tags-e-regras", name: "Tags e regras" },
   { path: "/planejar", name: "Planejar" },
+  { path: "/indice", name: "Índice Rumo" },
   { path: "/diagnostico", name: "Diagnóstico" },
   { path: "/mais", name: "Mais" },
   { path: "/perfil", name: "Perfil" },
+  { path: "/seguranca", name: "Segurança" },
   { path: "/entrar", name: "Entrar" },
+  { path: "/sem-internet", name: "Sem internet" },
 ];
 
 for (const { path, name } of pages) {
