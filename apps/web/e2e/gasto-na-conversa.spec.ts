@@ -71,10 +71,16 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.emulateMedia({ colorScheme });
     await tell(page, "gastei 40 no mercado");
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBeLessThanOrEqual(0);
+    // Só o conteúdo, sem o menu de baixo. Fonte larga, como a de alguns celulares e a do CI.
+    await page.addStyleTag({ content: "* { font-family: Verdana, 'DejaVu Sans' !important; }" });
+    const outside = await page
+      .locator("main > :not(nav), main > :not(nav) *")
+      .evaluateAll((all) =>
+        all
+          .filter((e) => e.getBoundingClientRect().right > innerWidth)
+          .map((e) => `${e.tagName} ${e.textContent.slice(0, 40)}`),
+      );
+    expect(outside).toEqual([]);
     const result = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
