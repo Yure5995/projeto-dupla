@@ -66,11 +66,23 @@ test("sem informar o CPF dá para chegar em Mais, ler os documentos e sair", asy
   await expect(page.getByLabel("E-mail")).toBeVisible();
 });
 
-test("sair, exportar e apagar a conta abrem sem o CPF; o resto espera", () => {
-  for (const path of ["/entrar", "/mais", "/direitos", "/termos", "/privacidade", "/meus-dados"]) {
+test("sair, exportar, apagar, revogar e segurança abrem sem o CPF; o resto espera", () => {
+  for (const path of [
+    "/entrar",
+    "/mais",
+    "/direitos",
+    "/seguranca",
+    "/encaminhamentos",
+    "/termos",
+    "/privacidade",
+    "/meus-dados",
+    "/painel",
+    "/painel/parceiros",
+    "/sem-internet",
+  ]) {
     expect(opensWithoutCpf(path), path).toBe(true);
   }
-  for (const path of ["/", "/controle", "/perfil", "/lancamentos/novo", "/maisalgo"]) {
+  for (const path of ["/", "/controle", "/perfil", "/lancamentos/novo", "/maisalgo", "/paineis"]) {
     expect(opensWithoutCpf(path), path).toBe(false);
   }
 });

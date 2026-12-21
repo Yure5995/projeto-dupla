@@ -95,3 +95,83 @@ describe("GET /v1/home/summary · próximas contas", () => {
     expect(res.body.upcoming[0].dueOn).toBe(addDaysCivil(today, -3));
   });
 });
+
+// M2-26: "Deve" soma as dívidas cadastradas. "Outra pessoa não vê" fica também no ownership.test.ts.
+describe("GET /v1/home/summary · quanto deve", () => {
+  const debt = (changes: Record<string, unknown>) => ({
+    kind: "personal_loan",
+    monthlyPayment: 10_000,
+    remainingInstallments: 12,
+    remainingPrincipal: 100_000,
+    monthlyRate: null,
+    ...changes,
+  });
+  const diagnose = async (user: Awaited<ReturnType<TestApp["signIn"]>>, debts: object[]) => {
+    const res = await user
+      .post("/v1/diagnosis")
+      .send({ goal: "car", durationSeconds: 60, incomes: [], fixedExpenses: [], debts });
+    expect(res.status).toBe(201);
+    return res.body.debts as { id: string }[];
+  };
+
+  it("soma as dívidas às contas a pagar, sem mudar o que entrou, saiu e sobrou", async () => {
+    const ana = await t.signIn("deve-ana");
+    const bia = await t.signIn("deve-bia");
+    const account = await ana
+      .post("/v1/accounts")
+      .send({ kind: "checking", name: "Conta", openingBalance: 0 });
+    const bill = await ana.post("/v1/entries").send({
+      accountId: account.body.id,
+      kind: "expense",
+      amount: 3_000,
+      date: todayInSaoPaulo(),
+      paid: false,
+    });
+    expect(bill.status).toBe(201);
+    const before = (await ana.get("/v1/home/summary")).body;
+    expect(before).toMatchObject({ owed: 3_000, debtsWithoutBalance: 0 });
+
+    // Comum, quitada (nada a pagar) e sem saldo informado.
+    await diagnose(ana, [
+      debt({}),
+      debt({ remainingPrincipal: 0 }),
+      debt({ remainingPrincipal: null }),
+    ]);
+    expect((await ana.get("/v1/home/summary")).body).toEqual({
+      ...before,
+      owed: 103_000,
+      debtsWithoutBalance: 1,
+    });
+    expect((await bia.get("/v1/home/summary")).body).toMatchObject({
+      owed: 0,
+      debtsWithoutBalance: 0,
+    });
+  });
+
+  it("dívida apagada não conta", async () => {
+    const user = await t.signIn("deve-apagada");
+    const [gone] = await diagnose(user, [debt({}), debt({ remainingPrincipal: 5_000 })]);
+    await t.prisma.debt.update({ where: { id: gone!.id }, data: { deletedAt: new Date() } });
+    expect((await user.get("/v1/home/summary")).body.owed).toBe(5_000);
+  });
+
+  it("dívida de cartão conta uma vez só, mesmo com a compra na fatura", async () => {
+    const user = await t.signIn("deve-cartao");
+    const card = await user
+      .post("/v1/cards")
+      .send({ name: "Cartão", creditLimit: 500_000, closingDay: 25, dueDay: 5 });
+    expect(card.status).toBe(201);
+    const purchase = await user
+      .post(`/v1/cards/${card.body.id}/purchases`)
+      .send({ amount: 40_000, date: todayInSaoPaulo() });
+    expect(purchase.status).toBe(201);
+    // A fatura aparece no cartão dela, e não em "Deve".
+    expect((await user.get("/v1/home/summary")).body).toMatchObject({ expense: 40_000, owed: 0 });
+
+    await diagnose(user, [debt({ kind: "credit_card", remainingPrincipal: 40_000 })]);
+    expect((await user.get("/v1/home/summary")).body).toMatchObject({
+      expense: 40_000,
+      owed: 40_000,
+    });
+  });
+});

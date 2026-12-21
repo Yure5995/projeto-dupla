@@ -4,6 +4,7 @@ import { Throttle } from "@nestjs/throttler";
 
 import { CurrentAuth } from "../auth/auth.guard";
 import type { AuthContext } from "../auth/sessions.service";
+import { ROUTE_LIMITS } from "../common/throttle-limits";
 import { SetCpfDto, UpdateProfileDto } from "./profile.schemas";
 import { ProfileService } from "./profile.service";
 
@@ -25,7 +26,7 @@ export class ProfileController {
   /** CPF de quem criou a conta antes do M2-24. Só uma vez: depois de informado, não muda por aqui. */
   @Post("cpf")
   @HttpCode(200)
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ default: ROUTE_LIMITS.verifyCode })
   setCpf(@CurrentAuth() auth: AuthContext, @Body() body: SetCpfDto) {
     return this.profile.setCpf(auth.userId, body.cpf);
   }

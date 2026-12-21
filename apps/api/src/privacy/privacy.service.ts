@@ -55,8 +55,10 @@ export class PrivacyService {
       where: { userId, purpose, createdAt: { gte: new Date(now.getTime() - DAY_MS) } },
       orderBy: { createdAt: "desc" },
     });
+    // Cancelado sem ter sido confirmado e sem outro depois: o e-mail não saiu. Conta no limite do dia,
+    // mas não na espera (mesma regra da #367).
     const last = recent[0];
-    if (last) {
+    if (last && (last.confirmedAt || !last.cancelledAt)) {
       const wait = RESEND_MS - (now.getTime() - last.createdAt.getTime());
       if (wait > 0) throw AuthErrors.tooManyRequests(Math.ceil(wait / 1000));
     }
@@ -64,22 +66,35 @@ export class PrivacyService {
 
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
-    await this.prisma.$transaction(async (tx) => {
+    const created = await this.prisma.$transaction(async (tx) => {
       await tx.identityConfirmation.updateMany({
         where: { userId, purpose, confirmedAt: null, cancelledAt: null },
         data: { cancelledAt: now },
       });
-      await tx.identityConfirmation.create({
+      return tx.identityConfirmation.create({
         data: {
           userId,
           purpose,
           codeHash: this.hashCode(userId, purpose, code),
           codeExpiresAt: new Date(now.getTime() + IDENTITY_CODE_TTL_SECONDS * 1000),
         },
+        select: { id: true },
       });
     });
     const email = this.cipher.decrypt(user.emailCiphertext, EMAIL_CONTEXT);
-    await this.mailer.sendIdentityCode(email, code, purpose);
+    try {
+      await this.mailer.sendIdentityCode(email, code, purpose);
+    } catch (error) {
+      // No log, só o tipo do erro: nada da pessoa (RNF-SEG-39). O código que não saiu deixa de valer.
+      this.logger.error(
+        `Código de confirmação não foi enviado: ${error instanceof Error ? error.name : "erro"}`,
+      );
+      await this.prisma.identityConfirmation.updateMany({
+        where: { id: created.id, confirmedAt: null, cancelledAt: null },
+        data: { cancelledAt: new Date() },
+      });
+      throw PrivacyErrors.codeNotSent();
+    }
     return { expiresInSeconds: IDENTITY_CODE_TTL_SECONDS };
   }
 

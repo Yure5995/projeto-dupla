@@ -19,6 +19,29 @@ export const RESEND_SECONDS = 60;
 const DAY_MS = 86_400_000;
 
 const IP_CONTEXT = "login_codes.ip";
+const CPF_UNIQUE_INDEX = "users_cpf_hash_key";
+
+/**
+ * O `P2002` veio do índice único do CPF? Com o adaptador do Postgres o Prisma diz o índice em
+ * `meta.driverAdapterError.cause.constraint`; o `meta.target` fica para o motor sem adaptador.
+ */
+export function isCpfTaken(error: unknown): boolean {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") {
+    return false;
+  }
+  const meta = error.meta as
+    | {
+        target?: unknown;
+        driverAdapterError?: { cause?: { constraint?: { index?: unknown; fields?: unknown } } };
+      }
+    | undefined;
+  const constraint = meta?.driverAdapterError?.cause?.constraint;
+  if (constraint?.index === CPF_UNIQUE_INDEX) return true;
+  const columns = [constraint?.fields, meta?.target].flatMap((v) =>
+    Array.isArray(v) ? v : typeof v === "string" ? [v] : [],
+  );
+  return columns.some((c) => c === "cpf_hash" || c === "cpfHash" || c === CPF_UNIQUE_INDEX);
+}
 const CODE_CONTEXT = "login_codes.code";
 
 /** Cadastro e entrada por código de uso único (RF-CON-01, RNF-SEG-16, RNF-SEG-17). */
@@ -180,9 +203,8 @@ export class AuthService {
       return await enter;
     } catch (error) {
       // Uma conta por CPF: quem garante é o índice único do banco, mesmo com dois cadastros juntos.
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-        return this.refuseSignup(latest.id, emailHash);
-      }
+      // Só a colisão no índice do CPF vira recusa; outro índice repetido segue como erro.
+      if (isCpfTaken(error)) return this.refuseSignup(latest.id, emailHash);
       throw error;
     }
   }

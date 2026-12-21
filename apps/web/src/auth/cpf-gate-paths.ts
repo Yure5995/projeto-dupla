@@ -1,12 +1,18 @@
 // Telas que abrem mesmo sem o CPF (M2-24): entrar e sair da conta, exportar os dados, apagar a conta
-// (`/direitos`, M7-12) e ler os documentos. O resto espera o CPF.
+// (`/direitos`, M7-12), desligar aparelhos (`/seguranca`), revogar o que foi a um parceiro
+// (`/encaminhamentos`) e ler os documentos. O painel interno tem entrada própria, e o aviso de sem
+// internet não é tela de conta. O resto espera o CPF.
 const openPaths = [
   "/entrar",
   "/mais",
   "/direitos",
+  "/seguranca",
+  "/encaminhamentos",
   "/termos",
   "/privacidade",
   "/meus-dados",
+  "/painel",
+  "/sem-internet",
 ] as const;
 
 export function opensWithoutCpf(pathname: string): boolean {
