@@ -56,6 +56,7 @@ function Factor({ factor, factors }: { factor: RumoIndexFactor; factors: RumoInd
   const name = text.names[factor.key];
   const percent = factor.value === null ? null : Math.floor(factor.value / 100);
   const facts = detail(factor);
+  const action = text.actions[factor.key];
   return (
     <li className={factor.available ? undefined : styles.pending}>
       <div className={styles.rowHead}>
@@ -82,6 +83,11 @@ function Factor({ factor, factors }: { factor: RumoIndexFactor; factors: RumoInd
         <strong>{factor.available ? text.improve : text.howToCount}:</strong>{" "}
         {factor.improve ?? text.allGood}
       </p>
+      {factor.improve && (
+        <Link className={`auth-link ${styles.action}`} href={action.href}>
+          {action.label}
+        </Link>
+      )}
     </li>
   );
 }
