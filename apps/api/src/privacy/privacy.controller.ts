@@ -5,6 +5,7 @@ import type { Response } from "express";
 
 import { CurrentAuth } from "../auth/auth.guard";
 import type { AuthContext } from "../auth/sessions.service";
+import { ROUTE_LIMITS } from "../common/throttle-limits";
 import { ConfirmDeletionDto, ExportDto, IdentityPurposeDto } from "./privacy.schemas";
 import { PrivacyService } from "./privacy.service";
 
@@ -18,7 +19,7 @@ export class PrivacyController {
   /** Manda o código para confirmar a identidade (exportar ou apagar a conta). */
   @Post("identity-code")
   @HttpCode(202)
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({ default: ROUTE_LIMITS.sendCode })
   requestCode(@CurrentAuth() auth: AuthContext, @Body() body: IdentityPurposeDto) {
     return this.privacy.requestCode(auth.userId, body.purpose);
   }
@@ -46,7 +47,7 @@ export class PrivacyController {
   /** Confirma a exclusão com o código: a conta é apagada 24 h depois. */
   @Post("deletion")
   @HttpCode(200)
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ default: ROUTE_LIMITS.verifyCode })
   confirmDeletion(@CurrentAuth() auth: AuthContext, @Body() body: ConfirmDeletionDto) {
     return this.privacy.confirmDeletion(auth.userId, body.code);
   }

@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { assertSafeDetails } from "../src/security-audit/security-audit.service";
@@ -138,6 +140,44 @@ describe("detalhes sem dado pessoal", () => {
       assertSafeDetails({ reason: "wrong_code", newAccount: true, count: 3, kinds: ["terms"] }),
     ).not.toThrow();
     expect(() => assertSafeDetails({ recipientKind: "partner", scope: "entries" })).not.toThrow();
+  });
+
+  it("aceita o código de uma linha mesmo com 11 números seguidos, que pareceriam um CPF", () => {
+    // Acontecia por acaso com UUID novo: a gravação falhava e a rota respondia 500.
+    expect(() =>
+      assertSafeDetails({ changeId: "01a28c5d-0810-720c-af36-123456789012" }),
+    ).not.toThrow();
+    expect(() => assertSafeDetails({ note: "id 123456789012" })).toThrow();
+  });
+
+  it("aceita qualquer UUID, sozinho ou em lista", () => {
+    const fixed = [
+      "12345678-9012-4abc-8def-abcdefabcdef",
+      "abcdef12-3456-4789-8012-abcdefabcdef",
+      "019b3a5c-1a2b-7c3d-8e4f-a12345678901",
+      "019B3A5C-1A2B-7C3D-8E4F-123456789012",
+    ];
+    const random = Array.from({ length: 5_000 }, () => randomUUID());
+    for (const id of [...fixed, ...random]) {
+      expect(() => assertSafeDetails({ changeId: id, changeIds: [id] }), id).not.toThrow();
+    }
+  });
+
+  it("CPF continua barrado: com e sem pontuação, no meio do texto, em lista e junto de um UUID", () => {
+    const id = "019b3a5c-1a2b-7c3d-8e4f-a1b2c3d4e5f6";
+    for (const value of [
+      "12345678909",
+      "123.456.789-09",
+      "123456789-09",
+      "cliente 12345678909 ligou",
+      "cliente 123.456.789-09 ligou",
+      `${id} 12345678909`,
+      `12345678909${id}`,
+      `${id}\n12345678909`,
+    ]) {
+      expect(() => assertSafeDetails({ note: value }), value).toThrow();
+      expect(() => assertSafeDetails({ notes: [id, value] }), value).toThrow();
+    }
   });
 
   it("recusa chave ou valor que pareça dado pessoal", () => {

@@ -16,6 +16,9 @@ export const REDACTED_PATHS = [
   "*.password",
   "*.code",
   "*.token",
+  "*.secret",
+  "*.otpauthUrl",
+  "*.setupCode",
 ];
 
 export function buildLoggerParams(env: Env): Params {

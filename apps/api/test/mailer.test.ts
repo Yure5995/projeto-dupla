@@ -1,9 +1,11 @@
+import { moneyCentsSchema } from "@rumo/tipos";
 import { describe, expect, it, vi } from "vitest";
 
 import { CODE_TTL_SECONDS } from "../src/auth/auth.service";
 import { EMAIL_CHANGE_CODE_TTL_SECONDS } from "../src/auth/email-change.service";
 import { CODE_VALID_MINUTES } from "../src/mail/mail.texts";
 import { MailDeliveryError, ResendMailer } from "../src/mail/mailer";
+import type { PartnerLeadMail } from "../src/mail/mailer";
 
 // Envio pelo Resend (D-14), com o fetch simulado: nenhum teste chama o serviço de verdade.
 
@@ -51,6 +53,52 @@ describe("e-mail pelo Resend", () => {
     );
     expect(body.text).toContain("654321");
     expect(body.text).toContain("ana.nova@exemplo.com");
+  });
+
+  it("o pedido ao parceiro leva só o autorizado, em R$, e a chave que evita entrega em dobro", async () => {
+    const cents = (value: number) => moneyCentsSchema.parse(value);
+    const lead = {
+      reference: "codigo-do-pedido",
+      partnerName: "Consórcio Teste",
+      name: "Ana Teste",
+      contact: "ana@exemplo.com",
+      goalValue: cents(5_000_000),
+      income: null,
+      debts: null,
+    };
+    const sent = async (data: PartnerLeadMail) => {
+      const fetchMock = respond(200, { id: "x" });
+      await new ResendMailer(KEY, FROM, fetchMock).sendPartnerLead(
+        "contato@parceiro.test",
+        data,
+        "partner-lead/codigo-do-pedido",
+      );
+      const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+      expect(init.headers).toMatchObject({ "Idempotency-Key": "partner-lead/codigo-do-pedido" });
+      const body = JSON.parse(String(init.body)) as { to: string[]; subject: string; text: string };
+      expect(body.to).toEqual(["contato@parceiro.test"]);
+      expect(body.subject).not.toContain("Ana");
+      // O R$ vem com espaço que não quebra linha.
+      return body.text.replace(/\u00a0/g, " ");
+    };
+
+    const minimum = await sent(lead);
+    expect(minimum).toContain(
+      "Nome: Ana Teste\nE-mail: ana@exemplo.com\nValor da meta: R$ 50.000,00\n",
+    );
+    expect(minimum).toContain("codigo-do-pedido");
+    expect(minimum).not.toMatch(/renda|dívida|cpf|https?:/i);
+
+    const debts = { count: 2, monthlyPayment: cents(50_000), remainingPrincipal: cents(400_000) };
+    const full = await sent({ ...lead, income: cents(400_000), debts });
+    expect(full).toContain("Renda média por mês: R$ 4.000,00");
+    expect(full).toContain("Dívidas: 2, com R$ 500,00 de parcelas por mês e R$ 4.000,00 no total");
+    expect(await sent({ ...lead, debts: { ...debts, remainingPrincipal: null } })).toContain(
+      "saldo total não informado",
+    );
+    expect(await sent({ ...lead, debts: { ...debts, count: 0 } })).toContain(
+      "Dívidas: nenhuma registrada",
+    );
   });
 
   it("erro do Resend vira MailDeliveryError sem a chave, o código nem o e-mail", async () => {

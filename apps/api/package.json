@@ -13,10 +13,11 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "partners:load": "node dist/partners/load-partners.cli.js"
+    "partners:load": "node dist/partners/load-partners.cli.js",
+    "leads:status": "node dist/partners/lead-status.cli.js"
   },
   "dependencies": {
-    "@nestjs/common": "11.2.13",
+    "@nestjs/common": "11.2.14",
     "@nestjs/core": "11.2.13",
     "@nestjs/platform-express": "11.2.13",
     "@nestjs/swagger": "11.4.8",
@@ -37,7 +38,7 @@
     "@electric-sql/pglite": "0.6.3",
     "@electric-sql/pglite-socket": "0.3.4",
     "@nestjs/cli": "11.0.24",
-    "@nestjs/testing": "11.2.13",
+    "@nestjs/testing": "11.2.14",
     "@swc/core": "1.16.31",
     "@types/express": "5.0.6",
     "@types/node": "24.19.5",

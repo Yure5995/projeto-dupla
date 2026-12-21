@@ -1,5 +1,7 @@
 import "reflect-metadata";
 
+import { randomInt } from "node:crypto";
+
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
@@ -21,8 +23,16 @@ let counter = 0;
 /** E-mail novo a cada chamada, para os testes não dividirem conta. */
 export const freshEmail = (label = "pessoa") => `${label}${++counter}-${Date.now()}@exemplo.com`;
 
-/** IP novo a cada chamada, para os limites por IP não atrapalharem os testes. */
-export const freshIp = () => `10.13.${Math.floor(++counter / 250) % 250}.${counter % 250}`;
+/**
+ * IP novo a cada chamada, para os limites por IP não atrapalharem os testes. Cada arquivo de teste começa de
+ * um ponto sorteado na faixa 10.0.0.0/8: o limite de códigos por IP e por dia fica no banco, que é o mesmo
+ * para todos os arquivos, e com o mesmo ponto de partida os arquivos repetiam os mesmos IPs.
+ */
+const ipStart = randomInt(0, 2 ** 24 - 1_000_000);
+export const freshIp = () => {
+  const n = ipStart + ++counter;
+  return `10.${(n >> 16) & 255}.${(n >> 8) & 255}.${n & 255}`;
+};
 
 export interface TestUser {
   id: string;

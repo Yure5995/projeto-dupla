@@ -5,7 +5,7 @@ pessoa dona das contas (Yure).
 
 ## O que fica cifrado
 
-E-mail, e-mail novo (na troca), observações do lançamento e a resposta guardada contra envio duplicado, com
+E-mail, e-mail novo (na troca), observações do lançamento, o segredo do segundo fator do painel e a resposta guardada contra envio duplicado, com
 AES-256-GCM. Cada valor guarda o número da chave que o fechou. A lista completa, que a troca de chave percorre, é
 `ENCRYPTED_FIELDS` em `apps/api/src/common/crypto/encrypted-fields.ts`. **Campo cifrado novo (telefone, conversa
 da IA) entra nela no mesmo PR.**

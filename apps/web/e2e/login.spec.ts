@@ -62,6 +62,35 @@ test("CPF errado ou recusado: explica, continua na tela e dá para corrigir", as
   await expect(page.getByText("Você entrou como novo.cpf@exemplo.com.")).toBeVisible();
 });
 
+test("o CPF digitado não fica guardado no navegador", async ({ page }) => {
+  await page.goto("/entrar");
+  await page.getByLabel("E-mail").fill("novo.guardado@exemplo.com");
+  await page.getByRole("button", { name: "Receber código" }).click();
+  await page.getByLabel("Código de 6 números").fill("000000");
+  await page.getByRole("button", { name: "Confirmar código" }).click();
+  await page.getByLabel("Li e aceito os Termos de uso e a Política de privacidade.").check();
+  await page.getByLabel("Declaro que tenho 18 anos ou mais.").check();
+
+  const stored = () =>
+    page.evaluate(() =>
+      [sessionStorage, localStorage]
+        .flatMap((storage) => Object.values({ ...storage }))
+        .join(" ")
+        .replace(/[.-]/g, ""),
+    );
+
+  // Recusado e aceito: nos dois casos o número só existe no campo da tela.
+  await page.getByLabel("CPF", { exact: true }).fill("123.456.789-09");
+  await page.getByRole("button", { name: "Criar minha conta" }).click();
+  await expect(page.getByText("Não deu para criar a conta com esses dados.")).toBeVisible();
+  expect(await stored()).not.toContain("12345678909");
+
+  await page.getByLabel("CPF", { exact: true }).fill("529.982.247-25");
+  await page.getByRole("button", { name: "Criar minha conta" }).click();
+  await expect(page.getByText("Você entrou como novo.guardado@exemplo.com.")).toBeVisible();
+  expect(await stored()).not.toContain("52998224725");
+});
+
 test("quem já tem conta entra só com o código", async ({ page }) => {
   await page.goto("/entrar");
   await page.getByLabel("E-mail").fill("ana@exemplo.com");

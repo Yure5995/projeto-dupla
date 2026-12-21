@@ -16,7 +16,9 @@ export type SecurityEventKind =
   | "consent_given"
   | "consent_revoked"
   | "partner_shared"
-  | "admin_access";
+  | "admin_access"
+  | "admin_lead_status_changed"
+  | "admin_partner_changed";
 
 export type SecurityEventDetail = string | number | boolean | null | string[];
 
@@ -40,6 +42,8 @@ const PERSONAL_KEY =
 const IP_KEY = /^ip$|^ip[A-Z]|Ip$|Ip[A-Z]/;
 const LOOKS_LIKE_EMAIL = /[^\s@]+@[^\s@]+/;
 const LOOKS_LIKE_DOCUMENT = /\d{3}\.?\d{3}\.?\d{3}-?\d{2}/;
+// Código de linha (UUID) não é documento, mesmo quando tem 11 números seguidos por acaso.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Log de auditoria de segurança (M7-03, RNF-SEG-10 e RNF-SEG-38): um serviço só que cada área chama.
@@ -88,7 +92,9 @@ export function assertSafeDetails(details: Record<string, SecurityEventDetail>):
   const entries = Object.entries(details);
   if (entries.length > MAX_KEYS) throw new Error("Evento de auditoria com detalhes demais.");
   const safeString = (value: string) =>
-    value.length <= MAX_STRING && !LOOKS_LIKE_EMAIL.test(value) && !LOOKS_LIKE_DOCUMENT.test(value);
+    value.length <= MAX_STRING &&
+    !LOOKS_LIKE_EMAIL.test(value) &&
+    (UUID.test(value) || !LOOKS_LIKE_DOCUMENT.test(value));
   for (const [key, value] of entries) {
     if (!KEY.test(key) || PERSONAL_KEY.test(key) || IP_KEY.test(key))
       throw new Error(`Detalhe não permitido na auditoria: ${key}`);
