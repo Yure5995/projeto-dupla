@@ -14,6 +14,11 @@ model User {
   /// Edição em dois aparelhos: quem salvar com versão antiga recebe 409 (RNF-DAD-09).
   version         Int       @default(1)
 
+  billReminders BillReminder[]
+  reminderPrefs ReminderPreference[]
+  goalReminders GoalReminder[]
+  reminderFails ReminderFailure[]
+
   consents         Consent[]
   sessions         Session[]
   emailChanges     EmailChange[]

@@ -3,6 +3,7 @@ import { Card } from "../../src/components";
 import { copy } from "../../src/copy";
 import { diagnosisCopy } from "../../src/diagnosis/copy";
 import { lessonScreenCopy } from "../../src/lessons/screen-copy";
+import { partnerCopy } from "../../src/partners/copy";
 import { planCopy } from "../../src/plans/copy";
 import { PlanTab } from "../../src/plans/plan-tab";
 
@@ -17,6 +18,12 @@ export default function Page() {
         <p className="muted">{planCopy.diagnosis}</p>
         <Link className="auth-link" href="/diagnostico">
           {diagnosisCopy.open}
+        </Link>
+      </Card>
+      <Card title={partnerCopy.listTitle}>
+        <p className="muted">{partnerCopy.listCard}</p>
+        <Link className="auth-link" href="/encaminhamentos">
+          {partnerCopy.listLink}
         </Link>
       </Card>
       <Card title={lessonScreenCopy.heading}>
