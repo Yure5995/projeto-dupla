@@ -13,18 +13,19 @@ const SECRET_FIELD =
 
 export const SCRUBBED = "[removido]";
 
-// Caminho de pacote com escopo na pilha (`/node_modules/@nestjs/core/x.js`) parece e-mail para o filtro:
-// o `/@` é guardado antes e devolvido depois.
-const SCOPED_PATH = /\/@/g;
-const SCOPED_PATH_KEEP = "/\u0000";
+// Caminho de pacote na pilha parece e-mail para o filtro: `/node_modules/@nestjs/core/x.js` e, no pnpm,
+// `/node_modules/.pnpm/@nestjs+core@11.2.13/node_modules/...`. Todo `@` dentro de um trecho que vem logo
+// depois de `node_modules/` é guardado antes e devolvido depois.
+const PACKAGE_PATH = /node_modules[\\/][^\s():]+/g;
+const AT_KEEP = "\ue002";
 
 /** Texto livre pronto para o log: sem e-mail, telefone, CPF, número de conta, token nem código. */
 export function scrubForLog(text: string): string {
   return redactText(
     text
-      .replace(SCOPED_PATH, SCOPED_PATH_KEEP)
+      .replace(PACKAGE_PATH, (path) => path.replaceAll("@", AT_KEEP))
       .replace(JWT, SCRUBBED)
       .replace(BEARER, (_all, kind: string) => `${kind} ${SCRUBBED}`)
       .replace(SECRET_FIELD, (_all, key: string, gap: string) => `${key}${gap}${SCRUBBED}`),
-  ).replaceAll(SCOPED_PATH_KEEP, "/@");
+  ).replaceAll(AT_KEEP, "@");
 }

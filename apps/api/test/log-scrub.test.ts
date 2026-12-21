@@ -29,7 +29,9 @@ describe("filtro do texto que vai para o log", () => {
     const stack =
       "TypeError: Cannot read properties of undefined\n" +
       "    at EntriesService.list (/app/dist/entries/entries.service.js:123:45)\n" +
-      "    at async /app/node_modules/@nestjs/core/router/router-execution-context.js:46:28";
+      "    at async /app/node_modules/@nestjs/core/router/router-execution-context.js:46:28\n" +
+      "    at /app/node_modules/.pnpm/@nestjs+core@11.2.13_@nestjs+common@11.2.13/node_modules/@nestjs/core/x.js:1:1\n" +
+      "    at C:\\rumo\\node_modules\\.pnpm\\@prisma+client@7.10.1\\node_modules\\@prisma\\client\\index.js:9:9";
     expect(scrubForLog(stack)).toBe(stack);
   });
 

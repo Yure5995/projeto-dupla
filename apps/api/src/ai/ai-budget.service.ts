@@ -44,7 +44,11 @@ class OverCap extends Error {}
 export class AiBudgetService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** `null` quando o pedido passaria do teto da pessoa ou do teto de todo mundo. */
+  /**
+   * `null` quando o pedido passaria do teto da pessoa ou do teto de todo mundo. `requests` conta cada
+   * reserva feita, de propósito: pedido que o provedor recusou também é tentativa e também custa. Pedido
+   * barrado por um dos tetos não conta (a transação desfaz).
+   */
   async reserve(
     userId: string,
     micros: bigint,

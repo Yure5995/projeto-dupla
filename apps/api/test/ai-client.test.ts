@@ -255,6 +255,7 @@ describe("cliente da IA", () => {
     };
     const capped = new AiClient(fake, failing, t.prisma, {
       dailyCapMicros: 5n * REAIS,
+      userDailyCapMicros: 100n * REAIS,
       timeoutMs: 5_000,
     });
     fake.costPerCallMicros = REAIS;
