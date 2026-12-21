@@ -50,6 +50,19 @@ export const copy = {
   control: {
     title: "Controle",
   },
+  notFound: {
+    title: "Página não encontrada",
+    heading: "Este endereço não existe no Rumo",
+    description: "O endereço pode ter mudado ou ter sido digitado errado.",
+    home: "Ir para o Início",
+  },
+  failure: {
+    title: "Algo deu errado",
+    heading: "Não foi possível mostrar esta tela",
+    description: "Tente de novo. Se continuar, volte ao Início.",
+    again: "Tentar de novo",
+    home: "Ir para o Início",
+  },
   sections: {
     planejar: {
       title: "Planejar",
