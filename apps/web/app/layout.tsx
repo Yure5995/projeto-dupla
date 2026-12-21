@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { OutsideAdmin } from "../src/admin/outside-admin";
 import { Navigation } from "../src/navigation";
+import { OfflineSupport } from "../src/offline/offline-support";
 import { copy } from "../src/copy";
 import { entriesCopy } from "../src/entries/copy";
 import { ThemePicker, type Theme } from "../src/theme";
@@ -38,6 +39,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <OutsideAdmin>
             <Navigation />
           </OutsideAdmin>
+          <OfflineSupport />
           {children}
         </main>
       </body>

@@ -97,4 +97,41 @@ export const recurrencesCopy = {
   farDate: (max: string) => `Escolha uma primeira data até ${max}.`,
   badEndDate: "A última data não pode ser antes da primeira.",
   badCount: "Diga quantas vezes, de 1 a 1200.",
+  // Assinaturas (M3-27, RF-ASS-01)
+  isSubscription: "É uma assinatura (streaming, academia, aplicativo)",
+  subscriptions: "Suas assinaturas",
+  subscriptionsIntro:
+    "Os gastos que você marcou como assinatura e quanto eles custam nos próximos 12 meses.",
+  subscriptionsEmpty:
+    "Nenhuma assinatura ainda. Marque um gasto da lista de contas recorrentes como assinatura, ou marque ao cadastrar.",
+  perMonth: "Por mês",
+  perYear: "Por ano",
+  perMonthShort: "por mês",
+  totalsHint: (from: string, to: string) =>
+    `Conta de ${from} a ${to}. O valor por mês é o do ano dividido por 12, então o que é anual fica espalhado.`,
+  subscriptionTag: "Assinatura",
+  mark: "Marcar como assinatura",
+  markLabel: (name: string) => `Marcar como assinatura: ${name}`,
+  unmark: "Não é assinatura",
+  unmarkLabel: (name: string) => `Não é assinatura: ${name}`,
+  marked: (name: string) => `${name} agora é uma assinatura.`,
+  unmarked: (name: string) => `${name} não é mais uma assinatura.`,
+  // Possíveis assinaturas nos extratos importados (M3-28, RF-ASS-02)
+  suggestions: "Possíveis assinaturas",
+  suggestionsIntro:
+    "Encontramos nos extratos que você importou gastos que se repetem com o mesmo valor. Responda para o Rumo saber o que é assinatura.",
+  suggestionsLabel: "Possíveis assinaturas nos extratos",
+  charged: (n: number, last: string) =>
+    n === 1 ? `Cobrada 1 vez, em ${last}` : `Cobrada ${n} vezes, a última em ${last}`,
+  suggestionQuestion: (name: string) => `${name} é uma assinatura?`,
+  suggestionHint: (next: string) =>
+    `Se for, ela entra em Suas assinaturas e vira conta recorrente a partir de ${next}. O que já entrou pelo extrato fica como está.`,
+  suggestionHintMark:
+    "Se for, a conta recorrente com esse nome que você já tem ganha a marca de assinatura.",
+  yes: "Sim",
+  yesLabel: (name: string) => `Sim, ${name} é uma assinatura`,
+  no: "Não",
+  noLabel: (name: string) => `Não, ${name} não é uma assinatura`,
+  accepted: (name: string) => `${name} agora é uma assinatura.`,
+  dismissed: (name: string) => `Combinado, não vamos perguntar de novo sobre ${name}.`,
 } as const;

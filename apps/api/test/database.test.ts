@@ -90,7 +90,11 @@ describe("banco (M0-06)", () => {
 
   it("grava evento de uso sem dado pessoal", async () => {
     await events.track("goal_created", { kind: "car", months: 24 });
-    const saved = await prisma.usageEvent.findFirst({ where: { name: "goal_created" } });
+    // O banco de teste é um só para todos os arquivos: pega o último gravado, não o primeiro.
+    const saved = await prisma.usageEvent.findFirst({
+      where: { name: "goal_created" },
+      orderBy: { id: "desc" },
+    });
     expect(saved?.properties).toEqual({ kind: "car", months: 24 });
   });
 
