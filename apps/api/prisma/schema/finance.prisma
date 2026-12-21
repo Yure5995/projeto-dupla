@@ -28,6 +28,7 @@ model Space {
   categoryRules        CategoryRule[]
   goal                 Goal?
   monthClosings        MonthClosing[]
+  notSubscriptions     SubscriptionDismissal[]
 
   @@map("spaces")
 }

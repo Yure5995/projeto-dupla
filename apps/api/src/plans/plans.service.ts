@@ -20,12 +20,13 @@ import {
   todayInSaoPaulo,
 } from "../common/civil-date";
 import { PrismaService } from "../database/prisma.service";
+import type { Prisma } from "../generated/prisma/client";
 import { GoalsService } from "../goals/goals.service";
 import type { GoalKind } from "../goals/goals.service";
 import { SpacesService } from "../spaces/spaces.service";
 import { DEFAULT_SAVINGS_MONTHLY_RATE } from "./plans.assumptions";
 import { PlanErrors } from "./plans.errors";
-import type { CompareInput } from "./plans.schemas";
+import type { ChoosePlanInput, CompareInput } from "./plans.schemas";
 
 /** Parceiro que oferece a opção. `null` em "juntar". */
 export interface OptionPartner {
@@ -80,6 +81,53 @@ export interface Comparison {
   options: PlanOption[];
 }
 
+/** Plano escolhido (RF-CMP-08): a opção como saiu do comparador na hora, com as premissas usadas. */
+export interface PlanView {
+  id: string;
+  path: PlanOption["path"];
+  chosenAt: string;
+  /** Versão do motor que fez a conta (RNF-MOT-06). */
+  motorVersion: string;
+  /** Premissas que a pessoa mandou ao comparador. */
+  inputs: CompareInput;
+  /** Dia da conta, a meta e a sobra daquele dia. */
+  today: string;
+  goal: Comparison["goal"];
+  surplusAvailable: MoneyCents;
+  option: PlanOption;
+}
+
+/** O que fica no `snapshot` do plano. */
+type PlanSnapshot = Pick<PlanView, "today" | "goal" | "surplusAvailable" | "option">;
+
+/** A escolha já conferida com o comparador, pronta para gravar. */
+export interface PreparedChoice {
+  comparison: Comparison;
+  option: PlanOption;
+  partnerId: string | null;
+  inputs: CompareInput;
+}
+
+type Tx = Parameters<Parameters<PrismaService["$transaction"]>[0]>[0];
+
+const planSelect = {
+  id: true,
+  path: true,
+  inputs: true,
+  snapshot: true,
+  motorVersion: true,
+  chosenAt: true,
+} as const;
+
+type PlanRow = {
+  id: string;
+  path: PlanOption["path"];
+  inputs: Prisma.JsonValue;
+  snapshot: Prisma.JsonValue;
+  motorVersion: string;
+  chosenAt: Date;
+};
+
 type TermsRow = {
   validFrom: Date;
   maxMonths: number;
@@ -128,6 +176,7 @@ export class PlansService {
     userId: string,
     input: CompareInput,
     today = todayInSaoPaulo(),
+    opts: { track?: boolean } = {},
   ): Promise<Comparison> {
     const goal = await this.goals.get(userId, today);
     if (!goal) throw PlanErrors.noGoal();
@@ -176,8 +225,82 @@ export class PlansService {
       }),
     };
     // Só o tipo do bem e quantas opções saíram: nenhum valor nem dado pessoal.
-    await this.usage.track("plan_generated", { kind: goal.kind, options: result.options.length });
+    if (opts.track !== false) {
+      await this.usage.track("plan_generated", { kind: goal.kind, options: result.options.length });
+    }
     return result;
+  }
+
+  /** O plano escolhido agora, ou null se a pessoa ainda não escolheu (ou apagou a meta). */
+  async current(userId: string): Promise<PlanView | null> {
+    const spaceId = await this.spaces.personalSpaceId(userId);
+    const row = await this.prisma.plan.findFirst({
+      where: { goal: { spaceId }, replacedAt: null },
+      select: planSelect,
+    });
+    return row ? toView(row) : null;
+  }
+
+  /**
+   * Escolhe um caminho (RF-CMP-08) em duas partes: `prepareChoice` refaz a conta com as premissas e acha
+   * a opção; `chooseInTx` guarda. O plano que valia ganha `replacedAt` e fica guardado, para medir quem
+   * muda de caminho. Devolve o caminho anterior.
+   */
+  async prepareChoice(
+    userId: string,
+    input: ChoosePlanInput,
+    today = todayInSaoPaulo(),
+  ): Promise<PreparedChoice> {
+    const comparison = await this.compare(userId, input.inputs, today, { track: false });
+    const partnerId = input.partnerId ?? null;
+    const option = comparison.options.find(
+      (o) => o.path === input.path && (o.partner?.id ?? null) === partnerId,
+    );
+    if (!option || !option.reachable) throw PlanErrors.optionUnavailable();
+    return { comparison, option, partnerId, inputs: input.inputs };
+  }
+
+  /** Grava a escolha já calculada por `prepareChoice`. Só escreve: a conta fica fora da transação. */
+  async chooseInTx(
+    tx: Tx,
+    prepared: PreparedChoice,
+  ): Promise<{ plan: PlanView; previousPath: PlanOption["path"] | null }> {
+    const { comparison, option, partnerId } = prepared;
+
+    // Trava a meta: duas escolhas ao mesmo tempo não deixam dois planos valendo.
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM goals WHERE id = ${comparison.goal.id}::uuid FOR UPDATE`;
+    if (locked.length === 0) throw PlanErrors.noGoal();
+    const previous = await tx.plan.findFirst({
+      where: { goalId: comparison.goal.id, replacedAt: null },
+      select: { id: true, path: true },
+    });
+    if (previous) {
+      await tx.plan.update({ where: { id: previous.id }, data: { replacedAt: new Date() } });
+    }
+    const snapshot: PlanSnapshot = {
+      today: comparison.today,
+      goal: comparison.goal,
+      surplusAvailable: comparison.surplus.available,
+      option,
+    };
+    const row = await tx.plan.create({
+      data: {
+        goalId: comparison.goal.id,
+        path: option.path,
+        partnerId,
+        inputs: prepared.inputs as Prisma.InputJsonValue,
+        snapshot: snapshot as unknown as Prisma.InputJsonValue,
+        motorVersion: comparison.motorVersion,
+      },
+      select: planSelect,
+    });
+    return { plan: toView(row), previousPath: previous?.path ?? null };
+  }
+
+  /** Evento de uso da escolha: só o caminho novo e o anterior, sem valor nem dado pessoal. */
+  async trackChoice(path: PlanOption["path"], previousPath: PlanOption["path"] | null) {
+    await this.usage.track("plan_chosen", { path, previous: previousPath ?? "none" });
   }
 
   /** Sobra do mês (M4-02): os 3 meses antes do atual, corrigidos pelas recorrentes ativas. */
@@ -381,4 +504,19 @@ function run(fn: () => void): void {
     if (error instanceof RangeError) throw PlanErrors.invalidAssumptions(error.message);
     throw error;
   }
+}
+
+function toView(row: PlanRow): PlanView {
+  const snapshot = row.snapshot as unknown as PlanSnapshot;
+  return {
+    id: row.id,
+    path: row.path,
+    chosenAt: row.chosenAt.toISOString(),
+    motorVersion: row.motorVersion,
+    inputs: row.inputs as CompareInput,
+    today: snapshot.today,
+    goal: snapshot.goal,
+    surplusAvailable: snapshot.surplusAvailable,
+    option: snapshot.option,
+  };
 }
