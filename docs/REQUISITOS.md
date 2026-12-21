@@ -481,7 +481,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 - [ ] **RNF-QUA-01** TypeScript em modo estrito em todos os pacotes.
 - [ ] **RNF-QUA-02** Lint e formatação iguais para os dois (mesma configuração, rodando no CI).
 - [x] **RNF-QUA-03** Testes de integração da API com banco de teste real, para todo endpoint que mexe em dinheiro ou em dados pessoais.
-- [ ] **RNF-QUA-04** Testes de ponta a ponta (Playwright): cadastro → conta → lançamento → saldo no Início; e, a partir do M4, diagnóstico → meta → comparador → parceiro.
+- [x] **RNF-QUA-04** Testes de ponta a ponta (Playwright): cadastro → conta → lançamento → saldo no Início; e, a partir do M4, diagnóstico → meta → comparador → parceiro.
 - [ ] **RNF-QUA-05** CI roda lint, verificação de tipos, testes e build em todo PR; PR só entra com tudo verde.
 - [ ] **RNF-QUA-06** Funciona em Mac, Windows e Linux (regras do `CLAUDE.md`).
 - [ ] **RNF-QUA-07** Versões de Node e do gerenciador de pacotes fixadas no projeto.

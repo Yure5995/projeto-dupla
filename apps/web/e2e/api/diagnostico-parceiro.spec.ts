@@ -20,6 +20,12 @@ async function codeFor(request: APIRequestContext, mailURL: string, email: strin
 /** O R$ da tela usa espaço que não quebra: o regex aceita qualquer espaço. */
 const reais = (value: string) => new RegExp(`R\\$\\s${value.replaceAll(".", "\\.")}`);
 
+/** Só o dia do mês de hoje, em São Paulo. */
+const dayInSaoPaulo = () =>
+  new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", day: "numeric" }).format(
+    new Date(),
+  );
+
 test("diagnóstico, meta, comparador, plano e pedido ao parceiro", async ({
   page,
   request,
@@ -32,20 +38,21 @@ test("diagnóstico, meta, comparador, plano e pedido ao parceiro", async ({
   // Um e-mail por tentativa: a segunda tentativa no CI também é uma conta nova.
   const email = `meta-${Date.now()}-${info.retry}@exemplo.com`;
   const partner = "Consórcio Teste (fictício)";
+  const next = () => page.getByRole("button", { name: "Continuar", exact: true }).click();
+  const step = (number: number) => page.getByText(`Etapa ${number} de 6`);
 
-  await test.step("diagnóstico, ainda sem conta", async () => {
+  await test.step("diagnóstico: objetivo e prazo, ainda sem conta", async () => {
     await page.goto("/diagnostico");
     await page.getByLabel("Carro").check(slow);
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await next();
     await page.getByLabel("Daqui a mais de um ano").check();
-    await page.getByRole("button", { name: "Continuar" }).click();
-    await page.getByRole("button", { name: "Concluir" }).click();
-    await expect(page.getByRole("status")).toContainText("Tempo até a conclusão");
+    await next();
+    await expect(page.getByText("Entre na sua conta para continuar")).toBeVisible(slow);
+    await page.getByRole("link", { name: "Entrar ou criar conta" }).click();
   });
 
   await test.step("conta nova no Rumo", async () => {
-    await page.goto("/entrar");
-    await page.getByLabel("E-mail").fill(email);
+    await page.getByLabel("E-mail").fill(email, slow);
     await page.getByRole("button", { name: "Receber código" }).click();
     await page.getByLabel("Código de 6 números").fill(await codeFor(request, mailURL, email));
     await page.getByRole("button", { name: "Confirmar código" }).click();
@@ -55,20 +62,31 @@ test("diagnóstico, meta, comparador, plano e pedido ao parceiro", async ({
     await expect(page.getByText(`Você entrou como ${email}.`)).toBeVisible(slow);
   });
 
-  await test.step("renda: um salário que se repete", async () => {
-    // A tela de contas (M2-17) não está nesta pilha de branches: a conta do banco vai direto na API.
-    const account = await page.request.post("/api/v1/accounts", {
-      headers: { "X-Requested-With": "rumo" },
-      data: { kind: "checking", name: "Banco do teste", openingBalance: 0 },
-    });
-    expect(account.status()).toBe(201);
-
-    await page.goto("/recorrentes");
-    await page.getByRole("radio", { name: "Entrada" }).check(slow);
-    await page.getByLabel("Valor (R$)").fill("4.000,00");
+  await test.step("resto do diagnóstico: um salário e a conta onde ele cai", async () => {
+    await page.getByRole("link", { name: "Continuar o diagnóstico" }).click();
+    await expect(step(3)).toBeVisible(slow);
+    await page.getByLabel("Valor por mês (R$)").fill("4.000,00");
+    // O dia de hoje: a renda já conta neste mês, e a sobra é o salário inteiro em qualquer data do teste.
+    await page.getByLabel("Dia do mês").fill(dayInSaoPaulo());
     await page.getByLabel("Nome (opcional)").fill("Salário");
-    await page.getByRole("button", { name: "Salvar" }).click();
-    await expect(page.getByText("Salário cadastrada.")).toBeVisible(slow);
+    await next();
+    await expect(step(4)).toBeVisible();
+    await next();
+    await expect(step(5)).toBeVisible();
+    await next();
+    await expect(step(6)).toBeVisible();
+    await page.getByLabel("Nome da conta").fill("Banco do teste");
+    await page.getByRole("button", { name: "Criar conta" }).click();
+    await expect(page.getByLabel("Em qual conta a renda cai")).toContainText(
+      "Banco do teste",
+      slow,
+    );
+    await page.getByRole("button", { name: "Concluir" }).click();
+    await expect(page.getByText(/^Tempo até a conclusão: /)).toBeVisible(slow);
+    await expect(page.getByRole("listitem").filter({ hasText: /^Entra/ })).toContainText(
+      reais("4.000,00"),
+      slow,
+    );
   });
 
   const surplus = page
@@ -86,7 +104,7 @@ test("diagnóstico, meta, comparador, plano e pedido ao parceiro", async ({
     await page.getByLabel("Até quando quer comprar").fill(`${new Date().getFullYear() + 2}-12`);
     await page.getByRole("button", { name: "Criar a meta" }).click();
 
-    // A sobra vem do salário cadastrado, e os parceiros vêm do banco.
+    // A sobra vem do salário informado no diagnóstico, e os parceiros vêm do banco.
     await expect(surplus).toContainText(reais("4.000,00"), slow);
     await expect(option.getByText(partner)).toBeVisible(slow);
     await expect(option.getByText("Cabe no seu mês", { exact: true })).toBeVisible();
