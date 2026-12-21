@@ -1,9 +1,22 @@
+import { formatBRL } from "@rumo/motor";
+
+import type { PartnerLeadMail } from "./mailer";
+
 // Textos dos e-mails, para a pessoa ler. Curtos, só com o necessário e sem link (contra golpe de phishing).
 
 /** Validade do código de entrada e do código de troca de e-mail, em minutos (CODE_TTL_SECONDS = 600). */
 export const CODE_VALID_MINUTES = 10;
 
 const ignore = "Se não foi você que pediu, ignore este e-mail.";
+
+function debtsLine(debts: NonNullable<PartnerLeadMail["debts"]>): string {
+  if (debts.count === 0) return "nenhuma registrada";
+  const total =
+    debts.remainingPrincipal === null
+      ? "saldo total não informado"
+      : `${formatBRL(debts.remainingPrincipal)} no total`;
+  return `${debts.count}, com ${formatBRL(debts.monthlyPayment)} de parcelas por mês e ${total}`;
+}
 
 export const MAIL_TEXTS = {
   loginCode: {
@@ -32,6 +45,25 @@ export const MAIL_TEXTS = {
         ? "Você tem 1 conta que vence hoje ou amanhã."
         : `Você tem ${count} contas que vencem hoje ou amanhã.`) +
       "\n\nAbra o Rumo para ver quais são e marcar como pagas.",
+  },
+  /** Para o parceiro (M4-12), só com o que a pessoa autorizou. O assunto não leva dado dela. */
+  partnerLead: {
+    subject: "Novo pedido de contato pelo Rumo",
+    text: (lead: PartnerLeadMail) =>
+      [
+        `Olá, ${lead.partnerName}.`,
+        "",
+        "Uma pessoa que usa o Rumo pediu para falar com vocês e autorizou o envio destes dados:",
+        "",
+        `Nome: ${lead.name}`,
+        `E-mail: ${lead.contact}`,
+        `Valor da meta: ${formatBRL(lead.goalValue)}`,
+        ...(lead.income === null ? [] : [`Renda média por mês: ${formatBRL(lead.income)}`]),
+        ...(lead.debts === null ? [] : [`Dívidas: ${debtsLine(lead.debts)}`]),
+        "",
+        "Use estes dados só para responder a este pedido.",
+        `Código do pedido: ${lead.reference}`,
+      ].join("\n"),
   },
   monthClosing: {
     subject: (monthName: string) => `O fechamento de ${monthName} está pronto`,
