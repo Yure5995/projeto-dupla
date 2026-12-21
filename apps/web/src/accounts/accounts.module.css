@@ -1,0 +1,104 @@
+/* Tela de contas (M2-17). */
+.grid {
+  margin-top: 8px;
+}
+.grid :global(.hero) {
+  grid-column: 1 / -1;
+}
+.info {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.side {
+  display: grid;
+  margin-left: auto;
+  justify-items: end;
+  gap: 6px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.button,
+.primary {
+  min-height: 44px;
+  border: 2px solid var(--blue);
+  border-radius: 16px;
+  padding: 6px 14px;
+  font: inherit;
+  font-weight: 750;
+  background: var(--paper);
+  color: var(--blue);
+  cursor: pointer;
+}
+.primary {
+  min-height: 48px;
+  background: var(--blue);
+  color: var(--on-primary);
+}
+.button:disabled,
+.primary:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.form {
+  display: grid;
+  gap: 8px;
+  max-width: 540px;
+}
+.form h3 {
+  margin: 0;
+}
+.form label {
+  font-weight: 700;
+}
+.form :is(select, input:not([type="checkbox"])) {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  border: 2px solid var(--muted);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+}
+.inline {
+  flex-basis: 100%;
+  padding: 16px;
+  border: 2px solid var(--pale);
+  border-radius: 18px;
+}
+.inline .actions {
+  justify-content: flex-start;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.check input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--blue);
+}
+.form :is(select, input):focus-visible,
+.button:focus-visible,
+.primary:focus-visible,
+.check input:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.error {
+  color: var(--danger);
+  font-weight: 700;
+}
+.status:empty {
+  margin: 0;
+}
