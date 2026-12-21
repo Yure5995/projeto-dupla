@@ -1,0 +1,134 @@
+name: Dependências
+
+# M7-20 (RNF-SEG-11): avisa quando uma dependência tem falha de segurança conhecida.
+# O Dependabot (.github/dependabot.yml) abre os PRs de versão nova; aqui o `pnpm audit`
+# confere o lockfile na base de falhas do registro do npm. Não precisa de `pnpm install`.
+#
+# Quando falha:
+#   - em PR que mexe em dependência: só se o PR TRAZ uma falha alta ou crítica nova
+#     (as que já estavam na main viram aviso, para não travar o PR de quem não tem culpa);
+#   - na main e toda segunda: se existir qualquer falha alta ou crítica.
+# Falha média ou baixa nunca falha o job, só aparece como aviso.
+on:
+  pull_request:
+    paths:
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - "**/package.json"
+      - .github/workflows/dependencias.yml
+  push:
+    branches: [main]
+    paths:
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - "**/package.json"
+      - .github/workflows/dependencias.yml
+  schedule:
+    # Segunda, 9h em São Paulo: falha nova é publicada sem ninguém mexer nas dependências.
+    - cron: "0 12 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  auditoria:
+    name: pnpm audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # No PR, a main também é auditada para separar falha nova de falha antiga.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Procurar falhas de segurança conhecidas
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -uo pipefail
+          tmp="$RUNNER_TEMP"
+
+          # Roda o audit na pasta $1 e grava o JSON em $2. Tenta duas vezes se o registro falhar.
+          auditar() {
+            for tentativa in 1 2; do
+              (cd "$1" && pnpm audit --json > "$2" 2> "$2.erro")
+              if jq -e '.metadata.vulnerabilities' "$2" > /dev/null 2>&1; then
+                return 0
+              fi
+              sleep 15
+            done
+            cat "$2.erro"
+            echo "::error::Não consegui consultar a base de falhas do registro do npm. Rode o job de novo."
+            exit 1
+          }
+
+          # Texto que vai num comando do GitHub (::error::) não pode ter quebra de linha nem %.
+          limpar() { sed -e 's/%/%25/g' -e 's/\r/%0D/g' | tr '\n' ' '; }
+
+          auditar . "$tmp/atual.json"
+
+          : > "$tmp/antigas.txt"
+          if [ "$EVENTO" = "pull_request" ]; then
+            git worktree add --detach "$tmp/base" "origin/$BASE_REF" > /dev/null 2>&1
+            auditar "$tmp/base" "$tmp/base.json"
+            jq -r '.advisories[].github_advisory_id' "$tmp/base.json" > "$tmp/antigas.txt"
+          fi
+
+          {
+            echo "## Falhas de segurança nas dependências"
+            echo
+            jq -r '.metadata.vulnerabilities
+              | "Críticas: \(.critical) · altas: \(.high) · médias: \(.moderate) · baixas: \(.low)"' \
+              "$tmp/atual.json"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$(jq '.advisories | length' "$tmp/atual.json")" -eq 0 ]; then
+            echo "Nenhuma falha conhecida." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          echo "| Gravidade | Pacote | Afetadas | Corrigida em | Situação | Detalhes |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+
+          falhou=0
+          while IFS=$'\t' read -r id gravidade pacote afetadas corrigida titulo url; do
+            situacao="na main"
+            if [ "$EVENTO" = "pull_request" ]; then
+              situacao="nova neste PR"
+              if grep -qxF "$id" "$tmp/antigas.txt"; then situacao="já estava na main"; fi
+            fi
+
+            texto="$(printf '%s: %s %s (corrigida em %s). %s %s' \
+              "$gravidade" "$pacote" "$afetadas" "$corrigida" "$titulo" "$url" | limpar)"
+
+            if { [ "$gravidade" = "high" ] || [ "$gravidade" = "critical" ]; } \
+              && [ "$situacao" != "já estava na main" ]; then
+              echo "::error title=Dependência com falha de segurança::$texto"
+              falhou=1
+            else
+              echo "::warning title=Dependência com falha de segurança::$texto"
+            fi
+
+            echo "| $gravidade | \`$pacote\` | \`$afetadas\` | \`$corrigida\` | $situacao | [$id]($url) |" \
+              >> "$GITHUB_STEP_SUMMARY"
+          done < <(jq -r '.advisories[]
+            | [.github_advisory_id, .severity, .module_name, .vulnerable_versions,
+               .patched_versions, .title, .url]
+            | map(tostring | gsub("[\t\r\n|]"; " "))
+            | @tsv' "$tmp/atual.json")
+
+          echo
+          if [ "$falhou" -eq 1 ]; then
+            echo "Há falha alta ou crítica para corrigir. O resumo do job mostra o pacote e a versão corrigida."
+            echo "Para corrigir: suba a versão do pacote, ou rode \`pnpm audit --fix update\` e confira o diff."
+          fi
+          exit "$falhou"
