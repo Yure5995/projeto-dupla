@@ -20,6 +20,9 @@ model User {
   spaceMemberships SpaceMember[]
   idempotencyKeys  IdempotencyKey[]
   lessonsCompleted LessonCompletion[]
+  aiConversations  AiConversation[]
+  aiMessages       AiMessage[]
+  aiMessageDays    AiMessageDay[]
 
   @@map("users")
 }

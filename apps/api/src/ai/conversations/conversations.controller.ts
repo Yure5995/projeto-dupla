@@ -1,0 +1,50 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, Post } from "@nestjs/common";
+import { ApiTags } from "@nestjs/swagger";
+import { Throttle } from "@nestjs/throttler";
+
+import { CurrentAuth } from "../../auth/auth.guard";
+import type { AuthContext } from "../../auth/sessions.service";
+import { ConversationIdDto, SendMessageDto } from "./conversations.schemas";
+import { ConversationsService } from "./conversations.service";
+
+/** Conversa com o assistente (M5-04). A tela é o M5-06; o gasto por mensagem, o M5-07. */
+@ApiTags("assistant")
+@Controller("assistant/conversations")
+export class ConversationsController {
+  constructor(private readonly conversations: ConversationsService) {}
+
+  /** Conversas da pessoa, a mais recente primeiro. */
+  @Get()
+  list(@CurrentAuth() auth: AuthContext) {
+    return this.conversations.list(auth.userId);
+  }
+
+  @Post()
+  @HttpCode(201)
+  create(@CurrentAuth() auth: AuthContext) {
+    return this.conversations.create(auth.userId);
+  }
+
+  @Get(":id")
+  get(@CurrentAuth() auth: AuthContext, @Param() params: ConversationIdDto) {
+    return this.conversations.get(auth.userId, params.id);
+  }
+
+  /** Manda uma mensagem e devolve a resposta do assistente. Rota cara: limite mais rígido (RNF-SEG-42). */
+  @Post(":id/messages")
+  @HttpCode(201)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  send(
+    @CurrentAuth() auth: AuthContext,
+    @Param() params: ConversationIdDto,
+    @Body() body: SendMessageDto,
+  ) {
+    return this.conversations.send(auth.userId, params.id, body.text);
+  }
+
+  @Delete(":id")
+  @HttpCode(204)
+  async remove(@CurrentAuth() auth: AuthContext, @Param() params: ConversationIdDto) {
+    await this.conversations.remove(auth.userId, params.id);
+  }
+}

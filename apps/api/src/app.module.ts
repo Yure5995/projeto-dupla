@@ -6,6 +6,7 @@ import { ZodValidationPipe } from "nestjs-zod";
 
 import { AccountsModule } from "./accounts/accounts.module";
 import { AiModule } from "./ai/ai.module";
+import { ConversationsModule } from "./ai/conversations/conversations.module";
 import { AiToolsModule } from "./ai/tools/ai-tools.module";
 import { AlertsModule } from "./alerts/alerts.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
@@ -66,6 +67,7 @@ const env = readEnv();
     LessonsModule,
     AiModule,
     AiToolsModule,
+    ConversationsModule,
   ],
   controllers: [HealthController],
   providers: [

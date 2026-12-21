@@ -5,6 +5,9 @@ import type { Bytes } from "./field-cipher";
 /** Observação do lançamento: presa ao espaço, então copiada para outro espaço ela não abre. */
 export const notesContext = (spaceId: string) => `entries.notes:${spaceId}`;
 
+/** Mensagem da conversa com o assistente (M5-04): presa à pessoa dona da conversa. */
+export const aiMessageContext = (userId: string) => `ai_messages.content:${userId}`;
+
 /** Resposta guardada pela chave de idempotência: presa à pessoa que fez o pedido. */
 export const storedResponseContext = (userId: string) => `idempotency_keys.response:${userId}`;
 
@@ -43,6 +46,7 @@ export const ENCRYPTED_FIELDS: readonly EncryptedField[] = [
   bytesColumn("users", "email_ciphertext", "id", () => EMAIL_CONTEXT),
   bytesColumn("email_changes", "new_email_ciphertext", "user_id", () => EMAIL_CONTEXT),
   bytesColumn("entries", "notes_ciphertext", "space_id", notesContext),
+  bytesColumn("ai_messages", "content_ciphertext", "user_id", aiMessageContext),
   {
     // Cifrado em base64 dentro do JSON. Linha antiga, com a resposta em objeto, não é cifrada: fica de fora.
     name: "idempotency_keys.response_body",

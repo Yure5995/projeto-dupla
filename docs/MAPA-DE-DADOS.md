@@ -54,6 +54,8 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Lembrete de conta já enviado | `bill_reminders` | Não lembrar duas vezes da mesma conta (M3-14) | Contrato | Só o lançamento, o vencimento lembrado e a hora do envio | Some junto com o lançamento apagado de vez; ⏳ sem limpeza automática (RNF-SEG-34) |
 | Extrato importado (M3-16, em PR) | tabela da prévia | Prévia antes de criar os lançamentos | Contrato | **O arquivo não é guardado**, só as linhas lidas | Prévia vence em 24 horas |
 | Lição concluída (da pessoa, não do espaço) | `lesson_completions` | Mostrar o progresso nas lições em qualquer aparelho (M6-04) | Contrato | Só qual lição e quando; desmarcar apaga a linha | Enquanto a conta existir |
+| Conversas com o assistente (da pessoa, não do espaço) | `ai_conversations`, `ai_messages` | Guardar a conversa para a pessoa ler e continuar (M5-04, RF-IA-01) | Contrato | Texto das mensagens cifrado (`content_ciphertext`, AES-256-GCM, preso à pessoa); o resultado das ferramentas não é guardado, só o nome de cada uma que a resposta usou. À IA vão só as últimas 20 mensagens, filtradas pelo M5-02 | Até a pessoa apagar a conversa; ⏳ prazo da D-20 (RNF-SEG-34 propõe 90 dias) e limpeza no M7-10 |
+| Mensagens do assistente no dia | `ai_message_days` | Limite de 30 mensagens por pessoa por dia (RNF-SEG-42, D-18) | Contrato | Só a pessoa, o dia e quantas; apagar a conversa não apaga a contagem | ⏳ só precisa do dia de hoje; limpeza no M7-10 |
 | Parceiros, taxas e comissão | `partners`, `partner_terms` | Comparador (M4-11) | — | **Sem dado de pessoa**: cadastro interno de empresas | Sem prazo; parceiro que sai é arquivado |
 
 ### 3.3 Métricas de uso
@@ -70,7 +72,6 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | Plano escolhido e premissas | M4-04 (Yure) | Contrato | Guarda a versão do motor |
 | Envio ao parceiro (lead) e consentimento por item | M4-12 (Oman) | **Consentimento** | Vão só nome, contato e valor da meta; renda e dívidas só se a pessoa marcar (RNF-SEG-33). Linha detalhada entra com o M4-12 |
 | Gasto do dia com a IA | M5-02 (Oman), tabela `ai_spend_days` | — | Sem dado pessoal: só o dia e o valor, para o teto de gasto |
-| Conversas com a IA | M5-04 (Yure) | Contrato | ⏳ D-18: o que pode ir para a IA; RNF-SEG-34 propõe 90 dias |
 | Número de WhatsApp e áudio | M5-09/10/13 (Oman) | **Consentimento** | Só se a D-04 aprovar; áudio apagado depois de transcrito (RNF-SEG-30) |
 | Preferências de lembrete | M6 | Contrato | — |
 | Comprovante anexado | M3-21 | Contrato | Onde guardar ainda não decidido |
