@@ -55,6 +55,9 @@ export class EntriesController {
       tagId: query.tagId,
       recurrenceId: query.recurrenceId,
       trash: query.trash === "true",
+      q: query.q,
+      amountMin: query.amountMin,
+      amountMax: query.amountMax,
       limit: query.limit ?? 50,
       cursor: query.cursor,
     });
