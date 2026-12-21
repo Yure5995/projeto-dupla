@@ -9,6 +9,7 @@ import { authClient, type AuthFailure } from "./client";
 import { authCopy as text } from "./copy";
 import { diagnosisCopy } from "../diagnosis/copy";
 import { clearDiagnosisDraft, hasOpenDiagnosis } from "../diagnosis/draft";
+import { clearOfflineData } from "../offline/clear";
 
 // Fluxo da D-05 e do docs/CONTRATO-LOGIN.md: e-mail → código → aceite (só conta nova) → dentro.
 type Pending = { email: string; remember: boolean };
@@ -129,6 +130,8 @@ export function Login() {
   async function logout() {
     setBusy(true);
     const result = await client.logout();
+    // Os dados guardados para abrir sem internet saem mesmo se a saída falhar (M7-19).
+    await clearOfflineData();
     setBusy(false);
     if (!result.ok) return fail(result);
     clearDiagnosisDraft();

@@ -90,7 +90,11 @@ describe("banco (M0-06)", () => {
 
   it("grava evento de uso sem dado pessoal", async () => {
     await events.track("goal_created", { kind: "car", months: 24 });
-    const saved = await prisma.usageEvent.findFirst({ where: { name: "goal_created" } });
+    // O banco de teste é um só para todos os arquivos: pega o último gravado, não o primeiro.
+    const saved = await prisma.usageEvent.findFirst({
+      where: { name: "goal_created" },
+      orderBy: { id: "desc" },
+    });
     expect(saved?.properties).toEqual({ kind: "car", months: 24 });
   });
 
@@ -128,6 +132,20 @@ describe("usuário do banco com o mínimo de permissão (RNF-SEG-15)", () => {
   it("não cria nem apaga tabela", async () => {
     await expect(asAppRole("CREATE TABLE intrusa (id int)")).rejects.toThrow(/permission denied/);
     await expect(asAppRole("DROP TABLE users")).rejects.toThrow(/must be owner|permission denied/);
+  });
+
+  it("grava o segundo fator, mas não cria admin nem devolve um papel retirado (M7-02)", async () => {
+    await expect(
+      asAppRole("UPDATE admins SET failed_attempts = 0, totp_secret_ciphertext = NULL"),
+    ).resolves.toBeDefined();
+    for (const sql of [
+      "INSERT INTO admins (id, user_id) SELECT id, id FROM users",
+      "UPDATE admins SET revoked_at = NULL",
+      "UPDATE admins SET user_id = id",
+      "DELETE FROM admins",
+    ]) {
+      await expect(asAppRole(sql), sql).rejects.toThrow(/permission denied/);
+    }
   });
 
   it("não mexe no histórico de migrações", async () => {

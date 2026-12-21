@@ -147,17 +147,17 @@ test("os formulários abertos não têm falha de acessibilidade", async ({ page 
   expect(await check()).toEqual([]);
 });
 
-test("com a API, junta as páginas e separa os lançamentos da conta", async () => {
+test("com a API, pede só os lançamentos da conta e junta as páginas", async () => {
   const asked: string[] = [];
   const original = globalThis.fetch;
-  const entry = (id: string, date: string, recurrenceId: string) => ({ id, date, recurrenceId });
+  const entry = (id: string, date: string) => ({ id, date, recurrenceId: "r1" });
   globalThis.fetch = async (input) => {
     const url = String(input);
     asked.push(url);
     const body = url.includes("cursor=")
-      ? { items: [entry("a", "2026-12-10", "r1")], nextCursor: null }
+      ? { items: [entry("a", "2026-12-10")], nextCursor: null }
       : {
-          items: [entry("b", "2027-01-10", "r1"), entry("c", "2027-01-05", "r2")],
+          items: [entry("b", "2027-01-10")],
           nextCursor: "x",
         };
     return Response.json(body);
@@ -169,7 +169,7 @@ test("com a API, junta as páginas e separa os lançamentos da conta", async () 
     globalThis.fetch = original;
   }
   expect(asked).toEqual([
-    "/api/v1/entries?from=2026-12-01&to=2027-03-31&limit=100",
-    "/api/v1/entries?from=2026-12-01&to=2027-03-31&limit=100&cursor=x",
+    "/api/v1/entries?recurrenceId=r1&from=2026-12-01&to=2027-03-31&limit=100",
+    "/api/v1/entries?recurrenceId=r1&from=2026-12-01&to=2027-03-31&limit=100&cursor=x",
   ]);
 });

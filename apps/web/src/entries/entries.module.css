@@ -203,3 +203,31 @@
   outline: 3px solid var(--blue);
   outline-offset: 3px;
 }
+.search {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.search label {
+  font-weight: 700;
+}
+.searchRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.searchRow input {
+  flex: 1 1 200px;
+  min-height: 48px;
+  min-width: 0;
+  border: 2px solid var(--muted);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font: inherit;
+  background: var(--paper);
+  color: var(--ink);
+}
+.searchRow input:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
