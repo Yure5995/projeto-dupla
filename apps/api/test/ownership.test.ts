@@ -207,6 +207,27 @@ const cases: Record<string, Case> = {
     expect(me.body.id).not.toBe(ana.id);
   },
 
+  "GET /v1/me/profile": async (ana, bia) => {
+    const saved = await ana
+      .patch("/v1/me/profile")
+      .send({ version: 1, name: "Ana", city: "Recife" });
+    expect(saved.status).toBe(200);
+    expect((await bia.get("/v1/me/profile")).body).toEqual({ name: null, city: null, version: 1 });
+  },
+
+  "PATCH /v1/me/profile": async (ana, bia) => {
+    await ana.patch("/v1/me/profile").send({ version: 1, name: "Ana", city: "Recife" });
+    // A rota não recebe de quem é o perfil: mandar o id da Ana é recusado.
+    const attempt = await bia.patch("/v1/me/profile").send({ version: 1, name: "Bia", id: ana.id });
+    expect(attempt.status).toBe(400);
+    expect((await bia.patch("/v1/me/profile").send({ version: 1, name: "Bia" })).status).toBe(200);
+    expect((await ana.get("/v1/me/profile")).body).toEqual({
+      name: "Ana",
+      city: "Recife",
+      version: 2,
+    });
+  },
+
   "GET /v1/auth/sessions": async (ana, bia) => {
     const anaSessions = await sessionIds(ana);
     expect(anaSessions.length).toBeGreaterThan(0);
@@ -503,12 +524,27 @@ const cases: Record<string, Case> = {
   },
 
   "GET /v1/entries": async (ana, bia) => {
-    const { entry } = await anaEntry(ana);
+    const { entry, accountId } = await anaEntry(ana);
     const biaList = await bia.get("/v1/entries?trash=false");
     expect(biaList.status).toBe(200);
     expect(biaList.body.items.map((e: { id: string }) => e.id)).not.toContain(entry.id);
     const biaTrash = await bia.get("/v1/entries?trash=true");
     expect(biaTrash.body.items).toEqual([]);
+    // A busca (RF-BUS-01) não acha o lançamento da Ana, nem pelo texto nem pelo valor.
+    const secret = await ana.post("/v1/entries").send({
+      kind: "expense",
+      amount: 5_000,
+      date: "2026-12-01",
+      accountId,
+      description: "Presente secreto",
+    });
+    expect(secret.status).toBe(201);
+    const byText = await bia.get("/v1/entries?q=secreto");
+    expect(byText.status).toBe(200);
+    expect(byText.body.items.map((e: { id: string }) => e.id)).not.toContain(secret.body.id);
+    const byAmount = await bia.get("/v1/entries?amountMin=5000&amountMax=5000");
+    expect(byAmount.status).toBe(200);
+    expect(byAmount.body.items.map((e: { id: string }) => e.id)).not.toContain(entry.id);
   },
 
   "GET /v1/entries/export": async (ana, bia) => {
@@ -629,6 +665,12 @@ const cases: Record<string, Case> = {
 
   "GET /v1/recurrences": async (ana, bia) => {
     const { recurrence } = await anaRecurrence(ana);
+    // Filtrar pela recorrência da Ana não mostra os lançamentos dela.
+    const path = `/v1/entries?recurrenceId=${recurrence.id}`;
+    expect((await ana.get(path)).body.items).not.toEqual([]);
+    const filtered = await bia.get(path);
+    expect(filtered.status).toBe(200);
+    expect(filtered.body.items).toEqual([]);
     const list = await bia.get("/v1/recurrences");
     expect(list.status).toBe(200);
     expect(list.body.items.map((r: { id: string }) => r.id)).not.toContain(recurrence.id);
@@ -744,6 +786,21 @@ const cases: Record<string, Case> = {
     expect(attempt.status).toBe(200);
     expect(attempt.body).toMatchObject({ accountIds: [], days: [], opening: 0 });
     expect((await ana.get("/v1/cash-flow")).body.accountIds).toContain(accountId);
+  },
+
+  "GET /v1/reports/:month": async (ana, bia) => {
+    const { categoryId } = await anaBudget(ana, "2026-06");
+    const { tag } = await anaTag(ana);
+    const { accountId } = await anaEntry(ana);
+    expect((await ana.get("/v1/reports/2026-06")).body.byCategory.total).toBe(5_000);
+    const attempt = await bia.get("/v1/reports/2026-06");
+    expect(attempt.status).toBe(200);
+    expect(attempt.body).toMatchObject({ byCategory: { total: 0, categories: [] }, biggest: [] });
+    // Filtrar pelo que é da Ana responde como se não existisse.
+    expect((await bia.get(`/v1/reports/2026-06?categoryId=${categoryId}`)).status).toBe(404);
+    expect((await bia.get(`/v1/reports/2026-12?tagId=${tag.id}`)).status).toBe(404);
+    expect((await bia.get(`/v1/reports/2026-12?accountId=${accountId}`)).status).toBe(404);
+    expect((await bia.get(`/v1/reports/2026-12?cardId=${accountId}`)).status).toBe(404);
   },
 
   "GET /v1/alerts": async (ana, bia) => {
