@@ -41,12 +41,14 @@ test("saldo e busca seguem a mesma regra", () => {
 });
 
 test("lançamento com ponto vai para a lista com o valor certo", async ({ page }) => {
-  await page.goto("/lancamentos");
+  await page.goto("/lancamentos/novo");
   await expect(page.getByText("Carregando…")).toHaveCount(0);
   const form = page.locator("form").filter({ has: page.getByLabel("Descrição (opcional)") });
   await form.getByLabel("Valor (R$)").fill("45.90");
   await form.getByLabel("Descrição (opcional)").fill("Teste do ponto");
   await form.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText("Lançamento salvo.")).toBeVisible();
+  await page.getByRole("link", { name: "Ver lançamentos" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Teste do ponto" })).toContainText(
     /R\$\s45,90/,
   );
