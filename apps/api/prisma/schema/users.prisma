@@ -18,13 +18,22 @@ model User {
   inactivityNoticeClaimedAt DateTime? @map("inactivity_notice_claimed_at") @db.Timestamptz(3)
   inactivityNoticeSentAt    DateTime? @map("inactivity_notice_sent_at") @db.Timestamptz(3)
 
+  billReminders BillReminder[]
+  reminderPrefs ReminderPreference[]
+  goalReminders GoalReminder[]
+  reminderFails ReminderFailure[]
+
   consents              Consent[]
+  identityConfirmations IdentityConfirmation[]
   sessions              Session[]
   emailChanges          EmailChange[]
   spaceMemberships      SpaceMember[]
   idempotencyKeys       IdempotencyKey[]
   lessonsCompleted      LessonCompletion[]
-  identityConfirmations IdentityConfirmation[]
+  partnerConsents       PartnerConsent[]
+  partnerLeads          PartnerLead[]
+  admin                 Admin?
+  aiSpendDays           AiUserSpendDay[]
 
   @@map("users")
 }

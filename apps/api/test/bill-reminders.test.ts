@@ -105,10 +105,47 @@ describe("lembrete de conta a vencer", () => {
     const first = await service.run(noon("2034-09-15"));
     expect(first.failed).toBeGreaterThanOrEqual(1);
     expect(remindersTo(user)).toEqual([]);
+    // A falha aparece nas preferências (M6-06).
+    const failed = (await user.get("/v1/me/reminders")).body.items[0];
+    expect(failed).toMatchObject({ kind: "bill", lastFailureAt: noon("2034-09-15").toISOString() });
 
     send.mockRestore();
     await service.run(noon("2034-09-15"));
     expect(remindersTo(user)).toEqual([{ to: user.email, count: 1 }]);
+    expect((await user.get("/v1/me/reminders")).body.items[0]).not.toHaveProperty("lastFailureAt");
+  });
+
+  it("segue a preferência de cada pessoa: desligado não manda, e cada uma recebe no próprio horário", async () => {
+    const { user: ana, entry } = await person("lembrete-preferencia");
+    const bia = await t.signIn("lembrete-preferencia");
+    const caio = await t.signIn("lembrete-preferencia");
+    // Bia e Caio entram no espaço da Ana pelo banco: o convite de espaço ainda não existe.
+    const { spaceId } = await t.prisma.spaceMember.findFirstOrThrow({ where: { userId: ana.id } });
+    await t.prisma.spaceMember.createMany({
+      data: [
+        { spaceId, userId: bia.id, role: "member" },
+        { spaceId, userId: caio.id, role: "member" },
+      ],
+    });
+    await entry({ kind: "expense", amount: 5_000, date: "2035-11-20", paid: false });
+
+    expect(
+      (await ana.patch("/v1/me/reminders/bill").send({ version: 1, enabled: false })).status,
+    ).toBe(200);
+    expect((await bia.patch("/v1/me/reminders/bill").send({ version: 1, hour: 18 })).status).toBe(
+      200,
+    );
+
+    // Meio-dia: só o Caio, no padrão das 8h.
+    await service.run(noon("2035-11-20"));
+    expect(remindersTo(caio)).toEqual([{ to: caio.email, count: 1 }]);
+    expect(remindersTo(bia)).toEqual([]);
+
+    // 18h em São Paulo: a Bia recebe, o Caio não recebe de novo e a Ana, desligada, nunca.
+    await service.run(new Date("2035-11-20T21:00:00Z"));
+    expect(remindersTo(bia)).toEqual([{ to: bia.email, count: 1 }]);
+    expect(remindersTo(caio)).toHaveLength(1);
+    expect(remindersTo(ana)).toEqual([]);
   });
 
   it("o e-mail não leva valor nem descrição", () => {

@@ -1,4 +1,27 @@
+import type { MoneyCents } from "@rumo/tipos";
+
 import { MAIL_TEXTS as T } from "./mail.texts";
+
+/** O que vai ao parceiro. Nulo é o que a pessoa não autorizou. Nunca leva o CPF. */
+export interface PartnerLeadData {
+  name: string;
+  contact: string;
+  goalValue: MoneyCents;
+  /** Renda média por mês. */
+  income: MoneyCents | null;
+  /** Só os totais. `remainingPrincipal` nulo: a pessoa não sabe o saldo de alguma. */
+  debts: {
+    count: number;
+    monthlyPayment: MoneyCents;
+    remainingPrincipal: MoneyCents | null;
+  } | null;
+}
+
+export interface PartnerLeadMail extends PartnerLeadData {
+  /** Código do pedido, para o parceiro e a dupla falarem do mesmo. */
+  reference: string;
+  partnerName: string;
+}
 
 /** Quem manda e-mail. Em produção, o Resend (D-14); em desenvolvimento e testes, o terminal e a memória. */
 export abstract class Mailer {
@@ -13,6 +36,12 @@ export abstract class Mailer {
   abstract sendBillReminder(to: string, count: number): Promise<void>;
   /** Código para confirmar a identidade antes de exportar os dados ou apagar a conta (M7-11). */
   abstract sendIdentityCode(to: string, code: string, purpose: IdentityPurpose): Promise<void>;
+  /** Pedido de contato para o parceiro (M4-12). Mesma `deliveryKey` em 24 h, um e-mail só. */
+  abstract sendPartnerLead(to: string, lead: PartnerLeadMail, deliveryKey: string): Promise<void>;
+  /** Fechamento do mês pronto (M3-30). Só o nome do mês: os valores ficam no app. */
+  abstract sendMonthClosing(to: string, monthName: string): Promise<void>;
+  /** Lembrete de aporte da meta (M6-06). Sem valor: só o convite para abrir o app. */
+  abstract sendGoalReminder(to: string): Promise<void>;
 }
 
 /** Para que serve o código de confirmação de identidade. */
@@ -54,6 +83,22 @@ export class ConsoleMailer extends Mailer {
       `\n[e-mail de desenvolvimento] para ${to}: ${T.identityCode[purpose].text(code)}\n\n`,
     );
   }
+
+  async sendPartnerLead(to: string, lead: PartnerLeadMail): Promise<void> {
+    process.stdout.write(
+      `\n[e-mail de desenvolvimento] para ${to}: ${T.partnerLead.text(lead)}\n\n`,
+    );
+  }
+
+  async sendMonthClosing(to: string, monthName: string): Promise<void> {
+    process.stdout.write(
+      `\n[e-mail de desenvolvimento] para ${to}: ${T.monthClosing.text(monthName)}\n\n`,
+    );
+  }
+
+  async sendGoalReminder(to: string): Promise<void> {
+    process.stdout.write(`\n[e-mail de desenvolvimento] para ${to}: ${T.goalReminder.text()}\n\n`);
+  }
 }
 
 /** Testes: guarda os e-mails na memória. */
@@ -64,6 +109,9 @@ export class MemoryMailer extends Mailer {
   readonly changeCodes: { to: string; code: string; newEmail: string }[] = [];
   readonly billReminders: { to: string; count: number }[] = [];
   readonly identityCodes: { to: string; code: string; purpose: IdentityPurpose }[] = [];
+  readonly partnerLeads: { to: string; lead: PartnerLeadMail; deliveryKey: string }[] = [];
+  readonly monthClosings: { to: string; monthName: string }[] = [];
+  readonly goalReminders: { to: string }[] = [];
 
   async sendLoginCode(to: string, code: string): Promise<void> {
     this.sent.push({ to, code });
@@ -91,6 +139,18 @@ export class MemoryMailer extends Mailer {
 
   lastIdentityCodeFor(to: string, purpose: IdentityPurpose): string | undefined {
     return this.identityCodes.findLast((m) => m.to === to && m.purpose === purpose)?.code;
+  }
+
+  async sendPartnerLead(to: string, lead: PartnerLeadMail, deliveryKey: string): Promise<void> {
+    this.partnerLeads.push({ to, lead, deliveryKey });
+  }
+
+  async sendMonthClosing(to: string, monthName: string): Promise<void> {
+    this.monthClosings.push({ to, monthName });
+  }
+
+  async sendGoalReminder(to: string): Promise<void> {
+    this.goalReminders.push({ to });
   }
 
   lastChangeCodeFor(to: string): string | undefined {
@@ -155,12 +215,34 @@ export class ResendMailer extends Mailer {
     await this.send(to, texts.subject, texts.text(code));
   }
 
-  private async send(to: string, subject: string, text: string): Promise<void> {
+  async sendPartnerLead(to: string, lead: PartnerLeadMail, deliveryKey: string): Promise<void> {
+    await this.send(to, T.partnerLead.subject, T.partnerLead.text(lead), deliveryKey);
+  }
+
+  async sendMonthClosing(to: string, monthName: string): Promise<void> {
+    await this.send(to, T.monthClosing.subject(monthName), T.monthClosing.text(monthName));
+  }
+
+  async sendGoalReminder(to: string): Promise<void> {
+    await this.send(to, T.goalReminder.subject, T.goalReminder.text());
+  }
+
+  /** Com `idempotencyKey`, repetir em 24 h não entrega de novo (o Resend devolve a primeira resposta). */
+  private async send(
+    to: string,
+    subject: string,
+    text: string,
+    idempotencyKey?: string,
+  ): Promise<void> {
     let response: Response;
     try {
       response = await this.fetchImpl(ResendMailer.endpoint, {
         method: "POST",
-        headers: { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json" },
+        headers: {
+          Authorization: `Bearer ${this.apiKey}`,
+          "Content-Type": "application/json",
+          ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+        },
         body: JSON.stringify({ from: this.from, to: [to], subject, text }),
         signal: AbortSignal.timeout(10_000),
       });

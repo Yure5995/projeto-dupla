@@ -1,9 +1,22 @@
+import { formatBRL } from "@rumo/motor";
+
+import type { PartnerLeadMail } from "./mailer";
+
 // Textos dos e-mails, para a pessoa ler. Curtos, só com o necessário e sem link (contra golpe de phishing).
 
 /** Validade do código de entrada e do código de troca de e-mail, em minutos (CODE_TTL_SECONDS = 600). */
 export const CODE_VALID_MINUTES = 10;
 
 const ignore = "Se não foi você que pediu, ignore este e-mail.";
+
+function debtsLine(debts: NonNullable<PartnerLeadMail["debts"]>): string {
+  if (debts.count === 0) return "nenhuma registrada";
+  const total =
+    debts.remainingPrincipal === null
+      ? "saldo total não informado"
+      : `${formatBRL(debts.remainingPrincipal)} no total`;
+  return `${debts.count}, com ${formatBRL(debts.monthlyPayment)} de parcelas por mês e ${total}`;
+}
 
 export const MAIL_TEXTS = {
   loginCode: {
@@ -44,5 +57,34 @@ export const MAIL_TEXTS = {
       text: (code: string) =>
         `Seu código para apagar a sua conta no Rumo é ${code}.\n\nDepois de confirmar, a conta é apagada em 24 horas e dá para cancelar até lá. Ele vale por ${CODE_VALID_MINUTES} minutos. ${ignore}`,
     },
+  },
+  /** Para o parceiro (M4-12), só com o que a pessoa autorizou. O assunto não leva dado dela. */
+  partnerLead: {
+    subject: "Novo pedido de contato pelo Rumo",
+    text: (lead: PartnerLeadMail) =>
+      [
+        `Olá, ${lead.partnerName}.`,
+        "",
+        "Uma pessoa que usa o Rumo pediu para falar com vocês e autorizou o envio destes dados:",
+        "",
+        `Nome: ${lead.name}`,
+        `E-mail: ${lead.contact}`,
+        `Valor da meta: ${formatBRL(lead.goalValue)}`,
+        ...(lead.income === null ? [] : [`Renda média por mês: ${formatBRL(lead.income)}`]),
+        ...(lead.debts === null ? [] : [`Dívidas: ${debtsLine(lead.debts)}`]),
+        "",
+        "Use estes dados só para responder a este pedido.",
+        `Código do pedido: ${lead.reference}`,
+      ].join("\n"),
+  },
+  monthClosing: {
+    subject: (monthName: string) => `O fechamento de ${monthName} está pronto`,
+    text: (monthName: string) =>
+      `O mês de ${monthName} fechou.\n\nAbra o Rumo para ver quanto entrou, quanto saiu, quanto sobrou e onde você mais gastou.`,
+  },
+  goalReminder: {
+    subject: "O aporte da sua meta deste mês ainda não foi registrado",
+    text: () =>
+      "O aporte da sua meta deste mês ainda não foi registrado no Rumo.\n\nAbra o app para registrar o aporte e ver como está o progresso.",
   },
 } as const;

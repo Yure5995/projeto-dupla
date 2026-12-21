@@ -1,0 +1,40 @@
+// Área: meta de compra (M4-09, RF-MET-01 a 03). O progresso é conta do motor (M4-08, `goal-progress.ts`).
+// O aporte fica separado dos lançamentos: não mexe no saldo das contas nem no retrato do mês.
+
+/// Meta principal do espaço: uma só por espaço (RF-MET-01).
+model Goal {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  spaceId      String    @unique @map("space_id") @db.Uuid
+  kind         AssetKind
+  /// Valor do bem, em centavos, positivo.
+  target       BigInt
+  /// O que já estava guardado quando a pessoa criou a meta, em centavos, zero ou mais.
+  initial      BigInt    @default(0)
+  /// Prazo desejado, AAAA-MM.
+  desiredMonth String    @map("desired_month") @db.Char(7)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version      Int       @default(1)
+
+  space         Space              @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  contributions GoalContribution[]
+  plans         Plan[]
+  reminders     GoalReminder[]
+
+  @@map("goals")
+}
+
+/// Aporte na meta (RF-MET-03). Sempre positivo: tirar dinheiro da meta não existe no MVP.
+model GoalContribution {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  goalId    String   @map("goal_id") @db.Uuid
+  date      DateTime @db.Date
+  /// Centavos, positivo.
+  amount    BigInt
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId, date])
+  @@map("goal_contributions")
+}
