@@ -29,6 +29,7 @@ import { ImportsModule } from "./imports/imports.module";
 import { LessonsModule } from "./lessons/lessons.module";
 import { MailModule } from "./mail/mail.module";
 import { NetWorthModule } from "./net-worth/net-worth.module";
+import { PlansModule } from "./plans/plans.module";
 import { ProfileModule } from "./profile/profile.module";
 import { RecurrencesModule } from "./recurrences/recurrences.module";
 import { RemindersModule } from "./reminders/reminders.module";
@@ -71,6 +72,7 @@ const env = readEnv();
     LessonsModule,
     AdminModule,
     NetWorthModule,
+    PlansModule,
     SecurityAuditModule,
     RumoIndexModule,
     ReportsModule,

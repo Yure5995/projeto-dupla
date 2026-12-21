@@ -864,6 +864,14 @@ const cases: Record<string, Case> = {
     expect((await bia.get(`/v1/reports/2026-12?cardId=${accountId}`)).status).toBe(404);
   },
 
+  "GET /v1/reports/:month/closing": async (ana, bia) => {
+    await anaEntry(ana);
+    expect((await ana.get("/v1/reports/2026-12/closing")).body.expense).toBe(5_000);
+    const attempt = await bia.get("/v1/reports/2026-12/closing");
+    expect(attempt.status).toBe(200);
+    expect(attempt.body).toMatchObject({ income: 0, expense: 0, topCategories: [] });
+  },
+
   "GET /v1/alerts": async (ana, bia) => {
     const { accountId } = await anaEntry(ana);
     const spend = await ana.post("/v1/entries").send({
@@ -973,6 +981,14 @@ const cases: Record<string, Case> = {
     const { contributionId } = await anaGoal(ana);
     expect((await bia.del(`/v1/goal/contributions/${contributionId}`)).status).toBe(404);
     expect((await ana.get("/v1/goal/contributions")).body.items).toHaveLength(1);
+  },
+
+  "POST /v1/plan/compare": async (ana, bia) => {
+    await anaGoal(ana);
+    // A Bia não tem meta: o comparador não usa a meta da Ana.
+    const res = await bia.post("/v1/plan/compare").send({});
+    expect(res.status).toBe(404);
+    expect((await ana.post("/v1/plan/compare").send({})).status).toBe(200);
   },
 
   "GET /v1/lessons": async (ana, bia) => {
