@@ -22,13 +22,14 @@ let counter = 0;
 /** E-mail novo a cada chamada, para os testes não dividirem conta. */
 export const freshEmail = (label = "pessoa") => `${label}${++counter}-${Date.now()}@exemplo.com`;
 
-// Cada arquivo de teste roda num processo, todos no mesmo banco. Começar de um ponto sorteado evita que dois
-// processos usem os mesmos IPs e batam juntos no limite de códigos por IP (429).
-let ipCounter = randomInt(0, 2 ** 24 - 1_000_000);
-
-/** IP novo a cada chamada, para os limites por IP não atrapalharem os testes. */
+/**
+ * IP novo a cada chamada, para os limites por IP não atrapalharem os testes. Cada arquivo de teste começa de
+ * um ponto sorteado na faixa 10.0.0.0/8: o limite de códigos por IP e por dia fica no banco, que é o mesmo
+ * para todos os arquivos, e com o mesmo ponto de partida os arquivos repetiam os mesmos IPs.
+ */
+const ipStart = randomInt(0, 2 ** 24 - 1_000_000);
 export const freshIp = () => {
-  const n = ++ipCounter;
+  const n = ipStart + ++counter;
   return `10.${(n >> 16) & 255}.${(n >> 8) & 255}.${n & 255}`;
 };
 
