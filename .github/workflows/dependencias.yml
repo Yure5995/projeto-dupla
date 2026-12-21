@@ -38,9 +38,6 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-        with:
-          # No PR, a main também é auditada para separar falha nova de falha antiga.
-          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
 
       - uses: pnpm/action-setup@v6
 
@@ -78,7 +75,12 @@ jobs:
 
           : > "$tmp/antigas.txt"
           if [ "$EVENTO" = "pull_request" ]; then
-            git worktree add --detach "$tmp/base" "origin/$BASE_REF" > /dev/null 2>&1
+            # No PR, a main também é auditada para separar falha nova de falha antiga.
+            if ! git fetch --quiet --depth=1 origin "$BASE_REF" \
+              || ! git worktree add --quiet --detach "$tmp/base" FETCH_HEAD; then
+              echo "::error::Não consegui baixar a $BASE_REF para comparar. Rode o job de novo."
+              exit 1
+            fi
             auditar "$tmp/base" "$tmp/base.json"
             jq -r '.advisories[].github_advisory_id' "$tmp/base.json" > "$tmp/antigas.txt"
           fi
