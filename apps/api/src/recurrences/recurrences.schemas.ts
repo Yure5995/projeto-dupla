@@ -41,9 +41,31 @@ export const UpdateRecurrenceBody = z.strictObject({
 
 export const RecurrenceIdParam = z.strictObject({ id: z.uuid() });
 
+/**
+ * Marcar ou desmarcar como assinatura (M3-27). Muda só a marca da regra, sem dividir a recorrência nem
+ * mexer nos lançamentos. Só vale para gasto.
+ */
+export const SubscriptionBody = z.strictObject({
+  version: z.int().min(1),
+  isSubscription: z.boolean(),
+});
+
+/**
+ * Resposta a uma possível assinatura (M3-28): a chave que veio na lista. Mesmo formato do
+ * `subscriptionKey` do motor (minúsculas sem acento, só letras, separadas por um espaço).
+ */
+export const SuggestionKeyBody = z.strictObject({
+  key: z
+    .string()
+    .max(60)
+    .regex(/^[a-z]+( [a-z]+)*$/),
+});
+
 export class CreateRecurrenceDto extends createZodDto(CreateRecurrenceBody) {}
 export class UpdateRecurrenceDto extends createZodDto(UpdateRecurrenceBody) {}
 export class RecurrenceIdDto extends createZodDto(RecurrenceIdParam) {}
+export class SubscriptionDto extends createZodDto(SubscriptionBody) {}
+export class SuggestionKeyDto extends createZodDto(SuggestionKeyBody) {}
 
 export interface RecurrenceView {
   id: string;
@@ -61,4 +83,39 @@ export interface RecurrenceView {
   /** Próxima data a partir de hoje, ou `null` se já acabou. */
   nextOccurrence: string | null;
   version: number;
+}
+
+/** Uma assinatura com o quanto custa nos próximos 12 meses (`yearlyAmount`) e por mês (`monthlyAmount`). */
+export interface SubscriptionView extends RecurrenceView {
+  yearlyAmount: number;
+  monthlyAmount: number;
+}
+
+/** `GET /v1/recurrences/subscriptions` (M3-27, RF-ASS-01). Período: de `from` a `to`, os próximos 12 meses. */
+export interface SubscriptionList {
+  from: string;
+  to: string;
+  monthlyTotal: number;
+  yearlyTotal: number;
+  items: SubscriptionView[];
+}
+
+/**
+ * Possível assinatura nos lançamentos importados (M3-28, RF-ASS-02), para perguntar "é uma assinatura?".
+ * Valor, descrição, conta e categoria são os da cobrança mais recente.
+ */
+export interface SubscriptionSuggestion {
+  key: string;
+  description: string;
+  amount: number;
+  frequency: "monthly" | "yearly";
+  accountId: string;
+  categoryId: string | null;
+  /** Quantas cobranças formam a sequência. */
+  charges: number;
+  lastDate: string;
+  /** A próxima data esperada, de hoje em diante. "É assinatura" cria a conta recorrente a partir dela. */
+  nextDate: string;
+  /** Conta recorrente de gasto com a mesma descrição, ainda sem a marca: "é" só marca ela. */
+  recurrenceId: string | null;
 }

@@ -11,6 +11,8 @@ export abstract class Mailer {
   abstract sendEmailChangeCode(to: string, code: string, newEmail: string): Promise<void>;
   /** Lembrete de conta a vencer (M3-14). Só quantas contas: sem valor nem descrição. */
   abstract sendBillReminder(to: string, count: number): Promise<void>;
+  /** Fechamento do mês pronto (M3-30). Só o nome do mês: os valores ficam no app. */
+  abstract sendMonthClosing(to: string, monthName: string): Promise<void>;
 }
 
 /**
@@ -43,6 +45,12 @@ export class ConsoleMailer extends Mailer {
       `\n[e-mail de desenvolvimento] para ${to}: ${T.billReminder.text(count)}\n\n`,
     );
   }
+
+  async sendMonthClosing(to: string, monthName: string): Promise<void> {
+    process.stdout.write(
+      `\n[e-mail de desenvolvimento] para ${to}: ${T.monthClosing.text(monthName)}\n\n`,
+    );
+  }
 }
 
 /** Testes: guarda os e-mails na memória. */
@@ -52,6 +60,7 @@ export class MemoryMailer extends Mailer {
   readonly accountNotices: { to: string; message: string }[] = [];
   readonly changeCodes: { to: string; code: string; newEmail: string }[] = [];
   readonly billReminders: { to: string; count: number }[] = [];
+  readonly monthClosings: { to: string; monthName: string }[] = [];
 
   async sendLoginCode(to: string, code: string): Promise<void> {
     this.sent.push({ to, code });
@@ -71,6 +80,10 @@ export class MemoryMailer extends Mailer {
 
   async sendBillReminder(to: string, count: number): Promise<void> {
     this.billReminders.push({ to, count });
+  }
+
+  async sendMonthClosing(to: string, monthName: string): Promise<void> {
+    this.monthClosings.push({ to, monthName });
   }
 
   lastChangeCodeFor(to: string): string | undefined {
@@ -128,6 +141,10 @@ export class ResendMailer extends Mailer {
 
   async sendBillReminder(to: string, count: number): Promise<void> {
     await this.send(to, T.billReminder.subject, T.billReminder.text(count));
+  }
+
+  async sendMonthClosing(to: string, monthName: string): Promise<void> {
+    await this.send(to, T.monthClosing.subject(monthName), T.monthClosing.text(monthName));
   }
 
   private async send(to: string, subject: string, text: string): Promise<void> {
