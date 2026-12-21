@@ -433,6 +433,106 @@ describe("lista paginada (RNF-API-08)", () => {
   });
 });
 
+describe("busca por texto ou valor (RF-BUS-01)", () => {
+  it("acha pela descrição ou pela categoria, sem diferença de maiúscula, e junta com os outros filtros", async () => {
+    const { user, accountId, cat } = await setup();
+    const market = await create(user, {
+      kind: "expense",
+      amount: 18_240,
+      date: "2026-12-02",
+      accountId,
+      categoryId: cat("groceries").id,
+      description: "Feira do Mercado Central",
+    });
+    const pharmacy = await create(user, {
+      kind: "expense",
+      amount: 4_590,
+      date: "2026-11-20",
+      accountId,
+      description: "Farmácia",
+    });
+    const salary = await create(user, {
+      kind: "income",
+      amount: 320_000,
+      date: "2026-12-05",
+      accountId,
+      description: "Salário 50% adiantado",
+    });
+
+    const ids = async (query: string) => {
+      const res = await user.get(`/v1/entries?${query}`);
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      return (res.body.items as Entry[]).map((e) => e.id);
+    };
+
+    expect(await ids("q=mercado")).toEqual([market.id]);
+    expect(await ids("q=FARMÁ")).toEqual([pharmacy.id]);
+    // A categoria do lançamento e a categoria mãe também contam.
+    const groceries = cat("groceries");
+    const parent = (await user.get("/v1/categories")).body.items.find((c: Category) =>
+      c.children.some((child) => child.id === groceries.id),
+    ) as Category & { name: string };
+    expect(await ids(`q=${encodeURIComponent(parent.name)}`)).toEqual([market.id]);
+    // `%` e `_` são texto, não curinga.
+    expect(await ids("q=50%25")).toEqual([salary.id]);
+    expect(await ids("q=%25")).toEqual([salary.id]);
+    expect(await ids("q=_")).toEqual([]);
+    // Soma com o período.
+    expect(await ids("q=a&from=2026-12-01")).toEqual([salary.id, market.id]);
+    expect(await ids("q=nada-parecido")).toEqual([]);
+  });
+
+  it("acha pelo valor exato ou numa faixa, em gasto, entrada e transferência", async () => {
+    const { user, accountId } = await setup();
+    const other = await user
+      .post("/v1/accounts")
+      .send({ kind: "cash", name: "Carteira", openingBalance: 0 });
+    const lunch = await create(user, {
+      kind: "expense",
+      amount: 4_590,
+      date: "2026-12-02",
+      accountId,
+    });
+    const refund = await create(user, {
+      kind: "income",
+      amount: 4_550,
+      date: "2026-12-03",
+      accountId,
+    });
+    await create(user, { kind: "expense", amount: 4_600, date: "2026-12-04", accountId });
+    const transfer = await user.post("/v1/transfers").send({
+      fromAccountId: accountId,
+      toAccountId: other.body.id,
+      amount: 4_500,
+      date: "2026-12-05",
+    });
+    expect(transfer.status).toBe(201);
+
+    const ids = async (query: string) =>
+      ((await user.get(`/v1/entries?${query}`)).body.items as Entry[]).map((e) => e.id);
+
+    expect(await ids("amountMin=4590&amountMax=4590")).toEqual([lunch.id]);
+    expect(await ids("amountMin=4500&amountMax=4599")).toEqual([
+      transfer.body.id,
+      refund.id,
+      lunch.id,
+    ]);
+    // Com o filtro de conta (que também olha os movimentos), a transferência só aparece na conta dela.
+    expect(await ids(`amountMin=4500&amountMax=4500&accountId=${other.body.id}`)).toEqual([
+      transfer.body.id,
+    ]);
+    // Só o mínimo também vale; o saldo inicial (R$ 1.000,00) entra na faixa.
+    expect(await ids("amountMin=100000")).toHaveLength(1);
+
+    const inverted = await user.get("/v1/entries?amountMin=200&amountMax=100");
+    expect(inverted.status).toBe(400);
+    const empty = await user.get("/v1/entries?q=%20%20");
+    expect(empty.status).toBe(400);
+    const zero = await user.get("/v1/entries?amountMin=0");
+    expect(zero.status).toBe(400);
+  });
+});
+
 describe("evento de uso (seção 8: tempo até o 1º lançamento)", () => {
   it("o primeiro lançamento marca isFirst e os dias desde o cadastro; repetição pela chave não conta", async () => {
     const { user, accountId } = await setup();

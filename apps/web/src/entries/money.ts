@@ -12,6 +12,23 @@ export function parseCents(input: string): number | null {
   return cents > 0 ? cents : null;
 }
 
+/**
+ * O que a pessoa digitou na busca (RF-BUS-01) vira texto ou valor. "45,90" acha esse valor exato;
+ * "45" (sem centavos) acha de R$ 45,00 a R$ 45,99. Qualquer outra coisa busca como texto.
+ * Vazio devolve `null`.
+ */
+export function parseSearch(
+  input: string,
+): { q: string } | { amountMin: number; amountMax: number } | null {
+  const term = input.trim();
+  if (!term) return null;
+  const cents = parseCents(term);
+  if (cents === null) return { q: term.slice(0, 100) };
+  return term.includes(",")
+    ? { amountMin: cents, amountMax: cents }
+    : { amountMin: cents, amountMax: cents + 99 };
+}
+
 /** Centavos de volta para o campo do formulário: 4590 → "45,90". */
 export function centsToInput(cents: number): string {
   return `${Math.floor(cents / 100)},${String(cents % 100).padStart(2, "0")}`;
