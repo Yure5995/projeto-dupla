@@ -252,8 +252,8 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 ### 3.13 Painel interno (só para vocês dois)
 - [x] **RF-ADM-01** Login separado, só para administradores.
 - [ ] **RF-ADM-02** Ver as métricas das hipóteses (seção 8 deste documento): diagnóstico concluído, mudança de caminho, uso na semana 4, encaminhamentos, cliques no Premium.
-- [ ] **RF-ADM-03** Ver e atualizar os encaminhamentos a parceiros.
-- [ ] **RF-ADM-04** Cadastrar parceiros, taxas e comissões.
+- [x] **RF-ADM-03** Ver e atualizar os encaminhamentos a parceiros.
+- [x] **RF-ADM-04** Cadastrar parceiros, taxas e comissões.
 - [ ] **RF-ADM-05** ⏬ Revisar uma amostra de conversas da IA (sem mostrar dados que identifiquem a pessoa).
 
 ### 3.14 Ideias aprovadas em 2026-12-18
