@@ -228,7 +228,11 @@ function financingOptions(
   });
 }
 
-function sortByCost(options: PathOption[]): PathOption[] {
+/**
+ * Ordem do comparador (RF-CMP-04): os que chegam ao bem primeiro, do menor custo total para o maior;
+ * empate na ordem fixa. Exportada para a API juntar as opções de vários parceiros na mesma ordem.
+ */
+export function sortByCost<T extends PathOption>(options: readonly T[]): T[] {
   const rank = (option: PathOption) => pathOrder.indexOf(option.path);
   return [...options].sort((a, b) => {
     if (a.reachable !== b.reachable) return a.reachable ? -1 : 1;
