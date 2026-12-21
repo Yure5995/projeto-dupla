@@ -20,6 +20,11 @@ export const AI_TOOLS_TEXTS = {
   debts:
     "Dívidas cadastradas: tipo, parcela, parcelas restantes, saldo devedor e juros ao mês quando a pessoa " +
     "informou, juros estimados do mês, quanto da renda do mês cada parcela leva e qual é a mais cara.",
+  plan:
+    "Plano escolhido para a meta de compra (carro, moto ou imóvel): o caminho (juntar, consórcio, consórcio " +
+    "com lance, financiamento Price ou SAC), a meta, a parcela, o prazo, em quantos meses a pessoa tem o bem, " +
+    "o custo total, se a maior parcela cabe no que sobra por mês e as premissas usadas, como a conta saiu no " +
+    "dia da escolha. 'chosen' falso quer dizer que a pessoa ainda não escolheu um caminho.",
   monthArg: "Mês no formato AAAA-MM. Sem ele, o mês de hoje (São Paulo).",
   daysArg: "Quantos dias depois de hoje, de 1 a 90. Sem ele, 30.",
 
@@ -41,6 +46,18 @@ export const AI_TOOLS_TEXTS = {
     credit_card: "cartão de crédito",
     overdraft: "cheque especial",
     other: "outra dívida",
+  },
+  pathKinds: {
+    savings: "juntar",
+    consortium: "consórcio",
+    consortium_bid: "consórcio com lance",
+    financing_price: "financiamento com parcela fixa (Price)",
+    financing_sac: "financiamento com parcela que cai (SAC)",
+  },
+  goalKinds: {
+    car: "carro",
+    motorcycle: "moto",
+    real_estate: "imóvel",
   },
   budgetLevels: {
     ok: "dentro do limite",

@@ -9,6 +9,7 @@ import { CashFlowService } from "../../cash-flow/cash-flow.service";
 import { todayInSaoPaulo } from "../../common/civil-date";
 import { DebtsService } from "../../debts/debts.service";
 import { MonthSummaryService } from "../../home/month-summary.service";
+import { PlansService } from "../../plans/plans.service";
 import { type AiTool, AiToolbox } from "./ai-toolbox";
 import { AI_TOOLS_TEXTS as T } from "./ai-tools.texts";
 
@@ -56,6 +57,7 @@ export class ReadTools implements OnModuleInit {
     private readonly budgets: BudgetsService,
     private readonly cashFlow: CashFlowService,
     private readonly debts: DebtsService,
+    private readonly plans: PlansService,
   ) {}
 
   onModuleInit(): void {
@@ -76,6 +78,7 @@ export class ReadTools implements OnModuleInit {
         this.forecast(userId, args.days ?? 30),
       ),
       this.tool("dividas", T.debts, NoArgs, (userId) => this.debtList(userId)),
+      this.tool("plano_escolhido", T.plan, NoArgs, (userId) => this.chosenPlan(userId)),
     ];
   }
 
@@ -98,6 +101,8 @@ export class ReadTools implements OnModuleInit {
       expense: money(summary.expense),
       surplus: money(summary.surplus),
       owed: money(summary.owed),
+      // Dívidas sem saldo informado ficam fora de `owed`, como no Início.
+      debtsWithoutBalance: summary.debtsWithoutBalance,
     };
   }
 
@@ -186,6 +191,69 @@ export class ReadTools implements OnModuleInit {
           debt.estimatedMonthlyInterest === null ? null : money(debt.estimatedMonthlyInterest),
         incomeShare: debt.incomeShare === null ? null : percent(debt.incomeShare),
       })),
+    };
+  }
+
+  async chosenPlan(userId: string) {
+    const plan = await this.plans.current(userId);
+    if (!plan) return { chosen: false };
+    const { option, goal } = plan;
+    const { assumptions: a } = option;
+    const optionalMoney = (cents: number | null) => (cents === null ? null : money(cents));
+    const optionalPercent = (points: number | null) => (points === null ? null : percent(points));
+    return {
+      chosen: true,
+      path: plan.path,
+      pathLabel: T.pathKinds[plan.path],
+      chosenAt: plan.chosenAt,
+      // Dia em que a conta foi feita: os números são os daquele dia.
+      calculatedOn: plan.today,
+      goal: {
+        kind: goal.kind,
+        kindLabel: T.goalKinds[goal.kind],
+        target: money(goal.target),
+        saved: money(goal.saved),
+        desiredMonth: goal.desiredMonth,
+      },
+      surplusAvailable: money(plan.surplusAvailable),
+      reachable: option.reachable,
+      firstPayment: optionalMoney(option.firstPayment),
+      lastPayment: optionalMoney(option.lastPayment),
+      termMonths: option.termMonths,
+      monthsToAsset: option.monthsToAsset,
+      lumpSum: optionalMoney(option.lumpSum),
+      totalCost: optionalMoney(option.totalCost),
+      extraCost: optionalMoney(option.extraCost),
+      effectiveRate: option.effectiveRate
+        ? {
+            monthly: percent(option.effectiveRate.monthly),
+            yearly: percent(option.effectiveRate.yearly),
+          }
+        : null,
+      fit: {
+        highestPayment: optionalMoney(option.fit.highestPayment),
+        fits: option.fit.fits,
+        margin: optionalMoney(option.fit.margin),
+      },
+      // Empresa parceira cadastrada pelo Rumo, não dado da pessoa.
+      partner: option.partner
+        ? { name: option.partner.name, fictitious: option.partner.fictitious }
+        : null,
+      commission: option.commission
+        ? { rate: percent(option.commission.rate), amount: money(option.commission.amount) }
+        : null,
+      assumptions: {
+        termMonths: a.termMonths,
+        termLimited: a.termLimited,
+        validFrom: a.validFrom,
+        adminFeeRate: optionalPercent(a.adminFeeRate),
+        reserveFundRate: optionalPercent(a.reserveFundRate),
+        monthlyRate: optionalPercent(a.monthlyRate),
+        upfrontFees: optionalMoney(a.upfrontFees),
+        monthlyFees: optionalMoney(a.monthlyFees),
+        iofRate: optionalPercent(a.iofRate),
+        downPayment: optionalMoney(a.downPayment),
+      },
     };
   }
 }

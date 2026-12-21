@@ -92,6 +92,14 @@ async function ana(): Promise<{ user: TestUser; accountId: string; groceriesId: 
         remainingPrincipal: 1_000_000,
         monthlyRate: 180,
       },
+      {
+        kind: "credit_card",
+        description: "Cartão da Joana",
+        monthlyPayment: 20_000,
+        remainingInstallments: 5,
+        remainingPrincipal: null,
+        monthlyRate: null,
+      },
     ],
   });
   expect(diagnosis.status).toBe(201);
@@ -99,7 +107,7 @@ async function ana(): Promise<{ user: TestUser; accountId: string; groceriesId: 
 }
 
 describe("lista das ferramentas", () => {
-  it("as 5 de leitura, com argumentos fechados em JSON Schema", () => {
+  it("as 6 de leitura, com argumentos fechados em JSON Schema", () => {
     const tools = toolbox.definitions();
     expect(tools.map((tool) => tool.name)).toEqual([
       "retrato_do_mes",
@@ -107,6 +115,7 @@ describe("lista das ferramentas", () => {
       "orcamento",
       "fluxo_de_caixa",
       "dividas",
+      "plano_escolhido",
     ]);
     for (const tool of tools) {
       expect(tool.description.length).toBeGreaterThan(20);
@@ -134,17 +143,31 @@ describe("números do motor, do espaço da pessoa", () => {
   it("cada ferramenta devolve os números já calculados, em centavos e em reais", async () => {
     const { user, accountId, groceriesId } = await ana();
 
-    const summary = await runOne(user.id, "retrato_do_mes");
+    const summary = (await runOne(user.id, "retrato_do_mes")) as {
+      income: { cents: number };
+      expense: { cents: number };
+      surplus: { cents: number };
+      owed: { cents: number };
+      debtsWithoutBalance: number;
+    };
     expect(summary).toMatchObject({
       month,
       income: { cents: 500_000, brl: "R$\u00a05.000,00" },
       expense: { cents: 138_000, brl: "R$\u00a01.380,00" },
       surplus: { cents: 362_000 },
-      owed: { cents: 18_000 },
+      // A conta de luz a pagar e o saldo do consignado; o cartão sem saldo fica de fora e é contado.
+      owed: { cents: 1_018_000, brl: "R$\u00a010.180,00" },
+      debtsWithoutBalance: 1,
     });
     // O mesmo número que o Início mostra.
     const home = await user.get("/v1/home/summary");
-    expect(home.body).toMatchObject({ income: 500_000, expense: 138_000, owed: 18_000 });
+    expect(home.body).toMatchObject({
+      income: summary.income.cents,
+      expense: summary.expense.cents,
+      surplus: summary.surplus.cents,
+      owed: summary.owed.cents,
+      debtsWithoutBalance: summary.debtsWithoutBalance,
+    });
 
     expect(await runOne(user.id, "saldos")).toEqual({
       total: { cents: 480_000, brl: "R$\u00a04.800,00" },
@@ -193,7 +216,7 @@ describe("números do motor, do espaço da pessoa", () => {
 
     const debts = await runOne(user.id, "dividas");
     expect(debts).toMatchObject({
-      totalMonthlyPayment: { cents: 45_000 },
+      totalMonthlyPayment: { cents: 65_000 },
       debts: [
         {
           kind: "payroll_loan",
@@ -204,9 +227,54 @@ describe("números do motor, do espaço da pessoa", () => {
           monthlyRate: "1,8%",
           estimatedMonthlyInterest: { cents: 18_000 },
         },
+        {
+          kind: "credit_card",
+          kindLabel: "cartão de crédito",
+          remainingPrincipal: null,
+          monthlyRate: null,
+          estimatedMonthlyInterest: null,
+        },
       ],
     });
     expect(debts.mostExpensiveKnownDebtId).toBe((debts.debts as { id: string }[])[0]!.id);
+  });
+
+  it("plano escolhido: nada antes da escolha, depois a opção como saiu do comparador", async () => {
+    const { user } = await ana();
+    expect(await runOne(user.id, "plano_escolhido")).toEqual({ chosen: false });
+
+    const desiredMonth = addDaysCivil(`${month}-01`, 800).slice(0, 7);
+    expect(
+      (
+        await user
+          .post("/v1/goal")
+          .send({ kind: "car", target: 5_000_000, initial: 1_000_000, desiredMonth })
+      ).status,
+    ).toBe(201);
+    const chosen = await user.post("/v1/plan").send({ path: "savings" });
+    expect(chosen.status, JSON.stringify(chosen.body)).toBe(201);
+    const { plan: view } = (await user.get("/v1/plan")).body as {
+      plan: { option: { termMonths: number; totalCost: number } };
+    };
+
+    const plan = await runOne(user.id, "plano_escolhido");
+    expect(plan).toMatchObject({
+      chosen: true,
+      path: "savings",
+      pathLabel: "juntar",
+      goal: {
+        kind: "car",
+        kindLabel: "carro",
+        target: { cents: 5_000_000, brl: "R$\u00a050.000,00" },
+        saved: { cents: 1_000_000 },
+        desiredMonth,
+      },
+      termMonths: view.option.termMonths,
+      totalCost: { cents: view.option.totalCost },
+      partner: null,
+      commission: null,
+    });
+    expect(JSON.stringify(plan)).not.toMatch(/"id"|partnerId|goalId/);
   });
 
   it("nunca manda o nome da conta, a descrição do lançamento ou da dívida", async () => {

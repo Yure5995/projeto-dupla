@@ -81,3 +81,18 @@ model CategoryRule {
   @@index([categoryId])
   @@map("category_rules")
 }
+
+/// "Não é assinatura" (M3-28, RF-ASS-02): a pessoa respondeu que essas cobranças importadas não são uma
+/// assinatura, e o Rumo não pergunta de novo. A chave é a descrição sem acento, sem números e sem
+/// pontuação, a mesma que junta as cobranças (`subscriptionKey` do motor).
+model SubscriptionDismissal {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  spaceId   String   @map("space_id") @db.Uuid
+  key       String   @db.VarChar(60)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@unique([spaceId, key])
+  @@map("subscription_dismissals")
+}

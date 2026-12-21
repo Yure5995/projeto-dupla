@@ -1,0 +1,44 @@
+// Área: painel interno (M7-02, RF-ADM-01, RNF-SEG-10 e RNF-SEG-40). Só o papel, o segundo fator e a sessão.
+
+/// Quem é admin. Ter linha sem `revokedAt` é ter o papel. Só `src/scripts/admins.ts` cria, refaz e retira:
+/// o usuário de banco da API (`rumo_app`) não pode criar admin nem devolver um papel retirado.
+model Admin {
+  id                   String    @id @default(uuid(7)) @db.Uuid
+  userId               String    @unique @map("user_id") @db.Uuid
+  /// Segredo do app autenticador, cifrado. Só vale depois de `totpConfirmedAt`.
+  totpSecretCiphertext Bytes?    @map("totp_secret_ciphertext")
+  totpConfirmedAt      DateTime? @map("totp_confirmed_at") @db.Timestamptz(3)
+  /// Intervalo de 30 s do último código aceito: ele e os anteriores não valem de novo.
+  totpLastStep         Int?      @map("totp_last_step")
+  /// Código de cadastro do segundo fator, dado pelo script. Só o hash fica guardado.
+  setupCodeHash        Bytes?    @map("setup_code_hash")
+  setupExpiresAt       DateTime? @map("setup_expires_at") @db.Timestamptz(3)
+  /// Contado por admin, e não por sessão: entrar de novo não zera.
+  failedAttempts       Int       @default(0) @map("failed_attempts")
+  lockedUntil          DateTime? @map("locked_until") @db.Timestamptz(3)
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  revokedAt            DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions AdminSession[]
+
+  @@map("admins")
+}
+
+/// Sessão do painel, separada da sessão do app. Só o hash do token fica guardado.
+model AdminSession {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  adminId        String    @map("admin_id") @db.Uuid
+  tokenHash      Bytes     @unique @map("token_hash")
+  /// Vazio enquanto falta o segundo fator: a sessão só serve para completá-lo.
+  secondFactorAt DateTime? @map("second_factor_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt     DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+  admin Admin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@map("admin_sessions")
+}
