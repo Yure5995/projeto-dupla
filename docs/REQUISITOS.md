@@ -162,7 +162,7 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [x] **RF-CAT-03** Categorias de entrada separadas (salário, extra, reembolso, rendimento).
 
 **Contas a pagar e a receber**
-- [ ] **RF-CAL-01** Calendário do mês com o que vence e o que vai entrar.
+- [x] **RF-CAL-01** Calendário do mês com o que vence e o que vai entrar.
 - [x] **RF-CAL-02** Marcar como pago ou recebido em um toque, com a data.
 - [x] **RF-CAL-03** Destacar contas atrasadas.
 
