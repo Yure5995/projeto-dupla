@@ -3,7 +3,11 @@ import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { EMAIL_CONTEXT } from "../src/auth/auth.constants";
-import { ENCRYPTED_FIELDS, notesContext } from "../src/common/crypto/encrypted-fields";
+import {
+  ENCRYPTED_FIELDS,
+  notesContext,
+  totpSecretContext,
+} from "../src/common/crypto/encrypted-fields";
 import { FieldCipher } from "../src/common/crypto/field-cipher";
 import { isFullyRotated, rotateEncryptedFields } from "../src/common/crypto/key-rotation";
 import type { Prisma, PrismaClient } from "../src/generated/prisma/client";
@@ -105,6 +109,12 @@ describe("rotação da chave (RNF-SEG-02)", () => {
         codesExpireAt: new Date(),
       },
     });
+    await t.prisma.admin.create({
+      data: {
+        userId: user.id,
+        totpSecretCiphertext: back.encrypt("SEGREDOFICTICIO", totpSecretContext(user.id)),
+      },
+    });
     const before = await t.prisma.entry.findUniqueOrThrow({ where: { id: entryId } });
 
     const reports = await rotateEncryptedFields(t.prisma, next, { write: true });
@@ -115,6 +125,10 @@ describe("rotação da chave (RNF-SEG-02)", () => {
     expect(onlyNew.decrypt(saved.emailCiphertext, EMAIL_CONTEXT)).toBe(user.email);
     const entry = await t.prisma.entry.findUniqueOrThrow({ where: { id: entryId } });
     expect(onlyNew.decrypt(entry.notesCiphertext!, notesContext(entry.spaceId))).toBe(body.notes);
+    const admin = await t.prisma.admin.findUniqueOrThrow({ where: { userId: user.id } });
+    expect(onlyNew.decrypt(admin.totpSecretCiphertext!, totpSecretContext(user.id))).toBe(
+      "SEGREDOFICTICIO",
+    );
     expect(entry.updatedAt).toEqual(before.updatedAt);
     expect(entry.version).toBe(before.version);
 

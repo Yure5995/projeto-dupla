@@ -145,7 +145,8 @@ function MovesTable({ days }: { days: CashFlowDay[] }) {
   const moves = days.filter((d) => d.inflow > 0 || d.outflow > 0);
   if (moves.length === 0) return <p>{text.noMoves}</p>;
   return (
-    <div className={styles.tableWrap}>
+    // A tabela rola para o lado no celular: recebe foco e tem nome, para rolar pelo teclado (RNF-QUA-08).
+    <div className={styles.tableWrap} role="region" aria-label={text.movesTable} tabIndex={0}>
       <table className={styles.table}>
         <thead>
           <tr>

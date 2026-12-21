@@ -83,6 +83,11 @@ export const importsCopy = {
     ),
   excludedDone: (n: number) =>
     plural(n, "ficou de fora porque você desmarcou.", "ficaram de fora porque você desmarcou."),
+  suggestionsFound: (n: number) =>
+    n === 1
+      ? "Encontramos 1 gasto que se repete e pode ser uma assinatura."
+      : `Encontramos ${n} gastos que se repetem e podem ser assinaturas.`,
+  suggestionsLink: "Responder em Contas recorrentes",
   seeEntries: "Ver lançamentos",
   another: "Importar outro extrato",
 } as const;

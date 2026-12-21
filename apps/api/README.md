@@ -43,6 +43,10 @@ pnpm --filter @rumo/api partners:load prisma/data/partners.test.json
 - Pode rodar de novo: não duplica. Taxa nova entra com `validFrom` de hoje em diante; a que já vale não muda.
 - Taxas em pontos-base (1% = 100) e valores em centavos. `"active": false` tira o parceiro do comparador.
 
+## Painel interno (admin)
+
+Toda rota com endereço `admin/...` já exige papel de admin e segundo fator, e sai com dados pessoais mascarados. Quem está logado vem com `@CurrentAdmin()`. Como dar o papel e recuperar o acesso: [PAINEL-ADMIN.md](../../docs/PAINEL-ADMIN.md).
+
 ## Testes
 
 `pnpm test` sobe um Postgres de verdade dentro do Node (PGlite), aplica as migrações e o `app-role.sql`, e roda tudo. Não precisa de Docker nem de internet, e funciona igual no Windows.
