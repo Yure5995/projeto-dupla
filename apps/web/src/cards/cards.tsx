@@ -7,6 +7,7 @@ import { Card, Money } from "../components";
 import { cardsClient, type CardView } from "./client";
 import { cardCopy as text } from "./copy";
 import { Invoices } from "./invoices";
+import { useReady } from "../ready";
 
 // Cadastro e lista de cartões (M2-08, RF-CAR-01). As faturas e o limite disponível abrem por cartão (M2-10).
 
@@ -52,6 +53,7 @@ export function Cards() {
   const [busy, setBusy] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const open = cards.find((card) => card.id === openId) ?? null;
+  const ready = useReady();
 
   useEffect(() => {
     void client.list().then((result) => {
@@ -191,7 +193,7 @@ export function Cards() {
                 {error}
               </p>
             )}
-            <button type="submit" className="auth-link" disabled={busy}>
+            <button type="submit" className="auth-link" disabled={!ready || busy}>
               {busy ? text.saving : text.add}
             </button>
             <p className="auth-status" role="status">
