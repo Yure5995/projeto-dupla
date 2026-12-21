@@ -218,7 +218,7 @@ const lessonsDone = async (user: TestUser) =>
 
 /** Nem a pessoa comum nem a sessão dela no app servem no painel (M7-02). Os casos de admin: admin.test.ts. */
 const adminOnly =
-  (method: "get" | "post", url: string, body?: object): Case =>
+  (method: "get" | "post" | "patch" | "put", url: string, body?: object): Case =>
   async (_ana, bia) => {
     const res = await bia[method](url).send(body);
     expect({ status: res.status, code: res.body.code }).toEqual({
@@ -1148,6 +1148,29 @@ const cases: Record<string, Case> = {
   "POST /v1/admin/second-factor/confirm": adminOnly("post", "/v1/admin/second-factor/confirm", {
     code: "123456",
   }),
+  "GET /v1/admin/partner-leads": adminOnly("get", "/v1/admin/partner-leads"),
+  "PATCH /v1/admin/partner-leads/:id": async (ana, bia) => {
+    const { leadId } = await anaLead(ana);
+    await adminOnly("patch", `/v1/admin/partner-leads/${leadId}`, { status: "contracted" })(
+      ana,
+      bia,
+      t,
+    );
+    const lead = await t.prisma.partnerLead.findUniqueOrThrow({ where: { id: leadId } });
+    expect(lead.status).toBe("sent");
+  },
+  "GET /v1/admin/partners": adminOnly("get", "/v1/admin/partners"),
+  "POST /v1/admin/partners": adminOnly("post", "/v1/admin/partners", { key: "x" }),
+  "PATCH /v1/admin/partners/:id": adminOnly(
+    "patch",
+    "/v1/admin/partners/0190f0f0-0000-7000-8000-000000000000",
+    { name: "X" },
+  ),
+  "PUT /v1/admin/partners/:id/terms": adminOnly(
+    "put",
+    "/v1/admin/partners/0190f0f0-0000-7000-8000-000000000000/terms",
+    {},
+  ),
   "GET /v1/index": async (ana, bia) => {
     await anaEntry(ana);
     await anaGoal(ana);
