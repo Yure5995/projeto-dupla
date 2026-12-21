@@ -104,6 +104,7 @@ export interface ListFilter {
   to?: string;
   accountId?: string;
   tagId?: string;
+  recurrenceId?: string;
   trash: boolean;
   limit: number;
   cursor?: string;
@@ -371,6 +372,7 @@ export class EntriesService {
           : {}),
         ...(filter.accountId ? { movements: { some: { accountId: filter.accountId } } } : {}),
         ...(filter.tagId ? { tags: { some: { tagId: filter.tagId } } } : {}),
+        ...(filter.recurrenceId ? { recurrenceId: filter.recurrenceId } : {}),
         ...(after
           ? {
               OR: [

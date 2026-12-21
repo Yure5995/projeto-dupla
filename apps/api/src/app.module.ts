@@ -22,6 +22,7 @@ import { DatabaseModule } from "./database/database.module";
 import { DebtsModule } from "./debts/debts.module";
 import { DiagnosisModule } from "./diagnosis/diagnosis.module";
 import { EntriesModule } from "./entries/entries.module";
+import { GoalsModule } from "./goals/goals.module";
 import { HomeModule } from "./home/home.module";
 import { HealthController } from "./health/health.controller";
 import { ImportsModule } from "./imports/imports.module";
@@ -31,6 +32,7 @@ import { ProfileModule } from "./profile/profile.module";
 import { RecurrencesModule } from "./recurrences/recurrences.module";
 import { RemindersModule } from "./reminders/reminders.module";
 import { SchedulerModule } from "./scheduler/scheduler.module";
+import { SecurityAuditModule } from "./security-audit/security-audit.module";
 import { TagsModule } from "./tags/tags.module";
 
 const env = readEnv();
@@ -62,8 +64,10 @@ const env = readEnv();
     CategoryRulesModule,
     TagsModule,
     ProfileModule,
+    GoalsModule,
     LessonsModule,
     AdminModule,
+    SecurityAuditModule,
   ],
   controllers: [HealthController],
   providers: [
