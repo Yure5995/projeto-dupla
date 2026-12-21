@@ -16,6 +16,8 @@ export interface EntryView {
   date: string;
   /** Centavos, positivo. O tipo diz se entrou ou saiu. */
   amount: number;
+  /** Movimentos com o sinal que a API grava (ajuste e saldo inicial podem ser negativos). */
+  movements?: { accountId: string; amount: number }[];
   accountId: string;
   toAccountId: string | null;
   recurrenceId: string | null;
@@ -29,6 +31,17 @@ export interface EntryView {
   dueOn: string | null;
   deleted: boolean;
   version: number;
+}
+
+/**
+ * Centavos com sinal, como a pessoa lê: gasto subtrai; ajuste e saldo inicial seguem o movimento da conta
+ * (podem ser negativos). Transferência fica sem sinal, porque sai de uma conta e entra em outra.
+ */
+export function signedCents(entry: EntryView): number {
+  if (entry.kind === "expense") return -entry.amount;
+  if (entry.kind === "adjustment" || entry.kind === "opening")
+    return entry.movements?.[0]?.amount ?? entry.amount;
+  return entry.amount;
 }
 
 export interface CategoryLine {
@@ -303,6 +316,19 @@ export function createMockEntriesClient(today: string): EntriesClient {
       recurrenceId: null,
       categoryId: "cat-mercado",
       description: null,
+      paid: true,
+      dueOn: null,
+    }),
+    // Saldo inicial negativo: o mock mostra o sinal de menos, como a API (M2-23).
+    make({
+      kind: "opening",
+      date: `${month}-01`,
+      amount: 50_000,
+      accountId: "conta-1",
+      movements: [{ accountId: "conta-1", amount: -50_000 }],
+      recurrenceId: null,
+      categoryId: null,
+      description: "Saldo inicial da conta",
       paid: true,
       dueOn: null,
     }),
