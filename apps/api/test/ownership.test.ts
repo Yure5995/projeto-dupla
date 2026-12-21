@@ -915,6 +915,18 @@ const cases: Record<string, Case> = {
     expect((await bia.del("/v1/lessons/financing/completion")).status).toBe(204);
     expect(await lessonsDone(ana)).toContain("financing");
   },
+
+  "GET /v1/index": async (ana, bia) => {
+    await anaEntry(ana);
+    await anaGoal(ana);
+    const theirs = (await ana.get("/v1/index")).body;
+    expect(theirs.factors.find((f: { key: string }) => f.key === "goal").available).toBe(true);
+    // A Bia não vê o lançamento, a conta nem a meta da Ana: nada conta para ela.
+    const res = await bia.get("/v1/index");
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ status: "notEnoughData", reason: "tooNew" });
+    expect(res.body.factors.every((f: { available: boolean }) => !f.available)).toBe(true);
+  },
 };
 
 interface Route {
