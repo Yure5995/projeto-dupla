@@ -1,5 +1,6 @@
 export const copy = {
   brand: "Rumo",
+  brandLink: "Rumo, ir para o Início",
   title: "Rumo Adulto",
   description: "Controle financeiro e planejamento de compras.",
   preview: "Dados fictícios",
@@ -10,7 +11,7 @@ export const copy = {
     { href: "/planejar", label: "Planejar" },
     { href: "/assistente", label: "Assistente" },
     { href: "/mais", label: "Mais" },
-  ],
+  ] as const,
   home: {
     title: "Meu mês",
     balance: "Saldo disponível",
@@ -69,6 +70,7 @@ export const copy = {
       signedOut: "Entre para acessar sua conta.",
       checkingAccount: "Verificando sua sessão…",
       retry: "Tentar novamente",
+      appearance: "Aparência",
       privacy: "Privacidade e termos",
     },
   },

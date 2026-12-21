@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { AccountCard } from "../../src/auth/account-card";
 import { copy } from "../../src/copy";
@@ -7,9 +8,12 @@ import { legalCopy } from "../../src/legal/content";
 import { netWorthCopy } from "../../src/net-worth/copy";
 import { profileCopy } from "../../src/profile/copy";
 import { securityCopy } from "../../src/security/copy";
+import { ThemePicker } from "../../src/theme";
+import { themeCookie, themeFrom } from "../../src/theme-value";
 
-export default function Page() {
+export default async function Page() {
   const text = copy.sections.mais;
+  const theme = themeFrom((await cookies()).get(themeCookie)?.value);
   return (
     <>
       <h1>{text.title}</h1>
@@ -34,6 +38,9 @@ export default function Page() {
           <Link className="auth-link" href="/patrimonio">
             {netWorthCopy.open}
           </Link>
+        </Card>
+        <Card title={text.appearance}>
+          <ThemePicker initialTheme={theme} />
         </Card>
         <Card title={text.privacy}>
           <ul className="rows">
