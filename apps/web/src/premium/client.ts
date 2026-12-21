@@ -2,28 +2,38 @@
 // sempre a API; fora dela, sem NEXT_PUBLIC_AUTH_API=1, usa um mock em memória com dados de exemplo.
 import { call, type Result } from "../entries/client";
 
+/** Normal, com IA, e para duas pessoas com IA para as duas (D-19). */
+export type PremiumPlanId = "standard" | "ai" | "ai_pair";
+
 export interface PremiumView {
-  /** Preço por mês, em centavos, que a API manda (D-19). Nada é cobrado. */
-  priceCents: number;
-  /** A pessoa já clicou neste mês. */
+  /** Os planos na ordem da tela, com o preço por mês em centavos que a API manda. Nada é cobrado. */
+  plans: { id: PremiumPlanId; priceCents: number }[];
+  /** A pessoa já escolheu um plano neste mês. */
   interestedThisMonth: boolean;
 }
 
 export interface PremiumClient {
   readonly mock: boolean;
   get(): Promise<Result<PremiumView>>;
-  registerInterest(): Promise<Result<PremiumView>>;
+  registerInterest(plan: PremiumPlanId): Promise<Result<PremiumView>>;
 }
 
 export const httpPremiumClient: PremiumClient = {
   mock: false,
   get: () => call<PremiumView>("GET", "/premium"),
-  registerInterest: () => call<PremiumView>("PUT", "/premium/interest"),
+  registerInterest: (plan) => call<PremiumView>("PUT", "/premium/interest", { plan }),
 };
 
 /** Mock em memória. Some ao recarregar a página. */
 export function createMockPremiumClient(): PremiumClient {
-  let view: PremiumView = { priceCents: 1490, interestedThisMonth: false };
+  let view: PremiumView = {
+    plans: [
+      { id: "standard", priceCents: 2000 },
+      { id: "ai", priceCents: 3000 },
+      { id: "ai_pair", priceCents: 4000 },
+    ],
+    interestedThisMonth: false,
+  };
   return {
     mock: true,
     async get() {

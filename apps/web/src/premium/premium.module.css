@@ -1,11 +1,25 @@
-/* Botão "Quero o Premium" (M6-11). */
-.price {
-  margin: 0;
-  font-size: 1.5rem;
+/* Planos do Rumo Premium (M6-11). */
+.plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
 }
-.benefits {
-  margin: 8px 0;
-  padding-left: 20px;
+.plan {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+}
+.plan :is(h3, p) {
+  margin: 0;
+}
+.price {
+  font-size: 1.5rem;
 }
 .button {
   justify-self: start;
