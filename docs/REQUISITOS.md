@@ -458,7 +458,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 
 **Auditoria, painel e segredos**
 - [ ] **RNF-SEG-38** Log de auditoria separado, só de acréscimo, guardado por no mínimo 6 meses: login, falha, troca de contato, exportação, exclusão, consentimento, envio a parceiro, acesso de admin.
-- [ ] **RNF-SEG-39** Filtro automático nos logs e no monitoramento de erros que remove corpo da requisição, cookies, tokens, e-mail e telefone.
+- [x] **RNF-SEG-39** Filtro automático nos logs e no monitoramento de erros que remove corpo da requisição, cookies, tokens, e-mail e telefone.
 - [x] **RNF-SEG-40** Painel interno com papel de admin guardado no servidor, segundo fator obrigatório, sessão curta e dados mascarados por padrão.
 - [ ] **RNF-SEG-41** Segredos de homologação e produção no cofre da hospedagem; verificador de segredos no CI e no push; teto de gasto nas chaves de IA e de envio de código.
 - [ ] **RNF-SEG-42** Limites mais rígidos nas rotas caras ou sensíveis: login, envio de código, IA, upload e exportação.

@@ -77,6 +77,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 |---|---|---|---|
 | Envio ao parceiro (lead) e consentimento por item | M4-12 (Oman) | **Consentimento** | Vão só nome, contato e valor da meta; renda e dívidas só se a pessoa marcar (RNF-SEG-33). Linha detalhada entra com o M4-12 |
 | Gasto do dia com a IA | M5-02 (Oman), tabela `ai_spend_days` | — | Sem dado pessoal: só o dia e o valor, para o teto de gasto |
+| Gasto do dia com a IA por pessoa | M7-14 (Oman), tabela `ai_user_spend_days` | Interesse | Id da pessoa, dia, valor e quantos pedidos, nada da conversa. Serve para o teto de cada pessoa e para medir o custo por usuário (RNF-OPE-04), que sai só somado. Some com a conta; ⏳ prazo de guarda a combinar na limpeza automática (M7-10, #315) |
 | Conversas com a IA | M5-04 (Yure) | Contrato | ⏳ D-18: o que pode ir para a IA; RNF-SEG-34 propõe 90 dias |
 | Número de WhatsApp e áudio | M5-09/10/13 (Oman) | **Consentimento** | Só se a D-04 aprovar; áudio apagado depois de transcrito (RNF-SEG-30) |
 | Preferências de lembrete | M6 | Contrato | — |
@@ -93,7 +94,8 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | **Monitoramento de erros** | Nome do erro, status e pilha, sem corpo da requisição | Saber quando a API quebra | ⏳ serviço a escolher (hoje só um endereço opcional, M0-12) | M0-12 |
 | **GitHub** | Código, sem dados de pessoas (homologação e testes usam só dados fictícios, RNF-SEG-37). ⏳ Com o backup ligado, o banco passa pela máquina do Actions só durante a cópia e sai cifrado | Código, CI e cópia diária | — | — |
 | ⏳ Armazenamento do backup | Cópia diária do banco inteiro, cifrada antes do envio; ele não tem a chave | Recuperar o banco; as cópias vencem em 30 dias | ⏳ serviço e região a escolher | M7-13 |
-| ⏳ Provedor de IA | O mínimo da D-18. O cliente da API (M5-02) já troca nome, e-mail, telefone, CPF e número de conta por marcadores antes de qualquer envio, e hoje não manda nada (`AI_PROVIDER=off`) | Assistente | — | D-18 |
+| ⏳ **Amazon Bedrock** (AWS), provedor de IA | Só o que a D-18 deixa ir: a mensagem da pessoa já sem nome, e-mail, telefone, CPF e números de conta e cartão (filtro do M5-02), os números que o motor calculou e os nomes de categoria e tipo de conta. Nunca comprovante, extrato, descrição livre, observação nem áudio. Retenção `none`: o provedor não guarda pergunta nem resposta. Hoje não recebe nada (`AI_PROVIDER=off`) | Assistente (M5) | ⚠️ **Fora do Brasil:** us-east-1 (Virgínia, EUA), a mesma região da API no Render. Transferência internacional (LGPD, art. 33) para o advogado conferir | D-18 (#193), aceita por Oman com condições em 21/12/2026: falta Yure conferir no console o modelo, a retenção `none` e o preço |
+| ⏳ **Amazon Transcribe** (AWS) | Só o áudio do WhatsApp, apagado depois de virar texto (RNF-SEG-30) | Áudio vira texto (M5-13) | us-east-1 (Virgínia, EUA) | D-18 e D-04 (#189): só se o WhatsApp entrar |
 | ⏳ Meta (WhatsApp) | Número, mensagens e áudio | Canal WhatsApp | — | D-04 |
 | ⏳ Parceiros | Só o que a pessoa autorizou, item por item | Encaminhamento | — | M4-12, D-17 |
 
@@ -114,3 +116,7 @@ Os aceites de termos, privacidade e maioridade da tabela `consents` **não** sã
 - **Exportar e apagar a conta (RF-CON-07/08, RNF-SEG-35/36):** ainda não existem; quando existirem, precisam cobrir todas as tabelas da seção 3.
 - **Regiões dos fornecedores** da seção 4 e contratos de dados (M4-14).
 - **Encarregado de dados** (RNF-SEG-08) e revisão do advogado (RNF-REG-01).
+- **IA na política de privacidade (M5-14):** a política só fala da IA quando ela estiver ligada (pedido de Oman na D-18). O texto abaixo entra no `apps/web/src/legal/content.ts` no mesmo PR que ligar o provedor de verdade, com a versão da política trocada. Na seção "Com quem compartilhamos":
+  > Se você usar o assistente, sua mensagem vai para a Amazon Web Services (Amazon Bedrock), que roda a inteligência artificial nos Estados Unidos. Antes do envio, tiramos seu nome, e-mail, telefone, CPF e números de conta e de cartão. A AWS não guarda a mensagem nem a resposta e não usa seus dados para treinar a inteligência artificial. Comprovantes, extratos e as descrições dos seus lançamentos nunca vão para ela.
+
+  E em "Que dados guardamos", quando as conversas existirem (M5-04), um item "Conversas com o assistente", com o prazo da D-20.
