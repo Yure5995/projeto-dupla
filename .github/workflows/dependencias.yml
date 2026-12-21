@@ -53,7 +53,8 @@ jobs:
           EVENTO: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
         run: |
-          set -uo pipefail
+          # O GitHub roda com `bash -e`; o audit sai com 1 quando acha falha, e a decisão é nossa.
+          set +e -uo pipefail
           tmp="$RUNNER_TEMP"
 
           # Roda o audit na pasta $1 e grava o JSON em $2. Tenta duas vezes se o registro falhar.
