@@ -47,3 +47,5 @@ export * from "./comparator.js";
 export * from "./monthly-surplus.js";
 export * from "./goal-progress.js";
 export * from "./version.js";
+export * from "./rumo-index.js";
+export { rumoIndexCopy } from "./rumo-index-copy.js";
