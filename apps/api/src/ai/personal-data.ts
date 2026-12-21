@@ -35,9 +35,17 @@ function nameParts(names: readonly string[]): string[] {
   return [...new Set(parts)].sort((a, b) => b.length - a.length);
 }
 
+// Ids (UUID) não são dado pessoal e precisam chegar inteiros às funções (M5-03). Saem do texto antes das
+// regras e voltam no fim: senão um UUID com muitos números seguidos viraria "número de conta".
+const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+const UUID_SLOT = /\uE000(\d+)\uE001/g;
+
 /** Troca os dados pessoais de um texto pelos marcadores. `names`: nomes conhecidos da pessoa. */
 export function redactText(text: string, names: readonly string[] = []): string {
+  const ids: string[] = [];
   let out = text
+    .replace(UUID_SLOT, "")
+    .replace(UUID, (id) => `\uE000${ids.push(id) - 1}\uE001`)
     .replace(EMAIL, PERSONAL_MARKERS.email)
     .replace(CNPJ, PERSONAL_MARKERS.document)
     .replace(CPF, PERSONAL_MARKERS.document)
@@ -53,10 +61,16 @@ export function redactText(text: string, names: readonly string[] = []): string 
     const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegex(part)}(?![\\p{L}\\p{N}])`, "giu");
     out = out.replace(pattern, PERSONAL_MARKERS.name);
   }
-  return out;
+  return out.replace(UUID_SLOT, (_slot, index: string) => ids[Number(index)] ?? "");
 }
 
-/** Mesma troca em qualquer valor: textos dentro de objetos e listas. Chaves (do código), números e datas passam. */
+/** Chave de id (`id`, `entryId`, `accountIds`): o valor vai como está. */
+const ID_KEY = /^(?:id|ids|\w+Ids?)$/;
+
+/**
+ * Mesma troca em qualquer valor: textos dentro de objetos e listas. Chaves (do código), números, datas e
+ * valores de chaves de id passam.
+ */
 export function redactValue(value: unknown, names: readonly string[] = []): unknown {
   if (typeof value === "string") return redactText(value, names);
   if (Array.isArray(value)) return value.map((item) => redactValue(item, names));
@@ -66,7 +80,10 @@ export function redactValue(value: unknown, names: readonly string[] = []): unkn
     Object.getPrototypeOf(value) === Object.prototype
   ) {
     return Object.fromEntries(
-      Object.entries(value).map(([key, inner]) => [key, redactValue(inner, names)]),
+      Object.entries(value).map(([key, inner]) => [
+        key,
+        ID_KEY.test(key) ? inner : redactValue(inner, names),
+      ]),
     );
   }
   return value;

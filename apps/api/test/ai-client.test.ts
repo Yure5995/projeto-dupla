@@ -65,6 +65,33 @@ describe("dados pessoais antes da IA", () => {
   });
 });
 
+describe("ids passam inteiros pelo filtro", () => {
+  it("UUID com muitos números seguidos não vira número de conta", () => {
+    const ids = [
+      "9b2f0c1e-1234-4abc-8def-001234567890",
+      "12345678-1234-4123-8123-123456789012",
+      "0190f3a2-7c4e-7d1a-9b2f-3e5d6c7b8a90",
+    ];
+    for (const id of ids) {
+      expect(redactText(id)).toBe(id);
+      expect(redactText(`lançamento ${id}, conta 12345-6`)).toBe(
+        `lançamento ${id}, conta ${M.account}`,
+      );
+    }
+  });
+
+  it("valores de chaves de id passam como estão, mesmo sem ser UUID", () => {
+    expect(
+      redactValue({ id: "123456789012", entryId: "4111111111111111", accountIds: ["987654321"] }),
+    ).toEqual({ id: "123456789012", entryId: "4111111111111111", accountIds: ["987654321"] });
+    expect(redactValue({ idade: "123456789012" })).toEqual({ idade: M.account });
+  });
+
+  it("o texto da pessoa não consegue imitar o lugar reservado de um id", () => {
+    expect(redactText("\uE0000\uE001 e 52998224725")).toBe(` e ${M.document}`);
+  });
+});
+
 describe("cliente da IA", () => {
   let t: TestApp;
   let ana: TestUser;
@@ -211,6 +238,27 @@ describe("cliente da IA", () => {
     });
     fake.reply(() => new Promise(() => undefined));
     await unavailable(quick.complete(ana.id, ask("oi")));
+  });
+
+  it("erro ao gravar o custo depois da resposta não conta o custo duas vezes", async () => {
+    const settled: bigint[] = [];
+    const failing = Object.create(budget) as AiBudgetService;
+    failing.settle = async (_reservation, micros) => {
+      settled.push(micros);
+      throw new Error("banco caiu");
+    };
+    const capped = new AiClient(fake, failing, t.prisma, {
+      dailyCapMicros: 5n * REAIS,
+      timeoutMs: 5_000,
+    });
+    fake.costPerCallMicros = REAIS;
+    fake.reply({
+      text: "ok",
+      toolCalls: [],
+      usage: { inputTokens: 1, outputTokens: 1, costMicros: 10n },
+    });
+    await expect(capped.complete(ana.id, ask("oi"))).rejects.toThrow("banco caiu");
+    expect(settled).toEqual([10n]);
   });
 
   it("assistente desligado: fora do ar, sem mandar nada", async () => {
