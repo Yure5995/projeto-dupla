@@ -98,7 +98,8 @@ function Progress({ goal }: { goal: GoalView }) {
   );
 }
 
-export function Goal() {
+/** `onChange` recebe a meta sempre que ela muda (null: sem meta), para o comparador refazer a conta. */
+export function Goal({ onChange }: { onChange?: (goal: GoalView | null) => void } = {}) {
   const today = useMemo(() => todayInSaoPaulo(new Date()), []);
   const client = useMemo(() => goalClient(today), [today]);
   // undefined: carregando; null: ainda não tem meta.
@@ -132,6 +133,10 @@ export function Goal() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (goal !== undefined) onChange?.(goal);
+  }, [goal, onChange]);
 
   async function retry() {
     setBusy(true);
