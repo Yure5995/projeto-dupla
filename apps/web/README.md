@@ -20,5 +20,7 @@ Na aba **Mais**, use **Entrar** para abrir o login (M0-09): e-mail, código de 6
 
 Na aba **Mais**, a seção **Privacidade e termos** abre os Termos de uso, a Política de privacidade e a página **Que dados guardamos** (tarefa #19). Os textos ainda são rascunho e ficam em `src/legal/content.ts`, com a versão de cada documento. Para ver o aceite dos termos e a declaração de 18 anos, entre com um e-mail que comece com `novo`.
 
+O **painel interno** (M7-04) fica em `/painel`, fora das abas e sem link no app. Sem a API, use o código `000000` para o e-mail, `123456` para o app autenticador e `TESTE` para o cadastro; um e-mail que começa com `novo` simula o primeiro acesso. Com a API, veja como dar o papel de admin em [PAINEL-ADMIN.md](../../docs/PAINEL-ADMIN.md).
+
 O manifesto e os ícones definem a base do PWA. O cache para uso sem internet fica para a etapa posterior prevista nos requisitos.
 
