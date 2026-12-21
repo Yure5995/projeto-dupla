@@ -71,6 +71,10 @@ jobs:
           # Texto que vai num comando do GitHub (::error::) não pode ter quebra de linha nem %.
           limpar() { sed -e 's/%/%25/g' -e 's/\r/%0D/g' | tr '\n' ' '; }
 
+          # Código do alerta: o GHSA; sem ele, o número no registro do npm. Dois alertas sem GHSA nunca se confundem.
+          codigo='def codigo: if (.github_advisory_id // "") != "" then .github_advisory_id
+            else "npm-\(.id // .url // "\(.module_name): \(.title)")" end;'
+
           auditar . "$tmp/atual.json"
 
           : > "$tmp/antigas.txt"
@@ -82,7 +86,7 @@ jobs:
               exit 1
             fi
             auditar "$tmp/base" "$tmp/base.json"
-            jq -r '.advisories[].github_advisory_id' "$tmp/base.json" > "$tmp/antigas.txt"
+            jq -r "$codigo .advisories[] | codigo" "$tmp/base.json" > "$tmp/antigas.txt"
           fi
 
           {
@@ -123,8 +127,8 @@ jobs:
 
             echo "| $gravidade | \`$pacote\` | \`$afetadas\` | \`$corrigida\` | $situacao | [$id]($url) |" \
               >> "$GITHUB_STEP_SUMMARY"
-          done < <(jq -r '.advisories[]
-            | [.github_advisory_id, .severity, .module_name, .vulnerable_versions,
+          done < <(jq -r "$codigo"' .advisories[]
+            | [codigo, .severity, .module_name, .vulnerable_versions,
                .patched_versions, .title, .url]
             | map(tostring | gsub("[\t\r\n|]"; " "))
             | @tsv' "$tmp/atual.json")
