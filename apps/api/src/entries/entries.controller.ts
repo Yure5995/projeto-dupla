@@ -27,6 +27,7 @@ import {
   ListEntriesDto,
   UpdateEntryDto,
 } from "./entries.schemas";
+import { SecurityAuditService } from "../security-audit/security-audit.service";
 import { ENTRY_EXPORT_TEXTS } from "./entries.texts";
 import { EntriesService } from "./entries.service";
 
@@ -42,6 +43,7 @@ export class EntriesController {
   constructor(
     private readonly entries: EntriesService,
     private readonly idempotency: IdempotencyService,
+    private readonly audit: SecurityAuditService,
   ) {}
 
   @Get()
@@ -69,6 +71,11 @@ export class EntriesController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<string> {
     const csv = await this.entries.exportCsv(auth.userId, query);
+    await this.audit.record({
+      kind: "data_exported",
+      userId: auth.userId,
+      details: { scope: "entries", format: "csv" },
+    });
     const name = `${ENTRY_EXPORT_TEXTS.fileName}-${todayInSaoPaulo()}.csv`;
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader("Content-Disposition", `attachment; filename="${name}"`);
