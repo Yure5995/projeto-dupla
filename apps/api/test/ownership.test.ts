@@ -218,7 +218,7 @@ const lessonsDone = async (user: TestUser) =>
 
 /** Nem a pessoa comum nem a sessão dela no app servem no painel (M7-02). Os casos de admin: admin.test.ts. */
 const adminOnly =
-  (method: "get" | "post", url: string, body?: object): Case =>
+  (method: "get" | "post" | "patch" | "put", url: string, body?: object): Case =>
   async (_ana, bia) => {
     const res = await bia[method](url).send(body);
     expect({ status: res.status, code: res.body.code }).toEqual({
@@ -291,6 +291,26 @@ const cases: Record<string, Case> = {
       city: "Recife",
       version: 2,
     });
+  },
+
+  "GET /v1/me/reminders": async (ana, bia) => {
+    const off = await ana.patch("/v1/me/reminders/bill").send({ version: 1, enabled: false });
+    expect(off.status).toBe(200);
+    const biaBill = (await bia.get("/v1/me/reminders")).body.items[0];
+    expect(biaBill).toEqual({ kind: "bill", enabled: true, channel: "email", hour: 8, version: 1 });
+  },
+
+  "PATCH /v1/me/reminders/:kind": async (ana, bia) => {
+    await ana.patch("/v1/me/reminders/goal_contribution").send({ version: 1, hour: 20 });
+    // A rota não recebe de quem é a preferência: mandar o id da Ana é recusado.
+    const attempt = await bia
+      .patch("/v1/me/reminders/goal_contribution")
+      .send({ version: 1, enabled: false, userId: ana.id });
+    expect(attempt.status).toBe(400);
+    const own = await bia.patch("/v1/me/reminders/goal_contribution").send({ version: 1, hour: 7 });
+    expect(own.status).toBe(200);
+    const anaGoal = (await ana.get("/v1/me/reminders")).body.items[1];
+    expect(anaGoal).toMatchObject({ kind: "goal_contribution", enabled: true, hour: 20 });
   },
 
   "GET /v1/auth/sessions": async (ana, bia) => {
@@ -1148,6 +1168,29 @@ const cases: Record<string, Case> = {
   "POST /v1/admin/second-factor/confirm": adminOnly("post", "/v1/admin/second-factor/confirm", {
     code: "123456",
   }),
+  "GET /v1/admin/partner-leads": adminOnly("get", "/v1/admin/partner-leads"),
+  "PATCH /v1/admin/partner-leads/:id": async (ana, bia) => {
+    const { leadId } = await anaLead(ana);
+    await adminOnly("patch", `/v1/admin/partner-leads/${leadId}`, { status: "contracted" })(
+      ana,
+      bia,
+      t,
+    );
+    const lead = await t.prisma.partnerLead.findUniqueOrThrow({ where: { id: leadId } });
+    expect(lead.status).toBe("sent");
+  },
+  "GET /v1/admin/partners": adminOnly("get", "/v1/admin/partners"),
+  "POST /v1/admin/partners": adminOnly("post", "/v1/admin/partners", { key: "x" }),
+  "PATCH /v1/admin/partners/:id": adminOnly(
+    "patch",
+    "/v1/admin/partners/0190f0f0-0000-7000-8000-000000000000",
+    { name: "X" },
+  ),
+  "PUT /v1/admin/partners/:id/terms": adminOnly(
+    "put",
+    "/v1/admin/partners/0190f0f0-0000-7000-8000-000000000000/terms",
+    {},
+  ),
   "GET /v1/index": async (ana, bia) => {
     await anaEntry(ana);
     await anaGoal(ana);
