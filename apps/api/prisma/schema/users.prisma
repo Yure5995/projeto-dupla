@@ -23,6 +23,7 @@ model User {
   partnerConsents  PartnerConsent[]
   partnerLeads     PartnerLead[]
   admin            Admin?
+  aiSpendDays      AiUserSpendDay[]
 
   @@map("users")
 }
