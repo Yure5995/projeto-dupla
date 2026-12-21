@@ -935,6 +935,17 @@ const cases: Record<string, Case> = {
   "POST /v1/admin/second-factor/confirm": adminOnly("post", "/v1/admin/second-factor/confirm", {
     code: "123456",
   }),
+  "GET /v1/index": async (ana, bia) => {
+    await anaEntry(ana);
+    await anaGoal(ana);
+    const theirs = (await ana.get("/v1/index")).body;
+    expect(theirs.factors.find((f: { key: string }) => f.key === "goal").available).toBe(true);
+    // A Bia não vê o lançamento, a conta nem a meta da Ana: nada conta para ela.
+    const res = await bia.get("/v1/index");
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ status: "notEnoughData", reason: "tooNew" });
+    expect(res.body.factors.every((f: { available: boolean }) => !f.available)).toBe(true);
+  },
 };
 
 interface Route {
