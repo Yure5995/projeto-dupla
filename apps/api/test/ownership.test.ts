@@ -162,6 +162,17 @@ const lessonsDone = async (user: TestUser) =>
     .filter((item) => item.completedAt !== null)
     .map((item) => item.lesson);
 
+/** Nem a pessoa comum nem a sessão dela no app servem no painel (M7-02). Os casos de admin: admin.test.ts. */
+const adminOnly =
+  (method: "get" | "post", url: string, body?: object): Case =>
+  async (_ana, bia) => {
+    const res = await bia[method](url).send(body);
+    expect({ status: res.status, code: res.body.code }).toEqual({
+      status: 401,
+      code: "unauthenticated",
+    });
+  };
+
 const cases: Record<string, Case> = {
   "GET /v1/calendar": async (ana, bia) => {
     const { accountId } = await anaEntry(ana);
@@ -798,6 +809,39 @@ const cases: Record<string, Case> = {
     expect(other.body.debts).toEqual([]);
   },
 
+  "GET /v1/net-worth": async (ana, bia) => {
+    const created = await ana
+      .post("/v1/net-worth/items")
+      .send({ kind: "asset", name: "Carro da Ana", value: 3_000_000 });
+    expect(created.status).toBe(201);
+    const other = await bia.get("/v1/net-worth");
+    expect(other.status).toBe(200);
+    expect(other.body).toMatchObject({ netWorth: 0, assets: [], investments: [] });
+  },
+
+  "POST /v1/net-worth/items": async (ana, bia) => {
+    const created = await bia
+      .post("/v1/net-worth/items")
+      .send({ kind: "investment", name: "Tesouro da Bia", value: 100_000 });
+    expect(created.status).toBe(201);
+    const own = await ana.get("/v1/net-worth");
+    expect(own.body.investments).toEqual([]);
+    expect(own.body.have.investments).toBe(0);
+  },
+
+  "PATCH /v1/net-worth/items/:id": async (ana, bia) => {
+    const created = await ana
+      .post("/v1/net-worth/items")
+      .send({ kind: "asset", name: "Moto da Ana", value: 900_000 });
+    expect(created.status).toBe(201);
+    const attempt = await bia
+      .patch(`/v1/net-worth/items/${created.body.id}`)
+      .send({ version: 1, archived: true });
+    expect(attempt.status).toBe(404);
+    const own = await ana.get("/v1/net-worth");
+    expect(own.body.assets).toMatchObject([{ id: created.body.id, archived: false, version: 1 }]);
+  },
+
   "GET /v1/budgets/:month": async (ana, bia) => {
     await anaBudget(ana, "2026-06");
     const attempt = await bia.get("/v1/budgets/2026-06");
@@ -980,6 +1024,14 @@ const cases: Record<string, Case> = {
     expect(await lessonsDone(ana)).toContain("financing");
   },
 
+  "GET /v1/admin/me": adminOnly("get", "/v1/admin/me"),
+  "POST /v1/admin/second-factor": adminOnly("post", "/v1/admin/second-factor", { code: "123456" }),
+  "POST /v1/admin/second-factor/setup": adminOnly("post", "/v1/admin/second-factor/setup", {
+    setupCode: "AAAA",
+  }),
+  "POST /v1/admin/second-factor/confirm": adminOnly("post", "/v1/admin/second-factor/confirm", {
+    code: "123456",
+  }),
   "GET /v1/index": async (ana, bia) => {
     await anaEntry(ana);
     await anaGoal(ana);

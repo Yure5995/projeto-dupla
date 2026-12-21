@@ -35,6 +35,12 @@ export const DATA_REGISTRY: Record<Prisma.ModelName, TablePolicy> = {
     note: "cópia técnica de uma resposta, vence em 24 horas",
   },
   LessonCompletion: { export: "user", erase: "user" },
+  Admin: {
+    export: "none",
+    erase: "user",
+    note: "papel interno de quem cuida do Rumo; o segredo do segundo fator não sai do banco",
+  },
+  AdminSession: { export: "none", erase: "user", note: "só o hash do token do painel" },
   SecurityEvent: {
     export: "user",
     erase: "kept",

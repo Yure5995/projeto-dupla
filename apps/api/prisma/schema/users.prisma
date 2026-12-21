@@ -21,6 +21,7 @@ model User {
   idempotencyKeys       IdempotencyKey[]
   lessonsCompleted      LessonCompletion[]
   identityConfirmations IdentityConfirmation[]
+  admin                 Admin?
 
   @@map("users")
 }

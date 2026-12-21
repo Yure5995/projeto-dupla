@@ -16,6 +16,7 @@ const pages = [
   { path: "/indice", name: "Índice Rumo" },
   { path: "/diagnostico", name: "Diagnóstico" },
   { path: "/mais", name: "Mais" },
+  { path: "/patrimonio", name: "Patrimônio" },
   { path: "/perfil", name: "Perfil" },
   { path: "/seguranca", name: "Segurança" },
   { path: "/entrar", name: "Entrar" },
