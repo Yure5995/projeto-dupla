@@ -152,7 +152,7 @@ export const storedData = {
       name: "Preferências de lembrete",
       purpose: "Mandar os lembretes de conta a vencer e de aporte da meta só se você quiser.",
       detail:
-        "Se cada lembrete está ligado, por onde chega e a partir de que horas. Você muda na aba Mais, em Lembretes.",
+        "Se cada lembrete está ligado, por onde chega e a partir de que horas. Se o último envio de um lembrete falhou, só a hora da falha, que some no próximo envio que der certo. Você muda na aba Mais, em Lembretes.",
       retention: "Enquanto a conta existir.",
     },
     {
