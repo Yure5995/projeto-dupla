@@ -1,8 +1,13 @@
 // Cliente das contas recorrentes (M2-18, `GET/POST/PATCH/DELETE /v1/recurrences` do M2-07). Mesmo jeito do
 // cliente de lançamentos: fala com a API pelo próprio endereço (/api/*). Em produção é sempre a API; fora
 // dela, sem NEXT_PUBLIC_AUTH_API=1, usa um mock em memória com dados de exemplo.
-import { nthOccurrence, occurrencesBetween, splitRecurrence } from "@rumo/motor";
-import { civilDateSchema, type RecurrenceRule } from "@rumo/tipos";
+import {
+  nthOccurrence,
+  occurrencesBetween,
+  splitRecurrence,
+  subscriptionTotals,
+} from "@rumo/motor";
+import { civilDateSchema, moneyCentsSchema, type RecurrenceRule } from "@rumo/tipos";
 import {
   call,
   httpEntriesClient,
@@ -39,11 +44,28 @@ export interface NewRecurrence {
   accountId: string;
   categoryId?: string;
   description?: string;
+  /** Só para gasto (M3-27). */
+  isSubscription?: boolean;
   frequency: "weekly" | "monthly" | "yearly";
   interval: number;
   startDate: string;
   endDate?: string;
   count?: number;
+}
+
+/** Uma assinatura com o quanto custa nos próximos 12 meses e por mês (M3-27, RF-ASS-01). */
+export interface SubscriptionView extends RecurrenceView {
+  yearlyAmount: number;
+  monthlyAmount: number;
+}
+
+/** `GET /v1/recurrences/subscriptions`: o período (os próximos 12 meses), os totais e a lista. */
+export interface SubscriptionList {
+  from: string;
+  to: string;
+  monthlyTotal: number;
+  yearlyTotal: number;
+  items: SubscriptionView[];
 }
 
 /** O que dá para mudar em "só esta" e em "esta e as próximas". `null` limpa o campo. */
@@ -71,6 +93,13 @@ export interface RecurrencesClient {
   /** Devolve a recorrência nova, que vale de `from` em diante. */
   updateFuture(id: string, changes: FutureChanges): Promise<Result<RecurrenceView>>;
   stop(id: string): Promise<Result<null>>;
+  /** Assinaturas com o total por mês e por ano (M3-27). */
+  subscriptions(): Promise<Result<SubscriptionList>>;
+  /** Marca ou desmarca a assinatura, sem dividir a recorrência. */
+  markSubscription(
+    id: string,
+    changes: { version: number; isSubscription: boolean },
+  ): Promise<Result<RecurrenceView>>;
 }
 
 /** Quantos meses à frente a API deixa os lançamentos prontos (`HORIZON_MONTHS`). */
@@ -101,15 +130,14 @@ export function createHttpRecurrencesClient(today: string): RecurrencesClient {
     },
     create: (input) => call<RecurrenceView>("POST", "/recurrences", input),
     async entries(recurrenceId) {
-      // A API não filtra por recorrência: lê o período inteiro, página por página, e separa aqui.
       const found: EntryView[] = [];
       let cursor: string | null = null;
       do {
-        const query = new URLSearchParams({ ...period(today), limit: "100" });
+        const query = new URLSearchParams({ recurrenceId, ...period(today), limit: "100" });
         if (cursor) query.set("cursor", cursor);
         const page: Result<EntryPage> = await call<EntryPage>("GET", `/entries?${query}`);
         if (!page.ok) return page;
-        found.push(...page.value.items.filter((e) => e.recurrenceId === recurrenceId));
+        found.push(...page.value.items);
         cursor = page.value.nextCursor;
       } while (cursor);
       return { ok: true, value: found.sort(byDate) };
@@ -117,6 +145,9 @@ export function createHttpRecurrencesClient(today: string): RecurrencesClient {
     updateOne: (entryId, changes) => httpEntriesClient.update(entryId, changes),
     updateFuture: (id, changes) => call<RecurrenceView>("PATCH", `/recurrences/${id}`, changes),
     stop: (id) => call<null>("DELETE", `/recurrences/${id}`),
+    subscriptions: () => call<SubscriptionList>("GET", "/recurrences/subscriptions"),
+    markSubscription: (id, changes) =>
+      call<RecurrenceView>("PATCH", `/recurrences/${id}/subscription`, changes),
   };
 }
 
@@ -128,6 +159,7 @@ const mockTexts = {
   versionConflict: "Essa conta recorrente mudou em outro aparelho. Recarregue e tente de novo.",
   entryNotFound: "Não encontramos esse lançamento.",
   entryConflict: "Esse lançamento mudou em outro aparelho. Recarregue e tente de novo.",
+  notAnExpense: "Só um gasto pode ser marcado como assinatura.",
 };
 
 interface MockRecurrence {
@@ -135,6 +167,7 @@ interface MockRecurrence {
   template: Required<Pick<RecurrenceView, "kind" | "amount" | "accountId">> &
     Pick<RecurrenceView, "categoryId" | "description">;
   rule: RecurrenceRule;
+  isSubscription: boolean;
   version: number;
 }
 
@@ -150,10 +183,16 @@ export function createMockRecurrencesClient(todayDate: string): RecurrencesClien
   let recurrences: MockRecurrence[] = [];
   let entries: EntryView[] = [];
 
-  const view = ({ id, template, rule, version }: MockRecurrence): RecurrenceView => ({
+  const view = ({
+    id,
+    template,
+    rule,
+    isSubscription,
+    version,
+  }: MockRecurrence): RecurrenceView => ({
     id,
     ...template,
-    isSubscription: false,
+    isSubscription,
     frequency: rule.frequency,
     interval: rule.interval,
     startDate: rule.startDate,
@@ -168,8 +207,9 @@ export function createMockRecurrencesClient(todayDate: string): RecurrencesClien
     rule: RecurrenceRule,
     from = firstDay,
     skip = new Set<string>(),
+    isSubscription = false,
   ): MockRecurrence {
-    const row: MockRecurrence = { id: `rec-${next++}`, template, rule, version: 1 };
+    const row: MockRecurrence = { id: `rec-${next++}`, template, rule, isSubscription, version: 1 };
     recurrences = [...recurrences, row];
     const dates = occurrencesBetween(rule, from, horizon).filter((date) => !skip.has(date));
     entries = [
@@ -235,6 +275,19 @@ export function createMockRecurrencesClient(todayDate: string): RecurrencesClien
     },
     monthly("15"),
   );
+  add(
+    {
+      kind: "expense",
+      amount: 3_990,
+      accountId: "conta-1",
+      categoryId: null,
+      description: "Streaming",
+    },
+    monthly("20"),
+    firstDay,
+    new Set(),
+    true,
+  );
 
   return {
     mock: true,
@@ -257,6 +310,9 @@ export function createMockRecurrencesClient(todayDate: string): RecurrencesClien
           ...(input.endDate ? { endDate: civil(input.endDate) } : {}),
           ...(input.count ? { count: input.count } : {}),
         },
+        firstDay,
+        new Set(),
+        input.kind === "expense" && input.isSubscription === true,
       );
       return { ok: true, value: view(row) };
     },
@@ -300,6 +356,7 @@ export function createMockRecurrencesClient(todayDate: string): RecurrencesClien
         after,
         from,
         new Set(kept.map((e) => e.date)),
+        current.isSubscription,
       );
       return { ok: true, value: view(row) };
     },
@@ -308,6 +365,40 @@ export function createMockRecurrencesClient(todayDate: string): RecurrencesClien
       recurrences = recurrences.filter((r) => r.id !== id);
       removePending(id, today);
       return { ok: true, value: null };
+    },
+    async subscriptions() {
+      const live = recurrences.filter(
+        (r) => r.isSubscription && r.template.kind === "expense" && view(r).nextOccurrence !== null,
+      );
+      const totals = subscriptionTotals(
+        live.map((r) => ({ rule: r.rule, amount: moneyCentsSchema.parse(r.template.amount) })),
+        today,
+      );
+      return {
+        ok: true,
+        value: {
+          from: totals.from,
+          to: totals.to,
+          monthlyTotal: totals.monthly,
+          yearlyTotal: totals.yearly,
+          items: live.map((r, index) => ({
+            ...view(r),
+            yearlyAmount: totals.items[index]!.yearly,
+            monthlyAmount: totals.items[index]!.monthly,
+          })),
+        },
+      };
+    },
+    async markSubscription(id, { version, isSubscription }) {
+      const current = recurrences.find((r) => r.id === id);
+      if (!current) return { ok: false, message: mockTexts.notFound };
+      if (current.version !== version) return { ok: false, message: mockTexts.versionConflict };
+      if (current.template.kind !== "expense")
+        return { ok: false, message: mockTexts.notAnExpense };
+      if (current.isSubscription === isSubscription) return { ok: true, value: view(current) };
+      const updated = { ...current, isSubscription, version: version + 1 };
+      recurrences = recurrences.map((r) => (r.id === id ? updated : r));
+      return { ok: true, value: view(updated) };
     },
   };
 }

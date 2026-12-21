@@ -49,12 +49,6 @@ export const copy = {
   },
   control: {
     title: "Controle",
-    accounts: "Contas",
-    bank: "Conta corrente",
-    wallet: "Carteira digital",
-    recent: "Últimos lançamentos",
-    market: "Mercado",
-    transport: "Transporte",
   },
   sections: {
     planejar: {
