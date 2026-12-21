@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 
+import { AdminAccessModule } from "../admin/admin-access.module";
 import { AnalyticsModule } from "../analytics/analytics.module";
 import { readEnv } from "../config/env";
 import { AccessTokens } from "./access-tokens";
@@ -15,7 +16,7 @@ import { MeController } from "./me.controller";
 import { SessionsService } from "./sessions.service";
 
 @Module({
-  imports: [AnalyticsModule],
+  imports: [AnalyticsModule, AdminAccessModule],
   controllers: [AuthController, MeController, EmailChangeController],
   providers: [
     AuthService,
@@ -29,5 +30,6 @@ import { SessionsService } from "./sessions.service";
     { provide: AuthCookies, useFactory: () => new AuthCookies(readEnv()) },
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
+  exports: [AuthService],
 })
 export class AuthModule {}
