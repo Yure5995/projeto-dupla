@@ -130,15 +130,14 @@ export function createHttpRecurrencesClient(today: string): RecurrencesClient {
     },
     create: (input) => call<RecurrenceView>("POST", "/recurrences", input),
     async entries(recurrenceId) {
-      // A API não filtra por recorrência: lê o período inteiro, página por página, e separa aqui.
       const found: EntryView[] = [];
       let cursor: string | null = null;
       do {
-        const query = new URLSearchParams({ ...period(today), limit: "100" });
+        const query = new URLSearchParams({ recurrenceId, ...period(today), limit: "100" });
         if (cursor) query.set("cursor", cursor);
         const page: Result<EntryPage> = await call<EntryPage>("GET", `/entries?${query}`);
         if (!page.ok) return page;
-        found.push(...page.value.items.filter((e) => e.recurrenceId === recurrenceId));
+        found.push(...page.value.items);
         cursor = page.value.nextCursor;
       } while (cursor);
       return { ok: true, value: found.sort(byDate) };
