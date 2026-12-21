@@ -19,6 +19,7 @@ export const authCopy = {
   back: "Usar outro e-mail",
   logout: "Sair",
   codeSent: (email: string) => `Enviamos um código para ${email}. Ele vale por 10 minutos.`,
+  codeAlreadySent: (email: string) => `Digite o código que enviamos para ${email}.`,
   codeResent: "Enviamos um novo código.",
   signedIn: "Você entrou.",
   signedInAs: (email: string) => `Você entrou como ${email}.`,
@@ -28,7 +29,7 @@ export const authCopy = {
   signedOut: "Você saiu.",
   consentRequired: "Falta só aceitar os termos para criar a conta.",
   consentIntro:
-    "Antes de criar a conta, leia os documentos abaixo. Eles abrem em outra aba e o cadastro continua aqui.",
+    "Antes de criar a conta, leia os documentos abaixo. Depois é só voltar: o cadastro continua de onde parou.",
   termsLink: "Termos de uso",
   privacyLink: "Política de privacidade",
   dataLink: "Que dados guardamos",
