@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "../components";
 import { entriesClient, type AccountOption, type CategoryOption } from "../entries/client";
+import { recurrencesClient } from "../recurrences/client";
 import { importsClient, type ConfirmInput, type ConfirmView, type ImportView } from "./client";
 import { importsCopy as text } from "./copy";
 import type { CsvColumns } from "./csv-preview";
@@ -13,12 +14,13 @@ import { Preview } from "./preview";
 import { UploadForm } from "./upload-form";
 
 // Tela de importação de extrato (M3-18, RF-LAN-03, 04, 05 e 11), em três passos: escolher o arquivo,
-// conferir a prévia e ver o que entrou.
+// conferir a prévia e ver o que entrou. Se o que entrou tem gastos que se repetem todo mês ou todo ano,
+// avisa e leva para a pergunta "é uma assinatura?" em Contas recorrentes (M3-28, RF-ASS-02).
 
 type Step =
   | { name: "choose" }
   | { name: "preview"; view: ImportView }
-  | { name: "done"; result: ConfirmView };
+  | { name: "done"; result: ConfirmView; suggestions: number };
 
 export function Imports() {
   const today = useMemo(() => todayInSaoPaulo(new Date()), []);
@@ -60,9 +62,19 @@ export function Imports() {
     setError("");
     setBusy(true);
     const result = await client.confirm(id, input);
+    if (!result.ok) {
+      setBusy(false);
+      return setError(result.message);
+    }
+    // O extrato já entrou: se a pergunta das assinaturas falhar, só não aparece o aviso.
+    const suggestions =
+      result.value.created > 0 ? await recurrencesClient(today).suggestions() : null;
     setBusy(false);
-    if (!result.ok) return setError(result.message);
-    go({ name: "done", result: result.value });
+    go({
+      name: "done",
+      result: result.value,
+      suggestions: suggestions?.ok ? suggestions.value.length : 0,
+    });
   }
 
   return (
@@ -101,6 +113,12 @@ export function Imports() {
             <p>{text.created(step.result.created)}</p>
             {step.result.duplicates > 0 && <p>{text.duplicatesDone(step.result.duplicates)}</p>}
             {step.result.excluded > 0 && <p>{text.excludedDone(step.result.excluded)}</p>}
+            {step.suggestions > 0 && (
+              <p>
+                {text.suggestionsFound(step.suggestions)}{" "}
+                <Link href="/recorrentes">{text.suggestionsLink}</Link>
+              </p>
+            )}
             <div className={styles.actions}>
               <Link className={styles.primary} href="/lancamentos">
                 {text.seeEntries}

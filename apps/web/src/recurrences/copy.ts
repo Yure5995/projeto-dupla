@@ -116,4 +116,22 @@ export const recurrencesCopy = {
   unmarkLabel: (name: string) => `Não é assinatura: ${name}`,
   marked: (name: string) => `${name} agora é uma assinatura.`,
   unmarked: (name: string) => `${name} não é mais uma assinatura.`,
+  // Possíveis assinaturas nos extratos importados (M3-28, RF-ASS-02)
+  suggestions: "Possíveis assinaturas",
+  suggestionsIntro:
+    "Encontramos nos extratos que você importou gastos que se repetem com o mesmo valor. Responda para o Rumo saber o que é assinatura.",
+  suggestionsLabel: "Possíveis assinaturas nos extratos",
+  charged: (n: number, last: string) =>
+    n === 1 ? `Cobrada 1 vez, em ${last}` : `Cobrada ${n} vezes, a última em ${last}`,
+  suggestionQuestion: (name: string) => `${name} é uma assinatura?`,
+  suggestionHint: (next: string) =>
+    `Se for, ela entra em Suas assinaturas e vira conta recorrente a partir de ${next}. O que já entrou pelo extrato fica como está.`,
+  suggestionHintMark:
+    "Se for, a conta recorrente com esse nome que você já tem ganha a marca de assinatura.",
+  yes: "Sim",
+  yesLabel: (name: string) => `Sim, ${name} é uma assinatura`,
+  no: "Não",
+  noLabel: (name: string) => `Não, ${name} não é uma assinatura`,
+  accepted: (name: string) => `${name} agora é uma assinatura.`,
+  dismissed: (name: string) => `Combinado, não vamos perguntar de novo sobre ${name}.`,
 } as const;
