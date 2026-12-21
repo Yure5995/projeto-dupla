@@ -12,6 +12,7 @@ export const PRIVACY_TEXTS = {
     "A exclusão da sua conta já está marcada. Para desistir, cancele a exclusão.",
   deletionNotFound: "Não há exclusão de conta marcada.",
   noCodeRequested: "Peça um código novo para continuar.",
+  codeNotSent: "Não conseguimos enviar o e-mail com o código agora. Tente de novo em instantes.",
   exportFileName: "rumo-meus-dados",
   noticeDeletionScheduled: (effectiveAt: Date) =>
     `A exclusão da sua conta no Rumo foi confirmada e acontece em ${when(effectiveAt)}. ` +

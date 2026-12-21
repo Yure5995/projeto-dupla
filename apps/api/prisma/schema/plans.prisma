@@ -1,0 +1,36 @@
+// Área: plano escolhido (M4-04, RF-CMP-08). O comparador (M4-03) não grava nada; aqui fica o caminho que a
+// pessoa escolheu, com as premissas e a versão do motor que calculou (RNF-MOT-06).
+
+/// Os caminhos do comparador do motor (`PurchasePath`).
+enum PurchasePath {
+  savings
+  consortium
+  consortium_bid
+  financing_price
+  financing_sac
+
+  @@map("purchase_path")
+}
+
+/// Plano escolhido para a meta. Trocar de plano não apaga o anterior: ele ganha `replacedAt` e fica para
+/// medir quem muda de caminho. Só um plano sem `replacedAt` por meta (garantido pela trava na meta).
+model Plan {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  goalId       String       @map("goal_id") @db.Uuid
+  path         PurchasePath
+  /// Parceiro da opção; nulo em "juntar". Sem chave estrangeira: o nome e as taxas ficam no `snapshot`,
+  /// e o plano não prende o cadastro de parceiros (M4-11).
+  partnerId    String?      @map("partner_id") @db.Uuid
+  /// Premissas que a pessoa usou no comparador (entrada, prazo, lance, rendimento).
+  inputs       Json         @db.JsonB
+  /// A opção como o comparador devolveu na hora: parcelas, custo, comissão, taxas, sobra e meta.
+  snapshot     Json         @db.JsonB
+  motorVersion String       @map("motor_version") @db.VarChar(20)
+  chosenAt     DateTime     @default(now()) @map("chosen_at") @db.Timestamptz(3)
+  replacedAt   DateTime?    @map("replaced_at") @db.Timestamptz(3)
+
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId, replacedAt])
+  @@map("plans")
+}

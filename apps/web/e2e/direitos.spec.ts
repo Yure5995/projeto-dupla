@@ -10,6 +10,11 @@ test("baixar os dados e marcar e cancelar a exclusão a partir da aba Mais", asy
   ).toBeVisible();
   await expect(page.getByText("até 15 dias")).toBeVisible();
 
+  await expect(page.getByRole("link", { name: "Ver quem recebeu meus dados" })).toHaveAttribute(
+    "href",
+    "/encaminhamentos",
+  );
+
   const copy = page.getByRole("article").filter({ hasText: "Cópia dos seus dados" });
   await copy.getByLabel("CSV (para abrir na planilha)").check();
   await copy.getByRole("button", { name: "Mandar código para o meu e-mail" }).click();

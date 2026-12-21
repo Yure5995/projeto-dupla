@@ -15,7 +15,7 @@ import styles from "./rights.module.css";
 
 // Tela de direitos do titular (M7-12, RNF-SEG-36): cópia dos dados, correção, retirar aceite e
 // apagar a conta. Exportar e apagar pedem um código novo no e-mail da conta (rotas do M7-11).
-// "Quem recebeu meus dados" entra aqui com a M4-13, que ainda não existe.
+// "Quem recebeu meus dados" e revogar o envio a parceiro ficam na tela da M4-13, com link daqui.
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
@@ -38,6 +38,10 @@ export function Rights() {
         </Card>
         <Card title={text.revokeHeading}>
           <p className="muted">{text.revokeIntro}</p>
+          <p className="muted">{text.partnersIntro}</p>
+          <Link className="auth-link" href="/encaminhamentos">
+            {text.partnersOpen}
+          </Link>
         </Card>
         <DeletionCard client={client} />
       </div>

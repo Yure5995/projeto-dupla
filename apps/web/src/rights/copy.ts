@@ -36,6 +36,9 @@ export const rightsCopy = {
   revokeHeading: "Retirar um aceite",
   revokeIntro:
     "Para ter a conta, você aceitou os termos de uso e a política de privacidade. Eles são necessários para o Rumo funcionar, então retirá-los é o mesmo que apagar a conta, logo abaixo.",
+  partnersIntro:
+    "O envio dos seus dados a um parceiro é opcional: dá para ver quem recebeu, o que foi e revogar.",
+  partnersOpen: "Ver quem recebeu meus dados",
 
   deleteHeading: "Apagar a conta",
   deleteIntro:
