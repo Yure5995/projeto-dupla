@@ -10,8 +10,6 @@ export const storedResponseContext = (userId: string) => `idempotency_keys.respo
 
 /** O que foi enviado ao parceiro (M4-12): preso à pessoa. */
 export const partnerLeadContext = (userId: string) => `partner_leads.payload:${userId}`;
-/** Segredo do app autenticador do painel: preso à conta do admin. */
-export const totpSecretContext = (userId: string) => `admins.totp_secret:${userId}`;
 
 /** Segredo do app autenticador do painel: preso à conta do admin. */
 export const totpSecretContext = (userId: string) => `admins.totp_secret:${userId}`;
