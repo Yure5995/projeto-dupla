@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SessionBoundary } from "../../src/auth/session-boundary";
 import { Card } from "../../src/components";
 import { copy } from "../../src/copy";
 import { diagnosisCopy } from "../../src/diagnosis/copy";
@@ -12,7 +13,9 @@ export default function Page() {
   return (
     <>
       <h1>{text.title}</h1>
-      <PlanTab />
+      <SessionBoundary>
+        <PlanTab />
+      </SessionBoundary>
       <Card title={text.heading}>
         <p className="muted">{planCopy.diagnosis}</p>
         <Link className="auth-link" href="/diagnostico">
