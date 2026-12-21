@@ -57,9 +57,7 @@ export function Cards() {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
-  const open = cards.find((card) => card.id === openId && (showArchived || !card.archived)) ?? null;
-  const archivedCount = cards.filter((card) => card.archived).length;
-  const visible = cards.filter((card) => showArchived || !card.archived);
+  const open = cards.find((card) => card.id === openId) ?? null;
 
   useEffect(() => {
     void client.list(true).then((result) => {
@@ -105,6 +103,8 @@ export function Cards() {
       return;
     }
     setConfirmingId(null);
+    // Fora da lista, as faturas dele também saem da tela.
+    if (archived && !showArchived && openId === card.id) setOpenId(null);
     setCards((current) => current.map((item) => (item.id === card.id ? result.value : item)));
     setListStatus(archived ? text.archived(card.name) : text.unarchived(card.name));
     setUndoId(archived ? card.id : null);
@@ -115,6 +115,8 @@ export function Cards() {
     document.getElementById(`arquivar-${card.id}`)?.focus();
   }
 
+  const archivedCount = cards.filter((card) => card.archived).length;
+  const visible = cards.filter((card) => showArchived || !card.archived);
   const undoCard = cards.find((card) => card.id === undoId && card.archived);
 
   return (
@@ -146,7 +148,10 @@ export function Cards() {
               <input
                 type="checkbox"
                 checked={showArchived}
-                onChange={(event) => setShowArchived(event.target.checked)}
+                onChange={(event) => {
+                  setShowArchived(event.target.checked);
+                  if (!event.target.checked && open?.archived) setOpenId(null);
+                }}
               />
               {text.showArchived(archivedCount)}
             </label>
