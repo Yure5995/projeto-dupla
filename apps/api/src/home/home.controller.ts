@@ -1,6 +1,4 @@
 import { Controller, Get } from "@nestjs/common";
-import { monthRange, monthSummary } from "@rumo/motor";
-import { civilDateSchema, moneyCentsSchema } from "@rumo/tipos";
 
 import { AccountsService } from "../accounts/accounts.service";
 import { CurrentAuth } from "../auth/auth.guard";
@@ -8,6 +6,7 @@ import type { AuthContext } from "../auth/sessions.service";
 import { addDaysCivil, civilDateToDb, dbToCivilDate, todayInSaoPaulo } from "../common/civil-date";
 import { PrismaService } from "../database/prisma.service";
 import { SpacesService } from "../spaces/spaces.service";
+import { MonthSummaryService } from "./month-summary.service";
 
 /** Quantos dias à frente o Início mostra nas próximas contas (as atrasadas aparecem sempre). */
 const UPCOMING_DAYS = 7;
@@ -31,6 +30,7 @@ export class HomeController {
     private readonly accounts: AccountsService,
     private readonly prisma: PrismaService,
     private readonly spaces: SpacesService,
+    private readonly months: MonthSummaryService,
   ) {}
 
   @Get("summary")
@@ -38,38 +38,11 @@ export class HomeController {
     const spaceId = await this.spaces.personalSpaceId(auth.userId);
     const today = todayInSaoPaulo();
     const month = today.slice(0, 7);
-    const { from, to } = monthRange(month);
-    const [accounts, entries, upcoming] = await Promise.all([
+    const [accounts, summary, upcoming] = await Promise.all([
       this.accounts.list(auth.userId, false),
-      this.prisma.entry.findMany({
-        where: {
-          spaceId,
-          deletedAt: null,
-          kind: { in: ["income", "expense"] },
-          date: { lte: civilDateToDb(to) },
-          OR: [{ date: { gte: civilDateToDb(from) } }, { kind: "expense", paid: false }],
-        },
-        select: {
-          kind: true,
-          date: true,
-          paid: true,
-          movements: { select: { accountId: true, amount: true } },
-        },
-      }),
+      this.months.inSpace(spaceId, month),
       this.upcoming(spaceId, today),
     ]);
-    const summary = monthSummary(
-      entries.map((entry) => ({
-        kind: entry.kind,
-        date: civilDateSchema.parse(dbToCivilDate(entry.date)),
-        paid: entry.paid,
-        movements: entry.movements.map((movement) => ({
-          accountId: movement.accountId,
-          amount: moneyCentsSchema.parse(Number(movement.amount)),
-        })),
-      })),
-      month,
-    );
     return { ...summary, balance: accounts.total, upcoming };
   }
 
