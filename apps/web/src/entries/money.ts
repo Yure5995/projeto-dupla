@@ -46,6 +46,26 @@ const monthNames = new Intl.DateTimeFormat("pt-BR", {
 /** "2026-12" → "dezembro de 2026". */
 export const monthLabel = (month: string) => monthNames.format(new Date(`${month}-01T00:00:00Z`));
 
+/** O dia anterior a "AAAA-MM-DD". */
+export function previousDay(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - 1);
+  return day.toISOString().slice(0, 10);
+}
+
+const dayNames = new Intl.DateTimeFormat("pt-BR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+
+/** "2026-12-10" → "quinta-feira, 10 de dezembro"; com o ano quando não é o de `today`. */
+export function dayLabel(date: string, today: string): string {
+  const label = dayNames.format(new Date(`${date}T00:00:00Z`));
+  return date.slice(0, 4) === today.slice(0, 4) ? label : `${label} de ${date.slice(0, 4)}`;
+}
+
 /** Soma meses a "AAAA-MM". */
 export function addMonths(month: string, delta: number): string {
   const [year, number] = month.split("-").map(Number) as [number, number];

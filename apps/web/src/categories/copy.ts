@@ -14,6 +14,7 @@ export const categoriesCopy = {
     count === 1 ? "Mostrar a categoria oculta" : `Mostrar as ${count} categorias ocultas`,
   hiddenTag: "Oculta",
   hiddenHint: "Não aparece na hora de lançar. Os lançamentos antigos continuam com ela.",
+  childCount: (count: number) => (count === 1 ? "1 subcategoria" : `${count} subcategorias`),
   // Ações
   edit: "Editar",
   editLabel: (name: string) => `Editar ${name}`,

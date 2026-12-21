@@ -4,8 +4,8 @@ import { expect, test } from "@playwright/test";
 // Usa os dados de exemplo da web. O login está no login.spec.ts; o saldo no Início entra com o M3-13,
 // quando o Início passar a ler os dados de verdade.
 test("registrar um gasto e ver na lista do mês", async ({ page }) => {
-  await page.goto("/lancamentos");
-  await expect(page.getByRole("heading", { level: 1, name: "Lançamentos" })).toBeVisible();
+  await page.goto("/lancamentos/novo");
+  await expect(page.getByRole("heading", { level: 1, name: "Lançamento rápido" })).toBeVisible();
   await expect(page.getByText("Carregando…")).toHaveCount(0);
 
   const form = page.locator("form");
@@ -16,13 +16,15 @@ test("registrar um gasto e ver na lista do mês", async ({ page }) => {
   await form.getByRole("button", { name: "Salvar" }).click();
 
   await expect(page.getByText("Lançamento salvo.")).toBeVisible();
+  // Pela navegação, sem recarregar: o dado de exemplo mora na página.
+  await page.getByRole("link", { name: "Ver lançamentos" }).click();
   const item = page.getByRole("listitem").filter({ hasText: "Teste de ponta a ponta" });
   await expect(item).toBeVisible();
   await expect(item).toContainText("45,90");
 });
 
 test("valor inválido não salva e explica o que digitar", async ({ page }) => {
-  await page.goto("/lancamentos");
+  await page.goto("/lancamentos/novo");
   await expect(page.getByText("Carregando…")).toHaveCount(0);
 
   const form = page.locator("form");

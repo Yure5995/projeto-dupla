@@ -9,6 +9,7 @@ import { colorLabel, glyphOf } from "./look";
 import styles from "./categories.module.css";
 
 // Tela de categorias (M2-16): a lista de gastos e de entradas com subcategorias (RF-CAT-01, 03),
+// recolhidas (#353): tocar na linha abre as ações dela e, na principal, as subcategorias. Dá para
 // criar, renomear, trocar ícone e cor, ocultar e mostrar de novo (RF-CAT-02). Usa as rotas do M2-02.
 
 /** Onde o formulário abre: embaixo da categoria editada, da principal que ganha filha, ou no fim da lista. */
@@ -33,6 +34,8 @@ export function Categories() {
   const [categories, setCategories] = useState<CategoryView[] | null>(null);
   const [showHidden, setShowHidden] = useState(false);
   const [form, setForm] = useState<OpenForm | null>(null);
+  /** Linhas abertas, com as ações à vista. */
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
@@ -85,6 +88,14 @@ export function Categories() {
     await load();
   }
 
+  function toggle(id: string) {
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
   const formAt = (anchor: string) =>
     form?.anchor === anchor ? (
       <CategoryForm
@@ -96,7 +107,8 @@ export function Categories() {
       />
     ) : null;
 
-  function row(category: CategoryView, parent?: CategoryView) {
+  function row(category: CategoryView, parent?: CategoryView, childCount = 0) {
+    const isOpen = expanded.has(category.id);
     const glyph = glyphOf(category.icon);
     const color = colorLabel(category.color);
     return (
@@ -104,7 +116,12 @@ export function Categories() {
         className={category.hidden ? `${styles.row} ${styles.hiddenRow}` : styles.row}
         style={category.color ? { borderLeftColor: category.color } : undefined}
       >
-        <div className={styles.rowName}>
+        <button
+          type="button"
+          className={styles.rowName}
+          aria-expanded={isOpen}
+          onClick={() => toggle(category.id)}
+        >
           {glyph && (
             <span aria-hidden="true" className={styles.glyph}>
               {glyph}
@@ -117,38 +134,44 @@ export function Categories() {
               {text.hiddenTag}
             </span>
           )}
-        </div>
-        <div className={styles.rowActions}>
-          <button
-            type="button"
-            className={styles.small}
-            aria-label={text.editLabel(category.name)}
-            onClick={() => open({ type: "edit", category })}
-          >
-            {text.edit}
-          </button>
-          <button
-            type="button"
-            className={styles.small}
-            disabled={busy}
-            aria-label={
-              category.hidden ? text.showLabel(category.name) : text.hideLabel(category.name)
-            }
-            onClick={() => void toggleHidden(category)}
-          >
-            {category.hidden ? text.show : text.hide}
-          </button>
-          {!parent && (
+          {childCount > 0 && <small>{text.childCount(childCount)}</small>}
+          <span aria-hidden="true" className={styles.chevron}>
+            {isOpen ? "−" : "+"}
+          </span>
+        </button>
+        {isOpen && (
+          <div className={styles.rowActions}>
             <button
               type="button"
               className={styles.small}
-              aria-label={text.addChildLabel(category.name)}
-              onClick={() => open({ type: "new", kind: category.kind, parent: category })}
+              aria-label={text.editLabel(category.name)}
+              onClick={() => open({ type: "edit", category })}
             >
-              {text.addChild}
+              {text.edit}
             </button>
-          )}
-        </div>
+            <button
+              type="button"
+              className={styles.small}
+              disabled={busy}
+              aria-label={
+                category.hidden ? text.showLabel(category.name) : text.hideLabel(category.name)
+              }
+              onClick={() => void toggleHidden(category)}
+            >
+              {category.hidden ? text.show : text.hide}
+            </button>
+            {!parent && (
+              <button
+                type="button"
+                className={styles.small}
+                aria-label={text.addChildLabel(category.name)}
+                onClick={() => open({ type: "new", kind: category.kind, parent: category })}
+              >
+                {text.addChild}
+              </button>
+            )}
+          </div>
+        )}
       </div>
     );
   }
@@ -165,21 +188,22 @@ export function Categories() {
               const children = category.children.filter((k) => showHidden || !k.hidden);
               return (
                 <li key={category.id}>
-                  {row(category)}
+                  {row(category, undefined, children.length)}
                   {formAt(`edit:${category.id}`)}
-                  {(children.length > 0 || form?.anchor === `child:${category.id}`) && (
-                    <ul className={styles.children}>
-                      {children.map((child) => (
-                        <li key={child.id}>
-                          {row(child, category)}
-                          {formAt(`edit:${child.id}`)}
-                        </li>
-                      ))}
-                      {form?.anchor === `child:${category.id}` && (
-                        <li>{formAt(`child:${category.id}`)}</li>
-                      )}
-                    </ul>
-                  )}
+                  {expanded.has(category.id) &&
+                    (children.length > 0 || form?.anchor === `child:${category.id}`) && (
+                      <ul className={styles.children}>
+                        {children.map((child) => (
+                          <li key={child.id}>
+                            {row(child, category)}
+                            {formAt(`edit:${child.id}`)}
+                          </li>
+                        ))}
+                        {form?.anchor === `child:${category.id}` && (
+                          <li>{formAt(`child:${category.id}`)}</li>
+                        )}
+                      </ul>
+                    )}
                 </li>
               );
             })}

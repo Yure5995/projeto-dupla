@@ -28,28 +28,49 @@
   display: grid;
 }
 .list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 12px 0;
   border-bottom: 1px solid var(--line);
 }
 .list li:last-child {
   border-bottom: 0;
+}
+.day h3 {
+  margin: 16px 0 4px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.day h3::first-letter {
+  text-transform: uppercase;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.row > strong {
+  flex-shrink: 0;
+}
+.row:focus-visible {
+  outline: 3px solid var(--blue);
+}
+.info strong {
+  overflow-wrap: anywhere;
 }
 .info {
   display: grid;
   gap: 4px;
   min-width: 0;
 }
-.side {
-  display: grid;
-  gap: 8px;
-  justify-items: end;
-}
-.rowActions,
 .actions {
   display: flex;
   gap: 8px;
@@ -231,7 +252,7 @@
   outline: 3px solid var(--blue);
   outline-offset: 3px;
 }
-/* Edição por cima da lista (#340). */
+/* Ações e edição por cima da lista (#340 e #353). */
 .dialog {
   width: min(560px, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
@@ -252,4 +273,12 @@ a.button {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
+}
+.menu {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.menu .button {
+  justify-content: center;
 }
