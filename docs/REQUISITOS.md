@@ -210,19 +210,19 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [x] **RF-MET-04** Avisar quando o ritmo de aportes atrasar a data prevista.
 
 ### 3.6 Comparador
-- [ ] **RF-CMP-01** Comparar 3 caminhos para a meta: juntar e comprar à vista, consórcio (com e sem lance) e financiamento.
-- [ ] **RF-CMP-02** Para cada caminho: parcela, prazo, custo total e quanto a mais paga em relação ao valor do bem.
-- [ ] **RF-CMP-03** Usar quanto sobra por mês, calculado pelo motor a partir do controle financeiro (média dos últimos meses + recorrentes), para dizer se cada caminho cabe no orçamento.
-- [ ] **RF-CMP-04** Ordenar pelo menor custo total para a pessoa, nunca pela comissão.
-- [ ] **RF-CMP-05** Mostrar a comissão que o Rumo recebe em cada opção de parceiro.
-- [ ] **RF-CMP-06** Deixar claras as premissas (taxa de administração, juros, rendimento usado para "juntar", data).
-- [ ] **RF-CMP-07** Permitir mudar as premissas (entrada, prazo, valor do lance) e recalcular na hora.
-- [ ] **RF-CMP-08** Salvar o plano escolhido, com a versão do motor que calculou.
-- [ ] **RF-CMP-09** Aviso de que é uma simulação e não uma oferta de crédito.
+- [x] **RF-CMP-01** Comparar 3 caminhos para a meta: juntar e comprar à vista, consórcio (com e sem lance) e financiamento.
+- [x] **RF-CMP-02** Para cada caminho: parcela, prazo, custo total e quanto a mais paga em relação ao valor do bem.
+- [x] **RF-CMP-03** Usar quanto sobra por mês, calculado pelo motor a partir do controle financeiro (média dos últimos meses + recorrentes), para dizer se cada caminho cabe no orçamento.
+- [x] **RF-CMP-04** Ordenar pelo menor custo total para a pessoa, nunca pela comissão.
+- [x] **RF-CMP-05** Mostrar a comissão que o Rumo recebe em cada opção de parceiro.
+- [x] **RF-CMP-06** Deixar claras as premissas (taxa de administração, juros, rendimento usado para "juntar", data).
+- [x] **RF-CMP-07** Permitir mudar as premissas (entrada, prazo, valor do lance) e recalcular na hora.
+- [x] **RF-CMP-08** Salvar o plano escolhido, com a versão do motor que calculou.
+- [x] **RF-CMP-09** Aviso de que é uma simulação e não uma oferta de crédito.
 
 ### 3.7 Parceiros e encaminhamento
-- [ ] **RF-PAR-01** Botão "quero falar com um parceiro" no plano escolhido (consórcio ou financiamento).
-- [ ] **RF-PAR-02** Pedir consentimento antes de enviar qualquer dado ao parceiro, dizendo quais dados vão.
+- [x] **RF-PAR-01** Botão "quero falar com um parceiro" no plano escolhido (consórcio ou financiamento).
+- [x] **RF-PAR-02** Pedir consentimento antes de enviar qualquer dado ao parceiro, dizendo quais dados vão.
 - [x] **RF-PAR-03** Registrar o encaminhamento (lead) e o status: enviado, em conversa, contratado, desistiu.
 - [x] **RF-PAR-04** Cadastro interno de parceiros com taxas e comissão (usado pelo comparador).
 
@@ -240,8 +240,8 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 
 ### 3.10 Lembretes
 - [ ] **RF-LEM-01** Lembrete de conta a vencer.
-- [ ] **RF-LEM-02** Lembrete de aporte da meta.
-- [ ] **RF-LEM-03** A pessoa escolhe o canal e o horário, e pode desligar. Começa por e-mail; notificação no iPhone só funciona com o app instalado; WhatsApp 🟡.
+- [x] **RF-LEM-02** Lembrete de aporte da meta.
+- [x] **RF-LEM-03** A pessoa escolhe o canal e o horário, e pode desligar. Começa por e-mail; notificação no iPhone só funciona com o app instalado; WhatsApp 🟡.
 
 ### 3.11 Índice Rumo (simples)
 - [x] **RF-IND-01** Nota simples de organização + progresso da meta, com explicação de como melhorar.
@@ -252,8 +252,8 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 ### 3.13 Painel interno (só para vocês dois)
 - [x] **RF-ADM-01** Login separado, só para administradores.
 - [ ] **RF-ADM-02** Ver as métricas das hipóteses (seção 8 deste documento): diagnóstico concluído, mudança de caminho, uso na semana 4, encaminhamentos, cliques no Premium.
-- [ ] **RF-ADM-03** Ver e atualizar os encaminhamentos a parceiros.
-- [ ] **RF-ADM-04** Cadastrar parceiros, taxas e comissões.
+- [x] **RF-ADM-03** Ver e atualizar os encaminhamentos a parceiros.
+- [x] **RF-ADM-04** Cadastrar parceiros, taxas e comissões.
 - [ ] **RF-ADM-05** ⏬ Revisar uma amostra de conversas da IA (sem mostrar dados que identifiquem a pessoa).
 
 ### 3.14 Ideias aprovadas em 2026-12-18
@@ -450,7 +450,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 **LGPD**
 - [ ] **RNF-SEG-31** Mapa de dados em `docs/` ([MAPA-DE-DADOS.md](MAPA-DE-DADOS.md), primeira versão no M4-06): o que coleta, para quê, base legal, onde fica, quem recebe e por quanto tempo. Consentimento só para o que depende dele (parceiros, WhatsApp), separado, não pré-marcado e revogável.
 - [ ] **RNF-SEG-32** Relatório de impacto (RIPD) e lista de operadores (hospedagem, banco, IA, e-mail, Meta, monitoramento) com contrato de dados, antes do beta.
-- [ ] **RNF-SEG-33** Parceiro recebe só o mínimo (nome, contato, valor da meta); renda e dívidas só com consentimento item a item; cada envio registrado; a pessoa vê quem recebeu seus dados e pode revogar.
+- [x] **RNF-SEG-33** Parceiro recebe só o mínimo (nome, contato, valor da meta); renda e dívidas só com consentimento item a item; cada envio registrado; a pessoa vê quem recebeu seus dados e pode revogar.
 - [ ] **RNF-SEG-34** Tabela de retenção com limpeza automática (ex.: códigos em minutos, áudios após transcrever, conversas da IA em 90 dias, contas inativas após prazo definido).
 - [ ] **RNF-SEG-35** Apagar a conta apaga banco, arquivos e cópias na IA e avisa os parceiros; backups expiram em até 30 dias.
 - [ ] **RNF-SEG-36** Direitos do titular (acesso, correção, portabilidade, revogação, revisão de decisão automática) atendidos em até 15 dias; exportação em JSON ou CSV só depois de confirmar a identidade de novo.
@@ -481,7 +481,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 - [ ] **RNF-QUA-01** TypeScript em modo estrito em todos os pacotes.
 - [ ] **RNF-QUA-02** Lint e formatação iguais para os dois (mesma configuração, rodando no CI).
 - [x] **RNF-QUA-03** Testes de integração da API com banco de teste real, para todo endpoint que mexe em dinheiro ou em dados pessoais.
-- [ ] **RNF-QUA-04** Testes de ponta a ponta (Playwright): cadastro → conta → lançamento → saldo no Início; e, a partir do M4, diagnóstico → meta → comparador → parceiro.
+- [x] **RNF-QUA-04** Testes de ponta a ponta (Playwright): cadastro → conta → lançamento → saldo no Início; e, a partir do M4, diagnóstico → meta → comparador → parceiro.
 - [ ] **RNF-QUA-05** CI roda lint, verificação de tipos, testes e build em todo PR; PR só entra com tudo verde.
 - [ ] **RNF-QUA-06** Funciona em Mac, Windows e Linux (regras do `CLAUDE.md`).
 - [ ] **RNF-QUA-07** Versões de Node e do gerenciador de pacotes fixadas no projeto.
