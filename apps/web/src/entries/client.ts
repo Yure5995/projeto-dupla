@@ -95,6 +95,16 @@ export interface EntryPage {
   nextCursor: string | null;
 }
 
+/**
+ * Busca (M3-26, RF-BUS-01): texto (descrição ou categoria) ou faixa de valor em centavos. Vale para todos
+ * os meses.
+ */
+export interface EntrySearch {
+  q?: string;
+  amountMin?: number;
+  amountMax?: number;
+}
+
 export type Result<T> = { ok: true; value: T } | { ok: false; message: string };
 
 /** O arquivo para baixar (RF-LAN-12): o conteúdo e o nome que a API deu. */
@@ -107,6 +117,8 @@ export interface EntriesClient {
   readonly mock: boolean;
   /** Com `tagId`, só os lançamentos com essa tag. */
   list(from: string, to: string, cursor?: string, tagId?: string): Promise<Result<EntryPage>>;
+  /** Busca em todos os meses (RF-BUS-01), do mais novo para o mais antigo. Soma com a tag. */
+  search(search: EntrySearch, cursor?: string, tagId?: string): Promise<Result<EntryPage>>;
   accounts(): Promise<Result<AccountOption[]>>;
   categories(): Promise<Result<CategoryOption[]>>;
   tags(): Promise<Result<TagOption[]>>;
@@ -183,6 +195,17 @@ export const httpEntriesClient: EntriesClient = {
       from,
       to,
       limit: "50",
+      ...(cursor ? { cursor } : {}),
+      ...(tagId ? { tagId } : {}),
+    });
+    return call<EntryPage>("GET", `/entries?${query}`);
+  },
+  search({ q, amountMin, amountMax }, cursor, tagId) {
+    const query = new URLSearchParams({
+      limit: "50",
+      ...(q ? { q } : {}),
+      ...(amountMin !== undefined ? { amountMin: String(amountMin) } : {}),
+      ...(amountMax !== undefined ? { amountMax: String(amountMax) } : {}),
       ...(cursor ? { cursor } : {}),
       ...(tagId ? { tagId } : {}),
     });
@@ -310,6 +333,31 @@ export function createMockEntriesClient(today: string): EntriesClient {
     async list(from, to, _cursor, tagId) {
       const items = entries.filter(
         (e) => !e.deleted && e.date >= from && e.date <= to && (!tagId || e.tagIds.includes(tagId)),
+      );
+      return { ok: true, value: { items: sorted(items), nextCursor: null } };
+    },
+    async search({ q, amountMin = 1, amountMax = Number.MAX_SAFE_INTEGER }, _cursor, tagId) {
+      // Como na API: descrição ou categoria (ou a mãe), sem diferença de maiúscula, e o valor na faixa.
+      const parentOf = new Map(
+        categories.flatMap((parent) => parent.children.map((child) => [child.id, parent.name])),
+      );
+      const names = new Map(
+        categories.flatMap((c) => [c, ...c.children]).map((c) => [c.id, c.name] as const),
+      );
+      const needle = q?.toLocaleLowerCase("pt-BR");
+      const has = (text: string | null | undefined) =>
+        !!text && text.toLocaleLowerCase("pt-BR").includes(needle!);
+      const items = entries.filter(
+        (e) =>
+          !e.deleted &&
+          (!tagId || e.tagIds.includes(tagId)) &&
+          e.amount >= amountMin &&
+          e.amount <= amountMax &&
+          (!needle ||
+            has(e.description) ||
+            e.categories.some(
+              (line) => has(names.get(line.categoryId)) || has(parentOf.get(line.categoryId)),
+            )),
       );
       return { ok: true, value: { items: sorted(items), nextCursor: null } };
     },
