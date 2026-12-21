@@ -5,6 +5,7 @@
       "key": "teste-consorcio",
       "kind": "consortium",
       "name": "Consórcio Teste (fictício)",
+      "contactEmail": "consorcio@parceiro.test",
       "terms": [
         {
           "assetKind": "car",
@@ -36,6 +37,7 @@
       "key": "teste-financiamento",
       "kind": "financing",
       "name": "Financiamento Teste (fictício)",
+      "contactEmail": "financiamento@parceiro.test",
       "terms": [
         {
           "assetKind": "car",
