@@ -111,6 +111,39 @@ describe("lembrete de conta a vencer", () => {
     expect(remindersTo(user)).toEqual([{ to: user.email, count: 1 }]);
   });
 
+  it("segue a preferência de cada pessoa: desligado não manda, e cada uma recebe no próprio horário", async () => {
+    const { user: ana, entry } = await person("lembrete-preferencia");
+    const bia = await t.signIn("lembrete-preferencia");
+    const caio = await t.signIn("lembrete-preferencia");
+    // Bia e Caio entram no espaço da Ana pelo banco: o convite de espaço ainda não existe.
+    const { spaceId } = await t.prisma.spaceMember.findFirstOrThrow({ where: { userId: ana.id } });
+    await t.prisma.spaceMember.createMany({
+      data: [
+        { spaceId, userId: bia.id, role: "member" },
+        { spaceId, userId: caio.id, role: "member" },
+      ],
+    });
+    await entry({ kind: "expense", amount: 5_000, date: "2035-11-20", paid: false });
+
+    expect(
+      (await ana.patch("/v1/me/reminders/bill").send({ version: 1, enabled: false })).status,
+    ).toBe(200);
+    expect((await bia.patch("/v1/me/reminders/bill").send({ version: 1, hour: 18 })).status).toBe(
+      200,
+    );
+
+    // Meio-dia: só o Caio, no padrão das 8h.
+    await service.run(noon("2035-11-20"));
+    expect(remindersTo(caio)).toEqual([{ to: caio.email, count: 1 }]);
+    expect(remindersTo(bia)).toEqual([]);
+
+    // 18h em São Paulo: a Bia recebe, o Caio não recebe de novo e a Ana, desligada, nunca.
+    await service.run(new Date("2035-11-20T21:00:00Z"));
+    expect(remindersTo(bia)).toEqual([{ to: bia.email, count: 1 }]);
+    expect(remindersTo(caio)).toHaveLength(1);
+    expect(remindersTo(ana)).toEqual([]);
+  });
+
   it("o e-mail não leva valor nem descrição", () => {
     expect(MAIL_TEXTS.billReminder.text(2)).toBe(
       "Você tem 2 contas que vencem hoje ou amanhã.\n\nAbra o Rumo para ver quais são e marcar como pagas.",
