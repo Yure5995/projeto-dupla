@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Card, Money } from "../components";
 import { addMonths, brDate, monthLabel } from "../entries/money";
 import type { GoalView } from "../goals/client";
+import { PartnerRequest } from "../partners/partner-request";
 import { AssumptionsForm } from "./assumptions-form";
 import {
   planClient,
@@ -335,6 +336,9 @@ export function Comparator({ goal }: { goal: GoalView | null | undefined }) {
           <p className="muted">
             {text.planVersion(plan.motorVersion)} {text.planOld}
           </p>
+          {plan.option.partner && (
+            <PartnerRequest key={plan.id} plan={plan} goalValue={goal.target} />
+          )}
         </Card>
       )}
       {!comparison ? (
