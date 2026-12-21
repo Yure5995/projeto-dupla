@@ -196,8 +196,8 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [x] **RF-DIV-02** Indicar qual dívida custa mais caro (a simulação de quitação é o RF-IDE-05).
 
 **Patrimônio — "quanto tenho de verdade?"**
-- [ ] **RF-PAT-01** O que tem menos o que deve, numa tela só.
-- [ ] **RF-PAT-02** Cadastrar à mão investimentos e bens (ex.: carro) com valor, para entrar no patrimônio.
+- [x] **RF-PAT-01** O que tem menos o que deve, numa tela só.
+- [x] **RF-PAT-02** Cadastrar à mão investimentos e bens (ex.: carro) com valor, para entrar no patrimônio.
 
 ### 3.4 Planejar compra (aba Planejar)
 

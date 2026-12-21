@@ -36,6 +36,8 @@ Dado financeiro não é "dado sensível" na definição da LGPD (art. 5º, II), 
 | IP de quem pede código | `login_codes` | Limitar pedidos por IP (RNF-SEG-17) | Interesse | Só o hash, nunca o IP | Igual ao código |
 | Sessão e aparelho | `sessions`, `refresh_tokens` | Manter a pessoa conectada, listar aparelhos, "sair de todos" | Contrato / Interesse | Nome curto do aparelho ("Chrome no Mac"), sem o User-Agent inteiro; tokens só como hash | Sessão de 12 horas, ou de 30 dias com "lembrar este aparelho"; ⏳ a linha encerrada ainda não é apagada |
 | Troca de e-mail | `email_changes` | Trocar o e-mail com confirmação nos dois e-mails (RNF-SEG-19) | Contrato / Interesse | E-mail novo cifrado; códigos só como hash | ⏳ a linha concluída ainda não é apagada |
+| Papel de admin e segundo fator (só quem cuida do Rumo) | `admins` | Abrir o painel interno só para quem pode (RNF-SEG-10 e 40, M7-02) | Interesse | Segredo do app autenticador cifrado (AES-256-GCM); código de cadastro só como hash | Papel e segredo enquanto for admin: o segredo é apagado ao retirar o papel; a linha some com a conta |
+| Sessão do painel | `admin_sessions` | Manter o admin conectado por pouco tempo | Interesse | Só o hash do token, sem aparelho nem IP | Vale 15 minutos sem uso, no máximo 4 horas; ⏳ a linha encerrada ainda não é apagada (RNF-SEG-34) |
 | Log de auditoria de segurança (login, falha, troca de contato, exportação, consentimento; depois exclusão, envio a parceiro e acesso de admin) | `security_events` | Saber quem fez o quê na conta e investigar incidente (RNF-SEG-38, RNF-SEG-10) | Interesse / Obrigação | **Só ids, tipo do evento e detalhes sem dado pessoal** (motivo, formato); nada de e-mail, IP ou valor, e `assertSafeDetails` barra. Sem chave para `users`: fica depois da exclusão | No mínimo 6 meses, garantido no banco (só acréscimo); ⏳ limpeza depois disso no M7-10 |
 
 ### 3.2 Controle financeiro
@@ -44,7 +46,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 
 | Dado | Tabela | Para quê | Base | Como fica guardado | Por quanto tempo |
 |---|---|---|---|---|---|
-| Contas e cartões (nome, tipo, limite, fechamento e vencimento) | `accounts`, `card_settings`, `invoices` | Saldo, fatura e limite disponível | Contrato | Valores em centavos; nome em texto | Enquanto a conta existir |
+| Contas, cartões, investimentos e bens (nome, tipo, limite, fechamento e vencimento; o valor do investimento ou bem é o saldo da conta, M3-29) | `accounts`, `card_settings`, `invoices` | Saldo, fatura, limite disponível e patrimônio | Contrato | Valores em centavos; nome em texto | Enquanto a conta existir |
 | Lançamentos (data, valor, descrição, categoria, pago) | `entries`, `movements`, `entry_categories` | Controle do dia a dia, retrato do mês, fluxo de caixa | Contrato | Observações cifradas (`notesCiphertext`); valores em texto claro, protegidos pelo acesso (RNF-SEG-02) | Enquanto a conta existir; apagado vai para a lixeira (RNF-DAD-10) |
 | Parcelamentos e recorrências | `installment_purchases`, `recurrences` | Gerar parcelas e contas fixas | Contrato | Regra e valores | Enquanto a conta existir |
 | Categorias | `categories` | Organizar os gastos | Contrato | Texto | Enquanto a conta existir |
@@ -63,7 +65,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 
 | Dado | Tabela | Para quê | Base | Como fica guardado | Por quanto tempo |
 |---|---|---|---|---|---|
-| Eventos `account_created`, `entry_created`, `budget_saved`, `diagnosis_completed`, `lesson_completed` (só qual lição), `goal_created` (só tipo do bem e meses até o prazo), `plan_generated` (só tipo do bem e quantas opções saíram) | `usage_events` | Medir as hipóteses da seção 8 do REQUISITOS | Interesse | **Sem ligação com a pessoa** (não há id de usuário) e sem valores; `assertSafeEvent` barra campo pessoal | ⏳ prazo a definir |
+| Eventos `account_created`, `entry_created`, `budget_saved`, `diagnosis_completed`, `lesson_completed` (só qual lição), `goal_created` (só tipo do bem e meses até o prazo), `net_worth_item_created` (só o tipo, investimento ou bem, e se é o primeiro), `plan_generated` (só tipo do bem e quantas opções saíram) | `usage_events` | Medir as hipóteses da seção 8 do REQUISITOS | Interesse | **Sem ligação com a pessoa** (não há id de usuário) e sem valores; `assertSafeEvent` barra campo pessoal | ⏳ prazo a definir |
 
 ### 3.4 O que vem nos próximos marcos (⏳)
 
