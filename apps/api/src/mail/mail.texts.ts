@@ -70,4 +70,9 @@ export const MAIL_TEXTS = {
     text: (monthName: string) =>
       `O mês de ${monthName} fechou.\n\nAbra o Rumo para ver quanto entrou, quanto saiu, quanto sobrou e onde você mais gastou.`,
   },
+  goalReminder: {
+    subject: "O aporte da sua meta deste mês ainda não foi registrado",
+    text: () =>
+      "O aporte da sua meta deste mês ainda não foi registrado no Rumo.\n\nAbra o app para registrar o aporte e ver como está o progresso.",
+  },
 } as const;
