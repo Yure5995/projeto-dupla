@@ -1,5 +1,5 @@
-// Área: parceiros (M4-11, RF-PAR-04). Cadastro interno, carregado por script e sem tela. Não guarda dado
-// de pessoa: o encaminhamento e o consentimento são do M4-12. As taxas têm os campos do `comparePaths`.
+// Área: parceiros. Cadastro interno (M4-11, RF-PAR-04), carregado por script, com os campos do
+// `comparePaths`; e, do M4-12 (RF-PAR-02, 03, RNF-SEG-33), o consentimento e o encaminhamento da pessoa.
 
 enum PartnerKind {
   consortium
@@ -18,19 +18,23 @@ enum AssetKind {
 }
 
 model Partner {
-  id         String      @id @default(uuid(7)) @db.Uuid
+  id           String      @id @default(uuid(7)) @db.Uuid
   /// Nome curto e fixo do parceiro no arquivo de carga: é ele que evita duplicar.
-  key        String      @unique @db.VarChar(40)
-  kind       PartnerKind
-  name       String      @db.VarChar(80)
+  key          String      @unique @db.VarChar(40)
+  kind         PartnerKind
+  name         String      @db.VarChar(80)
   /// Parceiro de teste, com valores inventados. Nunca entra em produção.
-  fictitious Boolean     @default(false)
+  fictitious   Boolean     @default(false)
+  /// E-mail da empresa que recebe os encaminhamentos. Sem ele, o parceiro não recebe pedido.
+  contactEmail String?     @map("contact_email") @db.VarChar(254)
   /// Fora do comparador, sem apagar o histórico.
-  archivedAt DateTime?   @map("archived_at") @db.Timestamptz(3)
-  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt  DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt   DateTime?   @map("archived_at") @db.Timestamptz(3)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  terms PartnerTerms[]
+  terms    PartnerTerms[]
+  consents PartnerConsent[]
+  leads    PartnerLead[]
 
   @@map("partners")
 }
@@ -66,4 +70,78 @@ model PartnerTerms {
 
   @@unique([partnerId, assetKind, validFrom])
   @@map("partner_terms")
+}
+
+/// O que pode ir para o parceiro. Os três primeiros vão sempre; renda e dívidas, só se a pessoa marcar.
+enum PartnerDataItem {
+  name
+  contact
+  goal_value
+  income
+  debts
+
+  @@map("partner_data_item")
+}
+
+/// Aceite da pessoa para mandar dados a um parceiro (RF-PAR-02), com os itens e a versão do texto que ela
+/// leu. É separado dos aceites do login (`consents`). Revogar não apaga: marca `revokedAt`.
+model PartnerConsent {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  userId      String            @map("user_id") @db.Uuid
+  partnerId   String            @map("partner_id") @db.Uuid
+  items       PartnerDataItem[]
+  textVersion String            @map("text_version") @db.VarChar(32)
+  acceptedAt  DateTime          @default(now()) @map("accepted_at") @db.Timestamptz(3)
+  revokedAt   DateTime?         @map("revoked_at") @db.Timestamptz(3)
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  partner Partner       @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  leads   PartnerLead[]
+
+  @@index([userId, partnerId])
+  @@map("partner_consents")
+}
+
+/// `sending` e `failed` são do envio; só vira `sent` depois que o serviço de e-mail aceitou a mensagem.
+/// Os quatro últimos são os do RF-PAR-03.
+enum LeadStatus {
+  sending
+  failed
+  sent
+  in_conversation
+  contracted
+  gave_up
+
+  @@map("lead_status")
+}
+
+/// Encaminhamento (lead) da pessoa a um parceiro (RF-PAR-03) e o registro do que foi enviado (RNF-SEG-33).
+/// Um pedido aberto (`closedAt` nulo) por pessoa e parceiro: índice único parcial na migração.
+model PartnerLead {
+  id                String       @id @default(uuid(7)) @db.Uuid
+  userId            String       @map("user_id") @db.Uuid
+  partnerId         String       @map("partner_id") @db.Uuid
+  consentId         String       @map("consent_id") @db.Uuid
+  /// Plano escolhido (M4-04) que gerou o pedido. Sem chave estrangeira: apagar a meta apaga o plano, e o
+  /// registro de quem recebeu os dados fica.
+  planId            String       @map("plan_id") @db.Uuid
+  path              PurchasePath
+  status            LeadStatus   @default(sending)
+  /// JSON cifrado com o que foi no e-mail: para quem e o valor de cada item.
+  payloadCiphertext Bytes        @map("payload_ciphertext")
+  /// Começo da última tentativa: evita dois envios ao mesmo tempo.
+  attemptedAt       DateTime     @default(now()) @map("attempted_at") @db.Timestamptz(3)
+  /// Quando o e-mail saiu. Nulo enquanto não saiu.
+  sentAt            DateTime?    @map("sent_at") @db.Timestamptz(3)
+  /// Pedido encerrado: contratado, desistiu ou revogado. Libera um pedido novo ao mesmo parceiro.
+  closedAt          DateTime?    @map("closed_at") @db.Timestamptz(3)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  partner Partner        @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+  consent PartnerConsent @relation(fields: [consentId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("partner_leads")
 }
