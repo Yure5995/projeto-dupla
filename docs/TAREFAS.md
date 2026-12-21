@@ -241,7 +241,8 @@ Feita em 18/12/2026 para os dois andarem ao mesmo tempo. Dentro da onda, cada um
 - **Troca de dono (18/12/2026):** M4-08, M4-09 e M4-11 passam de B para A. São motor e API, e travavam o comparador (M4-03 a M4-05). Oman fica com a tela da meta (M4-10) e com tudo do M3b que era de B.
 - **Para a tela não esperar a API:** quem faz a API publica o formato da resposta no começo do PR, e a tela começa com dados de exemplo.
 - **WhatsApp (M5-09 a M5-13 e M6-07):** fora das ondas até a D-04 fechar (DEC-05).
-- **As decisões da onda 1 são o que mais trava:** a D-18 segura o assistente, a D-20 segura o painel, a D-07 e a D-17 seguram os parceiros.
+- **IA por último (18/12/2026):** a D-18 (M5-01) sai da onda 1 e fica para o fim, com o resto do MVP pronto. M5-02 a M5-08, M5-14, M7-09 e M7-14 vão junto, mesmo que a tabela mostre antes.
+- **As decisões da onda 1 são o que mais trava:** a D-20 segura o painel, a D-07 e a D-17 seguram os parceiros.
 
 ## Onde os dois podem se atropelar
 
