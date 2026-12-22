@@ -85,7 +85,7 @@ As tarefas vêm depois da data e da ordem (D-25). As questões de IA ficam para 
 | 40 | Mesada | O filho tem a própria meta e os pais acompanham | Grupo, Jurídico |
 | 41 | Cuidar dos pais | Com autorização deles, o filho recebe os avisos | Grupo, Jurídico |
 | 42 | Comissão de parceiros | Sempre visível, e nunca muda a ordem | Parceiro |
-| 43 | Rumo Plus | Básico grátis; áudio, foto e comparações sem limite no plano pago | Cobrança, Jurídico |
+| 43 | Rumo Plus | 14 dias de teste; depois é preciso um plano pago: R$ 20,00 por mês, R$ 30,00 com IA ou R$ 40,00 para duas pessoas, com IA (D-19). Áudio, foto e comparações sem limite ainda não têm plano definido | Cobrança, Jurídico |
 | 44 | Rumo para empresas | A empresa paga como benefício para os funcionários | Parceiro, Jurídico |
 
 ## 7. Carro e moto
