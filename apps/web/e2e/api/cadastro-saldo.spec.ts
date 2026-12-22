@@ -52,4 +52,5 @@ test("cadastro, conta, lançamento e saldo no Início", async ({ page, request }
   await expect(balance).toContainText("959,50", slow);
   // Sem o aviso de prévia: os números vieram da API.
   await expect(page.getByText("dados de exemplo")).toHaveCount(0);
+  await expect(page.getByText("Dados fictícios")).toHaveCount(0);
 });

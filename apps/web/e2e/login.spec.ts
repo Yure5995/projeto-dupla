@@ -58,3 +58,49 @@ test("código errado não entra e explica o que fazer", async ({ page }) => {
   );
   await expect(page.getByText("Você entrou como")).toHaveCount(0);
 });
+
+test("ler os termos e voltar mantém o cadastro na etapa do aceite", async ({ page }) => {
+  await page.goto("/entrar");
+  await page.getByLabel("E-mail").fill("novo.volta@exemplo.com");
+  await page.getByRole("button", { name: "Receber código" }).click();
+  await page.getByLabel("Código de 6 números").fill("000000");
+  await page.getByRole("button", { name: "Confirmar código" }).click();
+
+  const create = page.getByRole("button", { name: "Criar minha conta" });
+  for (const name of ["Termos de uso", "Política de privacidade", "Que dados guardamos"]) {
+    await page.locator(".consent-links").getByRole("link", { name }).click();
+    await page.getByRole("link", { name: "Voltar ao cadastro" }).first().click();
+    await expect(create).toBeVisible();
+  }
+
+  // Pelo botão de voltar do navegador e recarregando a página também.
+  await page.locator(".consent-links").getByRole("link", { name: "Termos de uso" }).click();
+  await expect(page).toHaveURL(/\/termos$/);
+  await page.goBack();
+  await expect(create).toBeVisible();
+  await page.reload();
+  await expect(create).toBeVisible();
+
+  await page.getByLabel("Li e aceito os Termos de uso e a Política de privacidade.").check();
+  await page.getByLabel("Declaro que tenho 18 anos ou mais.").check();
+  await create.click();
+  await expect(page.getByText("Você entrou como novo.volta@exemplo.com.")).toBeVisible();
+
+  // Depois de entrar, nada do cadastro fica guardado e os termos não oferecem a volta.
+  expect(await page.evaluate(() => sessionStorage.getItem("rumo.login.v1"))).toBeNull();
+  await page.goto("/termos");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Voltar ao cadastro" })).toHaveCount(0);
+});
+
+test("usar outro e-mail apaga a etapa guardada", async ({ page }) => {
+  await page.goto("/entrar");
+  await page.getByLabel("E-mail").fill("ana@exemplo.com");
+  await page.getByRole("button", { name: "Receber código" }).click();
+  await page.reload();
+  await expect(page.getByLabel("Código de 6 números")).toBeVisible();
+
+  await page.getByRole("button", { name: "Usar outro e-mail" }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Receber código" })).toBeVisible();
+});

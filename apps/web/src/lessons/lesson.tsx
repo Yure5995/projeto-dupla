@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SignInPrompt, useSignedOut } from "../auth/session-boundary";
 import { Card } from "../components";
 import { lessonsClient } from "./client";
 import { lessonCopy, type LessonKey } from "./copy";
@@ -17,6 +18,7 @@ export function Lesson({ lesson }: { lesson: LessonKey }) {
   const client = useMemo(() => lessonsClient(), []);
   const [completedAt, setCompletedAt] = useState<string | null | undefined>(undefined);
   const [error, setError] = useState("");
+  const signedOut = useSignedOut();
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -70,7 +72,8 @@ export function Lesson({ lesson }: { lesson: LessonKey }) {
             ))}
             <p className="muted">{lessonCopy.examplesNote}</p>
           </div>
-          {error && (
+          {signedOut && <SignInPrompt />}
+          {!signedOut && error && (
             <div className={styles.problem}>
               <p className={styles.error} role="alert">
                 {error}
