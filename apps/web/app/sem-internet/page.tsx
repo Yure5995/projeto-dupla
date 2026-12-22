@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Card } from "../../src/components";
 import { offlineCopy as text } from "../../src/offline/copy";
+import { pageMetadata } from "../../src/page-metadata";
 
-export const metadata: Metadata = { title: text.fallbackTitle };
+export const metadata = pageMetadata(text.fallbackTitle);
 
 // Página que o service worker mostra quando falta internet e a tela pedida nunca foi aberta (M7-19).
 export default function OfflinePage() {

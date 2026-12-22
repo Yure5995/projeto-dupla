@@ -7,6 +7,9 @@ import { lessonScreenCopy } from "../../src/lessons/screen-copy";
 import { partnerCopy } from "../../src/partners/copy";
 import { planCopy } from "../../src/plans/copy";
 import { PlanTab } from "../../src/plans/plan-tab";
+import { pageMetadata } from "../../src/page-metadata";
+
+export const metadata = pageMetadata(copy.sections.planejar.title);
 
 // Aba Planejar: a meta vem primeiro (M4-10) e o comparador de caminhos depois (M4-05).
 export default function Page() {

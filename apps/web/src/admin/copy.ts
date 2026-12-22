@@ -61,7 +61,7 @@ export const adminCopy = {
 
   metrics: {
     title: "Métricas das hipóteses",
-    tab: "Métricas · Painel interno · Rumo",
+    tab: "Métricas · Painel interno",
     mockNotice: "Modo de teste, sem servidor: os números são de exemplo.",
     intro: (minPeople: number) =>
       `Só números somados, sem dizer quem. Turma é a semana do cadastro. A taxa só aparece quando a base tem ${minPeople} pessoas ou mais.`,
