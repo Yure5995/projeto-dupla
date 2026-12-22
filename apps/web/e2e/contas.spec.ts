@@ -9,14 +9,14 @@ test("cadastrar, ajustar, arquivar e ver no Controle", async ({ page }) => {
   const total = page.locator("article").filter({ hasText: "Saldo total" });
   await expect(total).toContainText("2.450,00");
 
-  // "10.50" não pode virar R$ 1.050,00.
+  // Ponto fora do lugar não vira milhar. "1000.50" vale R$ 1.000,50, e nunca R$ 100.050,00.
   await page.getByLabel("Tipo").selectOption("savings");
   await page.getByLabel("Nome da conta").fill("Reserva");
-  await page.getByLabel("Saldo inicial (R$)").fill("10.50");
+  await page.getByLabel("Saldo inicial (R$)").fill("10.5000");
   await page.getByRole("button", { name: "Cadastrar conta" }).click();
   await expect(page.getByText("Digite o saldo em reais.")).toBeVisible();
 
-  await page.getByLabel("Saldo inicial (R$)").fill("1.000,50");
+  await page.getByLabel("Saldo inicial (R$)").fill("1000.50");
   await page.getByRole("button", { name: "Cadastrar conta" }).click();
   await expect(page.getByText("Conta Reserva cadastrada.")).toBeVisible();
   await expect(total).toContainText("3.450,50");

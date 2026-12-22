@@ -1,5 +1,6 @@
 import { formatBRL } from "@rumo/motor";
 import { moneyCentsSchema } from "@rumo/tipos";
+import { parseReais } from "../../entries/money";
 
 // Taxas e valores das telas de encaminhamentos e parceiros (M7-08). A API manda taxa em pontos-base (1% = 100)
 // e valor em centavos; a tela mostra e recebe em % e R$, no formato brasileiro.
@@ -25,16 +26,8 @@ export function parseRate(input: string): number | null {
 /** Pontos-base de volta para o campo: 150 → "1,5". */
 export const rateToInput = (basisPoints: number) => formatRate(basisPoints).slice(0, -1);
 
-/** "R$ 1.000,00", "1000" ou "0" em centavos; `null` se não for um valor em reais. Zero vale (taxa sem tarifa). */
-export function parseFee(input: string): number | null {
-  const plain = input
-    .trim()
-    .replace(/^R\$\s*/, "")
-    .replace(/\./g, "");
-  if (!/^\d{1,10}(,\d{1,2})?$/.test(plain)) return null;
-  const [whole = "0", fraction = ""] = plain.split(",");
-  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
-}
+/** Tarifa em centavos, na regra de todo campo de valor (#338). Zero vale (taxa sem tarifa). */
+export const parseFee = parseReais;
 
 export const brl = (cents: number) => formatBRL(moneyCentsSchema.parse(cents));
 

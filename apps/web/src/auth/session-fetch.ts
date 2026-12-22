@@ -1,3 +1,5 @@
+import { reportSignedOut } from "./session-events";
+
 let activeRenewal: Promise<boolean> | undefined;
 let lastRenewal: Promise<boolean> | undefined;
 
@@ -16,8 +18,20 @@ function renewSession(): Promise<boolean> {
   return activeRenewal;
 }
 
-/** Repete uma chamada depois que o guard rejeita o token de acesso por expiração. */
+/**
+ * Chama a API e renova a sessão vencida. Se uma leitura continua sem sessão, avisa a tela (#348). Gravação
+ * fica de fora: o erro aparece no formulário, e a pessoa não perde o que digitou.
+ */
 export async function fetchWithSession(path: string, init: RequestInit): Promise<Response> {
+  const screen = typeof window === "undefined" ? null : window.location.pathname;
+  const response = await fetchRenewing(path, init);
+  if (response.status === 401 && screen !== null && (init.method ?? "GET") === "GET")
+    reportSignedOut(screen);
+  return response;
+}
+
+/** Repete uma chamada depois que o guard rejeita o token de acesso por expiração. */
+async function fetchRenewing(path: string, init: RequestInit): Promise<Response> {
   const previousRenewal = lastRenewal;
   const renewalInProgress = activeRenewal;
   const response = await fetch(path, init);

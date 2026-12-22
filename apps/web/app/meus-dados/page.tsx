@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
 import { storedData as text } from "../../src/legal/content";
 import { LegalFrame } from "../../src/legal/document";
+import { pageMetadata } from "../../src/page-metadata";
 
-export const metadata: Metadata = { title: text.title };
+export const metadata = pageMetadata(text.title);
 
 export default function StoredDataPage() {
   return (

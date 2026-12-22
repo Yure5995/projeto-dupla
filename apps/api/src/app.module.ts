@@ -8,6 +8,7 @@ import { AccountsModule } from "./accounts/accounts.module";
 import { AdminModule } from "./admin/admin.module";
 import { AiModule } from "./ai/ai.module";
 import { ConversationsModule } from "./ai/conversations/conversations.module";
+import { EntryProposalsModule } from "./ai/entry-proposals/entry-proposals.module";
 import { AiToolsModule } from "./ai/tools/ai-tools.module";
 import { AlertsModule } from "./alerts/alerts.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
@@ -32,11 +33,13 @@ import { HealthController } from "./health/health.controller";
 import { ImportsModule } from "./imports/imports.module";
 import { LessonsModule } from "./lessons/lessons.module";
 import { MailModule } from "./mail/mail.module";
+import { MetricsModule } from "./metrics/metrics.module";
 import { NetWorthModule } from "./net-worth/net-worth.module";
 import { AdminPartnersModule } from "./partners/admin-partners.module";
 import { PartnerLeadsModule } from "./partners/partner-leads.module";
 import { PlansModule } from "./plans/plans.module";
 import { PremiumModule } from "./premium/premium.module";
+import { PrivacyModule } from "./privacy/privacy.module";
 import { ProfileModule } from "./profile/profile.module";
 import { RecurrencesModule } from "./recurrences/recurrences.module";
 import { RemindersModule } from "./reminders/reminders.module";
@@ -78,15 +81,18 @@ const env = readEnv();
     GoalsModule,
     LessonsModule,
     PremiumModule,
+    MetricsModule,
     AdminModule,
     NetWorthModule,
     PlansModule,
     SecurityAuditModule,
+    PrivacyModule,
     RumoIndexModule,
     ReportsModule,
     AiModule,
     AiToolsModule,
     ConversationsModule,
+    EntryProposalsModule,
     PartnerLeadsModule,
     AdminPartnersModule,
   ],

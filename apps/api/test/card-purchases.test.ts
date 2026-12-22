@@ -195,6 +195,39 @@ describe("compra parcelada lança cada parcela nas faturas seguintes (RF-CAR-03)
     expect(sum._sum.amount).toBe(-10_000n);
   });
 
+  it("a lista de lançamentos diz qual é a parcela; compra à vista vem sem número", async () => {
+    const ana = await t.signIn("ana");
+    const card = await newCard(ana, 10, 20);
+    const purchase = await buy(ana, card.id, {
+      amount: 3_000,
+      date: "2026-06-01",
+      installments: 3,
+    });
+    const single = await buy(ana, card.id, { amount: 500, date: "2026-06-02" });
+    expect(purchase.installments[1]!.entry).toMatchObject({
+      installmentNumber: 2,
+      installmentCount: 3,
+    });
+
+    const list = await ana.get(`/v1/entries?accountId=${card.id}`);
+    expect(list.status).toBe(200);
+    const found = new Map(
+      (
+        list.body.items as {
+          id: string;
+          installmentNumber: number | null;
+          installmentCount: number | null;
+        }[]
+      ).map((e) => [e.id, [e.installmentNumber, e.installmentCount]]),
+    );
+    expect(purchase.installments.map((i) => found.get(i.entry.id))).toEqual([
+      [1, 3],
+      [2, 3],
+      [3, 3],
+    ]);
+    expect(found.get(single.installments[0]!.entry.id)).toEqual([null, null]);
+  });
+
   it("parcela de compra no cartão não se edita por /v1/entries, mas vai para a lixeira", async () => {
     const ana = await t.signIn("ana");
     const card = await newCard(ana, 10, 20);
