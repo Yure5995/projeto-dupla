@@ -2,6 +2,7 @@ import "reflect-metadata";
 
 import { describe, expect, it } from "vitest";
 
+import { ConversationSampleController } from "../src/ai/conversation-sample/conversation-sample.controller";
 import { ConversationsController } from "../src/ai/conversations/conversations.controller";
 import { AuthController } from "../src/auth/auth.controller";
 import { EmailChangeController } from "../src/auth/email-change.controller";
@@ -23,6 +24,7 @@ const ROUTES: [string, (...args: never[]) => unknown, Kind][] = [
   ["POST /v1/me/email-change/confirm", EmailChangeController.prototype.confirm, "verifyCode"],
   ["POST /v1/imports", ImportsController.prototype.upload, "upload"],
   ["GET /v1/entries/export", EntriesController.prototype.export, "export"],
+  ["GET /v1/admin/conversation-sample", ConversationSampleController.prototype.draw, "export"],
   ["POST /v1/me/identity-code", PrivacyController.prototype.requestCode, "sendCode"],
   ["POST /v1/me/export", PrivacyController.prototype.exportData, "export"],
   ["POST /v1/me/deletion", PrivacyController.prototype.confirmDeletion, "verifyCode"],
