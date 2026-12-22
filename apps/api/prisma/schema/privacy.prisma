@@ -1,0 +1,34 @@
+// Área: direitos do titular (M7-11, RNF-SEG-07, 35, 36): exportar os dados e apagar a conta.
+
+/// Para que serve a confirmação de identidade.
+enum IdentityPurpose {
+  data_export
+  account_deletion
+
+  @@map("identity_purpose")
+}
+
+/// Confirmação de identidade antes de exportar os dados ou apagar a conta (RNF-SEG-36, RNF-SEG-19).
+/// O código vai para o e-mail da conta e vale 10 minutos. Na exportação, o código certo libera um
+/// arquivo só (`completedAt`). Na exclusão, o código certo marca a exclusão para 24 h depois
+/// (`effectiveAt`), com aviso por e-mail e opção de cancelar até lá.
+model IdentityConfirmation {
+  id            String          @id @default(uuid(7)) @db.Uuid
+  userId        String          @map("user_id") @db.Uuid
+  purpose       IdentityPurpose
+  codeHash      Bytes           @map("code_hash")
+  attempts      Int             @default(0)
+  codeExpiresAt DateTime        @map("code_expires_at") @db.Timestamptz(3)
+  confirmedAt   DateTime?       @map("confirmed_at") @db.Timestamptz(3)
+  /// Só na exclusão: quando a conta é apagada.
+  effectiveAt   DateTime?       @map("effective_at") @db.Timestamptz(3)
+  completedAt   DateTime?       @map("completed_at") @db.Timestamptz(3)
+  cancelledAt   DateTime?       @map("cancelled_at") @db.Timestamptz(3)
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt])
+  @@index([effectiveAt])
+  @@map("identity_confirmations")
+}
