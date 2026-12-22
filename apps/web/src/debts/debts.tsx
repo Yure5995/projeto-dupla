@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Card } from "../components";
 import { call, type Result } from "../entries/client";
 import { debtCopy as text } from "./copy";
+import styles from "./debts.module.css";
 
 interface Debt {
   id: string;
@@ -30,6 +32,34 @@ const money = (cents: number | null) =>
 const rate = (points: number | null) =>
   points === null ? text.unknown : percent.format(points / 10_000);
 
+function Fact({ name, value }: { name: string; value: string }) {
+  return (
+    <div>
+      <dt>{name}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
+
+/** Quanto da renda do mês vai para a parcela. Passando de 100%, a barra fica cheia e o número diz quanto. */
+function Share({ points, label }: { points: number; label: string }) {
+  return (
+    <div className={styles.share}>
+      <div className={styles.shareHead}>
+        <span>{text.share}</span>
+        <strong>{rate(points)}</strong>
+      </div>
+      <progress
+        className={styles.bar}
+        max={10_000}
+        value={Math.min(points, 10_000)}
+        aria-label={label}
+        aria-valuetext={rate(points)}
+      />
+    </div>
+  );
+}
+
 export function Debts() {
   const [result, setResult] = useState<Result<Overview> | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -47,8 +77,12 @@ export function Debts() {
   if (!result.ok)
     return (
       <>
-        <p role="alert">{result.message}</p>
+        <p className="card-error" role="alert">
+          {result.message}
+        </p>
         <button
+          type="button"
+          className={styles.button}
           onClick={() => {
             setResult(null);
             setAttempt((value) => value + 1);
@@ -59,51 +93,48 @@ export function Debts() {
       </>
     );
   const overview = result.value;
-  if (overview.debts.length === 0) return <p>{text.empty}</p>;
+  if (overview.debts.length === 0)
+    return (
+      <Card title={text.emptyTitle}>
+        <p>{text.empty}</p>
+      </Card>
+    );
 
   return (
-    <>
-      <dl>
-        <dt>{text.income}</dt>
-        <dd>{money(overview.monthlyIncome)}</dd>
-        <dt>{text.total}</dt>
-        <dd>{money(overview.totalMonthlyPayment)}</dd>
-        {overview.totalIncomeShare !== null && (
-          <>
-            <dt>{text.share}</dt>
-            <dd>{rate(overview.totalIncomeShare)}</dd>
-          </>
+    <div className={styles.list}>
+      <Card title={text.summary}>
+        <dl className={styles.facts}>
+          <Fact name={text.total} value={money(overview.totalMonthlyPayment)} />
+          <Fact name={text.income} value={money(overview.monthlyIncome)} />
+        </dl>
+        {overview.totalIncomeShare === null ? (
+          <p>{text.noIncome}</p>
+        ) : (
+          <Share points={overview.totalIncomeShare} label={text.totalShareLabel} />
         )}
-      </dl>
-      {overview.totalIncomeShare === null && <p>{text.noIncome}</p>}
-      <ul className="rows">
-        {overview.debts.map((debt) => (
-          <li key={debt.id}>
-            <h2>{debt.description ?? text.kinds[debt.kind]}</h2>
-            {debt.id === overview.mostExpensiveKnownDebtId && (
-              <p>
-                <strong>{text.highest}</strong>
-              </p>
-            )}
-            <dl>
-              <dt>{text.payment}</dt>
-              <dd>{money(debt.monthlyPayment)}</dd>
-              <dt>{text.installments}</dt>
-              <dd>{debt.remainingInstallments}</dd>
-              <dt>{text.rate}</dt>
-              <dd>{rate(debt.monthlyRate)}</dd>
-              <dt>{text.interest}</dt>
-              <dd>{money(debt.estimatedMonthlyInterest)}</dd>
-              {debt.incomeShare !== null && (
-                <>
-                  <dt>{text.share}</dt>
-                  <dd>{rate(debt.incomeShare)}</dd>
-                </>
+      </Card>
+      <ul className={styles.list}>
+        {overview.debts.map((debt) => {
+          const name = debt.description ?? text.kinds[debt.kind];
+          return (
+            <li key={debt.id} className="card">
+              <h2>{name}</h2>
+              {debt.id === overview.mostExpensiveKnownDebtId && (
+                <p className={styles.highest}>{text.highest}</p>
               )}
-            </dl>
-          </li>
-        ))}
+              <dl className={styles.facts}>
+                <Fact name={text.payment} value={money(debt.monthlyPayment)} />
+                <Fact name={text.installments} value={String(debt.remainingInstallments)} />
+                <Fact name={text.rate} value={rate(debt.monthlyRate)} />
+                <Fact name={text.interest} value={money(debt.estimatedMonthlyInterest)} />
+              </dl>
+              {debt.incomeShare !== null && (
+                <Share points={debt.incomeShare} label={text.shareLabel(name)} />
+              )}
+            </li>
+          );
+        })}
       </ul>
-    </>
+    </div>
   );
 }

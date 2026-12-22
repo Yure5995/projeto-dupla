@@ -169,6 +169,9 @@ export interface EntryView {
    * por `PATCH /v1/recurrences/:id`.
    */
   recurrenceId: string | null;
+  /** Parcela de uma compra no cartão ("2 de 10"), como na fatura. `null` nos dois fora do parcelado. */
+  installmentNumber: number | null;
+  installmentCount: number | null;
   movements: { accountId: string; amount: number }[];
   /** A primeira linha da divisão (a única, quando não está dividido). */
   categoryId: string | null;

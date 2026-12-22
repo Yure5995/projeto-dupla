@@ -124,11 +124,14 @@ const include = {
   movements: { select: { accountId: true, amount: true, cashDate: true }, orderBy: { id: "asc" } },
   categories: { select: { categoryId: true, amount: true }, orderBy: { id: "asc" } },
   tags: { select: { tagId: true }, orderBy: { tagId: "asc" } },
+  installmentPurchase: { select: { installmentCount: true } },
 } as const;
 
 type EntryRow = {
   id: string;
   recurrenceId: string | null;
+  installmentNumber: number | null;
+  installmentPurchase: { installmentCount: number } | null;
   kind: EntryKind;
   date: Date;
   description: string | null;
@@ -940,6 +943,8 @@ export class EntriesService {
       accountId: first.accountId,
       toAccountId: destination?.accountId ?? null,
       recurrenceId: row.recurrenceId,
+      installmentNumber: row.installmentNumber,
+      installmentCount: row.installmentPurchase?.installmentCount ?? null,
       movements: row.movements.map((m) => ({ accountId: m.accountId, amount: toCents(m.amount) })),
       categoryId: row.categories[0]?.categoryId ?? null,
       categories: row.categories.map((l) => ({

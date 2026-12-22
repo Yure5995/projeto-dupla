@@ -18,6 +18,7 @@ export const legalCopy = {
   draft:
     "Rascunho para revisão. O texto final será revisado antes do lançamento e pode mudar. Quando mudar, avisaremos e pediremos um novo aceite.",
   version: "Versão",
+  backToSignup: "Voltar ao cadastro",
   related: "Documentos relacionados",
   links: [
     { href: "/termos", label: "Termos de uso" },
