@@ -1,7 +1,7 @@
 // Textos do cartão "Rumo Premium" (M6-11, RF-PRE-01), para a pessoa ler. Os planos são os da D-19.
 // Os preços não ficam aqui: vêm da API (`apps/api/src/premium/premium.offer.ts`).
-// Em aberto, então o texto não promete: o período de teste (duração e o que vem depois) e o que as duas
-// pessoas do plano veem uma da outra (D-21).
+// O texto não promete quantidade de uso da IA (fica para depois do MVP) nem o que as duas pessoas do plano
+// veem uma da outra (D-21).
 export const premiumCopy = {
   title: "Rumo Premium",
   perMonth: "por mês",
@@ -24,7 +24,7 @@ export const premiumCopy = {
     },
   },
   notice:
-    "Estes planos ainda não existem. Nada é cobrado e não pedimos cartão: sua escolha só mostra se vale a pena criar.",
+    "Estes planos ainda não existem. Nada é cobrado e não pedimos cartão: sua escolha só mostra se vale a pena criar. Quando existirem, terão 14 dias de teste.",
   sending: "Enviando…",
   thanks: "Obrigado! Anotamos o seu interesse no Premium.",
   loading: "Carregando…",
