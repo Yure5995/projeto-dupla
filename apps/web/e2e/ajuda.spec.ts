@@ -61,3 +61,18 @@ test("cabe numa tela estreita, sem rolar para o lado", async ({ page }) => {
   const main = page.getByRole("main");
   expect(await main.evaluate((item) => item.scrollWidth - item.clientWidth)).toBeLessThanOrEqual(0);
 });
+
+test("a ajuda abre a partir de Mais e do login, sem perder o código pedido", async ({ page }) => {
+  await page.goto("/mais");
+  await page.getByRole("link", { name: "Ver as dúvidas mais comuns" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Ajuda" })).toBeVisible();
+
+  await page.goto("/entrar");
+  await page.getByLabel("E-mail").fill("ajuda@exemplo.com");
+  await page.getByRole("button", { name: "Receber código" }).click();
+  await expect(page.getByLabel("Código de 6 números")).toBeVisible();
+  await page.getByRole("link", { name: "Precisa de ajuda para entrar?" }).click();
+  await page.locator("summary", { hasText: "O código não chegou" }).click();
+  await page.getByRole("link", { name: "Ir para a tela de entrar" }).click();
+  await expect(page.getByLabel("Código de 6 números")).toBeVisible();
+});

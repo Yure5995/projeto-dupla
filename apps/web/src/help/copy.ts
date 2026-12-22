@@ -22,6 +22,8 @@ const { devices, email } = securityCopy;
 
 export const helpCopy = {
   title: "Ajuda",
+  open: "Ver as dúvidas mais comuns",
+  openFromLogin: "Precisa de ajuda para entrar?",
   intro:
     "As dúvidas mais comuns. Toque numa pergunta para ver a resposta. Não precisa entrar na conta.",
   safety: {
@@ -66,8 +68,8 @@ export const helpCopy = {
         {
           question: "O que o Rumo guarda sobre mim?",
           answer: [
-            "O seu e-mail, o que você preencher no perfil, os aparelhos conectados e os dados financeiros que você cadastrar. Não pedimos a senha do seu banco.",
-            "A lista completa diz para que serve cada dado e por quanto tempo ele fica.",
+            "O seu e-mail, o que você preencher no perfil, os aparelhos conectados, os dados financeiros que você cadastrar e as conversas com o assistente. Não pedimos a senha do seu banco.",
+            "A página de dados diz para que serve cada dado e por quanto tempo ele fica.",
           ],
           link: { href: "/meus-dados", label: storedData.title },
         },
