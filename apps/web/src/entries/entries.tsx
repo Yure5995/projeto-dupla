@@ -2,6 +2,7 @@
 
 import { formatBRL, todayInSaoPaulo } from "@rumo/motor";
 import { moneyCentsSchema } from "@rumo/tipos";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Card, Money } from "../components";
 import {
@@ -14,6 +15,7 @@ import {
   type TagOption,
 } from "./client";
 import { entriesCopy as text } from "./copy";
+import { EditDialog } from "./edit-dialog";
 import { EntryForm } from "./entry-form";
 import styles from "./entries.module.css";
 import { addMonths, brDate, monthBounds, monthLabel, parseSearch } from "./money";
@@ -39,6 +41,7 @@ export function Entries() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [accounts, setAccounts] = useState<AccountOption[]>([]);
+  const [cards, setCards] = useState<AccountOption[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [tags, setTags] = useState<TagOption[]>([]);
   const [tagFilter, setTagFilter] = useState("");
@@ -46,24 +49,35 @@ export function Entries() {
   /** Busca ativa: o termo como a pessoa digitou e o filtro que vai para a API. */
   const [search, setSearch] = useState<{ term: string; filter: EntrySearch } | null>(null);
   const lastLoad = useRef(0);
+  /** O que a pessoa pediu para ver. A lista e o erro só aparecem na visão de que são. */
+  const view = JSON.stringify([month, tagFilter, search]);
+  const [shownView, setShownView] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<{ view: string; message: string } | null>(null);
+  const [optionsError, setOptionsError] = useState("");
   const [editing, setEditing] = useState<EntryView | null>(null);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [undoId, setUndoId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const accountNames = useMemo(() => new Map(accounts.map((a) => [a.id, a.name])), [accounts]);
+  const accountNames = useMemo(
+    () => new Map([...accounts, ...cards].map((a) => [a.id, a.name])),
+    [accounts, cards],
+  );
+  const cardIds = useMemo(() => new Set(cards.map((card) => card.id)), [cards]);
   const categoryNames = useMemo(() => flatten(categories), [categories]);
 
   useEffect(() => {
-    void Promise.all([client.accounts(), client.categories(), client.tags()]).then(
-      ([acc, cat, tag]) => {
+    void Promise.all([client.accounts(), client.categories(), client.tags(), client.cards()]).then(
+      ([acc, cat, tag, card]) => {
         if (acc.ok) setAccounts(acc.value);
-        else setError(acc.message);
+        else setOptionsError(acc.message);
         if (cat.ok) setCategories(cat.value);
-        else setError(cat.message);
+        else setOptionsError(cat.message);
         if (tag.ok) setTags(tag.value);
-        else setError(tag.message);
+        else setOptionsError(tag.message);
+        if (card.ok) setCards(card.value);
+        else setOptionsError(card.message);
       },
     );
   }, [client]);
@@ -80,11 +94,13 @@ export function Entries() {
       // Trocou o mês, a tag ou a busca antes da resposta: só vale a última.
       if (thisLoad !== lastLoad.current) return;
       setLoading(false);
-      if (!result.ok) return setError(result.message);
+      if (!result.ok) return setLoadError({ view, message: result.message });
+      setLoadError(null);
+      setShownView(view);
       setEntries((current) => (more ? [...current, ...result.value.items] : result.value.items));
       setCursor(result.value.nextCursor);
     },
-    [client, month, tagFilter, search],
+    [client, month, tagFilter, search, view],
   );
 
   useEffect(() => {
@@ -117,6 +133,7 @@ export function Entries() {
   }
 
   async function markPaid(entry: EntryView) {
+    setError("");
     setBusy(true);
     const result = await client.update(entry.id, { version: entry.version, paid: true });
     setBusy(false);
@@ -127,11 +144,11 @@ export function Entries() {
   }
 
   async function remove(entry: EntryView) {
+    setError("");
     setBusy(true);
     const result = await client.remove(entry.id);
     setBusy(false);
     if (!result.ok) return setError(result.message);
-    if (editing?.id === entry.id) setEditing(null);
     setEntries((current) => current.filter((e) => e.id !== entry.id));
     setUndoId(entry.id);
     setStatus(text.removed);
@@ -139,6 +156,7 @@ export function Entries() {
 
   async function undo() {
     if (!undoId) return;
+    setError("");
     setBusy(true);
     const result = await client.restore(undoId);
     setBusy(false);
@@ -190,12 +208,27 @@ export function Entries() {
 
   const editable = (entry: EntryView) => entry.kind === "expense" || entry.kind === "income";
 
+  const form = {
+    client,
+    accounts,
+    categories,
+    tags,
+    today,
+    onTagCreated: (tag: TagOption) => setTags((current) => [...current, tag]),
+    onSaved: saved,
+    onCancel: () => setEditing(null),
+  };
+
+  const failed = loadError?.view === view && !loading ? loadError.message : "";
+  const shown = shownView === view;
+  const messages = [...new Set([error, optionsError, failed].filter(Boolean))];
+
   return (
     <>
       {client.mock && <p className="muted">{text.mockNotice}</p>}
-      {error && (
+      {messages.length > 0 && (
         <p className={styles.error} role="alert">
-          {error}
+          {messages.join(" ")}
         </p>
       )}
       <p className={styles.status} role="status">
@@ -281,8 +314,14 @@ export function Entries() {
               </select>
             </label>
           )}
-          {loading && entries.length === 0 ? (
-            <p className="muted">{text.loading}</p>
+          {!shown ? (
+            failed ? (
+              <button type="button" className={styles.button} onClick={() => void load()}>
+                {text.retry}
+              </button>
+            ) : (
+              <p className="muted">{text.loading}</p>
+            )
           ) : entries.length === 0 ? (
             <p>{search ? text.emptySearch : tagFilter ? text.emptyTag : text.empty}</p>
           ) : (
@@ -322,18 +361,30 @@ export function Entries() {
                             {entry.kind === "income" ? text.markReceived : text.markPaid}
                           </button>
                         )}
-                        <button
-                          type="button"
-                          className={styles.button}
-                          disabled={busy}
-                          aria-label={`${text.edit}: ${describe(entry)}`}
-                          onClick={() => {
-                            setStatus("");
-                            setEditing(entry);
-                          }}
-                        >
-                          {text.edit}
-                        </button>
+                        {cardIds.has(entry.accountId) ? (
+                          // A API não muda compra no cartão por aqui (`cardPurchaseNotEditable`).
+                          <Link
+                            className={styles.button}
+                            href={`/cartoes?cartao=${entry.accountId}`}
+                            aria-label={`${text.seeInvoice}: ${describe(entry)}`}
+                          >
+                            {text.seeInvoice}
+                          </Link>
+                        ) : (
+                          <button
+                            type="button"
+                            id={`editar-${entry.id}`}
+                            className={styles.button}
+                            disabled={busy}
+                            aria-label={`${text.edit}: ${describe(entry)}`}
+                            onClick={() => {
+                              setStatus("");
+                              setEditing(entry);
+                            }}
+                          >
+                            {text.edit}
+                          </button>
+                        )}
                         <button
                           type="button"
                           className={styles.button}
@@ -350,7 +401,7 @@ export function Entries() {
               ))}
             </ul>
           )}
-          {cursor && (
+          {shown && cursor && (
             <button
               type="button"
               className={styles.button}
@@ -361,21 +412,22 @@ export function Entries() {
             </button>
           )}
         </Card>
-        <Card title={editing ? text.editing : text.add} variant="full">
-          <EntryForm
-            key={editing ? `${editing.id}-${editing.version}` : "new"}
-            client={client}
-            accounts={accounts}
-            categories={categories}
-            tags={tags}
-            today={today}
-            onTagCreated={(tag) => setTags((current) => [...current, tag])}
-            editing={editing}
-            onSaved={saved}
-            onCancel={() => setEditing(null)}
-          />
-        </Card>
+        {!editing && (
+          <Card title={text.add} variant="full">
+            <EntryForm {...form} editing={null} />
+          </Card>
+        )}
       </div>
+      {editing && (
+        <EditDialog
+          key={editing.id}
+          title={text.editing}
+          returnTo={`editar-${editing.id}`}
+          onClose={() => setEditing(null)}
+        >
+          <EntryForm {...form} editing={editing} />
+        </EditDialog>
+      )}
     </>
   );
 }
