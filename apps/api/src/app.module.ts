@@ -7,6 +7,7 @@ import { ZodValidationPipe } from "nestjs-zod";
 import { AccountsModule } from "./accounts/accounts.module";
 import { AdminModule } from "./admin/admin.module";
 import { AiModule } from "./ai/ai.module";
+import { ConversationsModule } from "./ai/conversations/conversations.module";
 import { AiToolsModule } from "./ai/tools/ai-tools.module";
 import { AlertsModule } from "./alerts/alerts.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
@@ -87,6 +88,7 @@ const env = readEnv();
     ReportsModule,
     AiModule,
     AiToolsModule,
+    ConversationsModule,
     PartnerLeadsModule,
     AdminPartnersModule,
   ],

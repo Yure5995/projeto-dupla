@@ -216,6 +216,18 @@ const lessonsDone = async (user: TestUser) =>
     .filter((item) => item.completedAt !== null)
     .map((item) => item.lesson);
 
+/** Ana com uma conversa com o assistente, já com uma pergunta e a resposta (provedor falso). */
+async function anaConversation(ana: TestUser): Promise<string> {
+  const created = await ana.post("/v1/assistant/conversations");
+  expect(created.status).toBe(201);
+  const id = created.body.id as string;
+  const sent = await ana
+    .post(`/v1/assistant/conversations/${id}/messages`)
+    .send({ text: "pergunta da Ana" });
+  expect(sent.status).toBe(201);
+  return id;
+}
+
 /** Nem a pessoa comum nem a sessão dela no app servem no painel (M7-02). Os casos de admin: admin.test.ts. */
 const adminOnly =
   (method: "get" | "post" | "patch" | "put", url: string, body?: object): Case =>
@@ -1168,6 +1180,42 @@ const cases: Record<string, Case> = {
   "PUT /v1/premium/interest": async (ana, bia) => {
     expect((await bia.put("/v1/premium/interest").send({ plan: "ai" })).status).toBe(200);
     expect((await ana.get("/v1/premium")).body.interestedThisMonth).toBe(false);
+  },
+
+  "GET /v1/assistant/conversations": async (ana, bia) => {
+    const id = await anaConversation(ana);
+    const biaList = await bia.get("/v1/assistant/conversations");
+    expect(biaList.status).toBe(200);
+    expect(biaList.body.items.map((c: { id: string }) => c.id)).not.toContain(id);
+  },
+
+  "POST /v1/assistant/conversations": async (ana, bia) => {
+    const created = await bia.post("/v1/assistant/conversations");
+    expect(created.status).toBe(201);
+    const anaList = await ana.get("/v1/assistant/conversations");
+    expect(anaList.body.items.map((c: { id: string }) => c.id)).not.toContain(created.body.id);
+  },
+
+  "GET /v1/assistant/conversations/:id": async (ana, bia) => {
+    const id = await anaConversation(ana);
+    const attempt = await bia.get(`/v1/assistant/conversations/${id}`);
+    expect(attempt.status).toBe(404);
+    expect(JSON.stringify(attempt.body)).not.toContain("pergunta da Ana");
+  },
+
+  "POST /v1/assistant/conversations/:id/messages": async (ana, bia) => {
+    const id = await anaConversation(ana);
+    const attempt = await bia
+      .post(`/v1/assistant/conversations/${id}/messages`)
+      .send({ text: "mensagem da Bia na conversa da Ana" });
+    expect(attempt.status).toBe(404);
+    expect((await ana.get(`/v1/assistant/conversations/${id}`)).body.messageCount).toBe(2);
+  },
+
+  "DELETE /v1/assistant/conversations/:id": async (ana, bia) => {
+    const id = await anaConversation(ana);
+    expect((await bia.del(`/v1/assistant/conversations/${id}`)).status).toBe(404);
+    expect((await ana.get(`/v1/assistant/conversations/${id}`)).status).toBe(200);
   },
 
   "GET /v1/admin/me": adminOnly("get", "/v1/admin/me"),
