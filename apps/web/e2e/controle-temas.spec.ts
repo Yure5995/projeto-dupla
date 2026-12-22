@@ -69,3 +69,24 @@ test("temas persistem e o modo sistema acompanha a preferência do navegador", a
   await page.emulateMedia({ colorScheme: "light" });
   await expect(root).not.toHaveCSS("background-color", dark);
 });
+
+test("o seletor de tema espera a tela ficar pronta, para a escolha não se perder", async ({
+  page,
+}) => {
+  let release = () => {};
+  const slow = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/_next\/.*\.js/, async (route) => {
+    await slow;
+    await route.continue();
+  });
+  await page.goto("/mais", { waitUntil: "commit" });
+  const picker = page.getByRole("combobox", { name: "Tema" });
+  await expect(picker).toBeDisabled();
+
+  release();
+  await expect(picker).toBeEnabled();
+  await picker.selectOption("dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(picker).toHaveValue("dark");
+});

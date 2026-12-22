@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useReady } from "./ready";
 import { themeCookie, themeFrom, type Theme } from "./theme-value";
 
 // O tema em uso fica no `data-theme` do <html>. O seletor lê dali, e não de um estado próprio, para não
@@ -12,6 +13,8 @@ function watchTheme(onChange: () => void) {
 }
 
 export function ThemePicker({ initialTheme }: { initialTheme: Theme }) {
+  // Antes de o JavaScript assumir a tela, a escolha não seria guardada e se perderia.
+  const ready = useReady();
   const theme = useSyncExternalStore(
     watchTheme,
     () => themeFrom(document.documentElement.dataset.theme),
@@ -23,6 +26,7 @@ export function ThemePicker({ initialTheme }: { initialTheme: Theme }) {
       Tema
       <select
         value={theme}
+        disabled={!ready}
         onChange={(event) => {
           const next = event.target.value as Theme;
           document.documentElement.dataset.theme = next;
