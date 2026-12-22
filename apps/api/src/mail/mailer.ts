@@ -34,6 +34,8 @@ export abstract class Mailer {
   abstract sendEmailChangeCode(to: string, code: string, newEmail: string): Promise<void>;
   /** Lembrete de conta a vencer (M3-14). Só quantas contas: sem valor nem descrição. */
   abstract sendBillReminder(to: string, count: number): Promise<void>;
+  /** Código para confirmar a identidade antes de exportar os dados ou apagar a conta (M7-11). */
+  abstract sendIdentityCode(to: string, code: string, purpose: IdentityPurpose): Promise<void>;
   /** Pedido de contato para o parceiro (M4-12). Mesma `deliveryKey` em 24 h, um e-mail só. */
   abstract sendPartnerLead(to: string, lead: PartnerLeadMail, deliveryKey: string): Promise<void>;
   /** Fechamento do mês pronto (M3-30). Só o nome do mês: os valores ficam no app. */
@@ -41,6 +43,9 @@ export abstract class Mailer {
   /** Lembrete de aporte da meta (M6-06). Sem valor: só o convite para abrir o app. */
   abstract sendGoalReminder(to: string): Promise<void>;
 }
+
+/** Para que serve o código de confirmação de identidade. */
+export type IdentityPurpose = "data_export" | "account_deletion";
 
 /**
  * Desenvolvimento: mostra o código no terminal, para entrar sem e-mail de verdade.
@@ -73,6 +78,12 @@ export class ConsoleMailer extends Mailer {
     );
   }
 
+  async sendIdentityCode(to: string, code: string, purpose: IdentityPurpose): Promise<void> {
+    process.stdout.write(
+      `\n[e-mail de desenvolvimento] para ${to}: ${T.identityCode[purpose].text(code)}\n\n`,
+    );
+  }
+
   async sendPartnerLead(to: string, lead: PartnerLeadMail): Promise<void> {
     process.stdout.write(
       `\n[e-mail de desenvolvimento] para ${to}: ${T.partnerLead.text(lead)}\n\n`,
@@ -97,6 +108,7 @@ export class MemoryMailer extends Mailer {
   readonly accountNotices: { to: string; message: string }[] = [];
   readonly changeCodes: { to: string; code: string; newEmail: string }[] = [];
   readonly billReminders: { to: string; count: number }[] = [];
+  readonly identityCodes: { to: string; code: string; purpose: IdentityPurpose }[] = [];
   readonly partnerLeads: { to: string; lead: PartnerLeadMail; deliveryKey: string }[] = [];
   readonly monthClosings: { to: string; monthName: string }[] = [];
   readonly goalReminders: { to: string }[] = [];
@@ -119,6 +131,14 @@ export class MemoryMailer extends Mailer {
 
   async sendBillReminder(to: string, count: number): Promise<void> {
     this.billReminders.push({ to, count });
+  }
+
+  async sendIdentityCode(to: string, code: string, purpose: IdentityPurpose): Promise<void> {
+    this.identityCodes.push({ to, code, purpose });
+  }
+
+  lastIdentityCodeFor(to: string, purpose: IdentityPurpose): string | undefined {
+    return this.identityCodes.findLast((m) => m.to === to && m.purpose === purpose)?.code;
   }
 
   async sendPartnerLead(to: string, lead: PartnerLeadMail, deliveryKey: string): Promise<void> {
@@ -188,6 +208,11 @@ export class ResendMailer extends Mailer {
 
   async sendBillReminder(to: string, count: number): Promise<void> {
     await this.send(to, T.billReminder.subject, T.billReminder.text(count));
+  }
+
+  async sendIdentityCode(to: string, code: string, purpose: IdentityPurpose): Promise<void> {
+    const texts = T.identityCode[purpose];
+    await this.send(to, texts.subject, texts.text(code));
   }
 
   async sendPartnerLead(to: string, lead: PartnerLeadMail, deliveryKey: string): Promise<void> {
