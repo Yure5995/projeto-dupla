@@ -7,6 +7,8 @@ const when = (date: Date) =>
     timeStyle: "short",
   });
 
+const day = (date: Date) => date.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+
 export const PRIVACY_TEXTS = {
   deletionAlreadyScheduled:
     "A exclusão da sua conta já está marcada. Para desistir, cancele a exclusão.",
@@ -20,4 +22,10 @@ export const PRIVACY_TEXTS = {
   noticeDeletionCancelled: "A exclusão da sua conta no Rumo foi cancelada. Nada foi apagado.",
   noticeDeletionCompleted:
     "Sua conta no Rumo e os seus dados foram apagados. As cópias de segurança vencem em até 30 dias.",
+  noticeInactivityWarning: (deleteFrom: Date) =>
+    "Faz muito tempo que a sua conta no Rumo não é usada. Se ela continuar parada, a conta e os " +
+    `seus dados serão apagados a partir de ${day(deleteFrom)}. Para manter a conta, é só entrar no app.`,
+  noticeInactivityDeleted:
+    "Sua conta no Rumo ficou 2 anos sem uso e foi apagada, com os seus dados. " +
+    "As cópias de segurança vencem em até 30 dias.",
 } as const;

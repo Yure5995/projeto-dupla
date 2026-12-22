@@ -58,10 +58,10 @@ export class SessionsService {
     rememberDevice: boolean;
     device: string;
   }): Promise<IssuedTokens> {
-    // Conta antes de criar a sessão nova, para saber se o aparelho é novo.
+    // Conta antes de criar a sessão nova, para saber se o aparelho é novo. A limpeza apaga as sessões
+    // encerradas há 30 dias (M7-10): conta antiga sem nenhuma sessão também avisa.
     const isNewDevice =
       !input.isNewUser &&
-      (await this.prisma.session.count({ where: { userId: input.userId } })) > 0 &&
       (await this.prisma.session.count({
         where: { userId: input.userId, device: input.device },
       })) === 0;

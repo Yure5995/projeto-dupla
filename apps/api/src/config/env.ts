@@ -55,6 +55,9 @@ const schema = z
     // Agendador de tarefas (RNF-DAD-13). Sem valor, liga fora dos testes. "false" desliga.
     SCHEDULER_ENABLED: z.enum(["true", "false"]).optional(),
 
+    // Apagar conta parada há 24 meses (M7-10). Desligado até o ok do advogado: só "true" liga.
+    INACTIVE_ACCOUNT_DELETION_ENABLED: z.enum(["true", "false"]).default("false"),
+
     // Monitoramento de erros (RNF-OPE-03), opcional: endereço que recebe um POST a cada erro 500.
     // Sem valor, os erros ficam só no log. Ver docs/DEPLOY.md.
     ERROR_REPORT_URL: z.url().optional(),
