@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { UsageEventsService } from "../src/analytics/usage-events.service";
-import { todayInSaoPaulo } from "../src/common/civil-date";
+import { addMonthsCivil, civilDateToDb, todayInSaoPaulo } from "../src/common/civil-date";
 import { startTestApp } from "./support/test-app";
 import type { TestApp, TestUser } from "./support/test-app";
 
@@ -257,5 +257,84 @@ describe("o que tem menos o que deve (RF-PAT-01)", () => {
     const user = await t.signIn("ana");
     await account(user, "Corrente", -10_000);
     expect((await overview(user)).netWorth).toBe(-10_000);
+  });
+});
+
+describe("quanto tempo a reserva aguenta (RF-IDE-78)", () => {
+  const runway = async (user: TestUser) => {
+    const res = await user.get("/v1/net-worth/runway");
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    return res.body as Record<string, unknown>;
+  };
+  const firstDay = () => `${todayInSaoPaulo().slice(0, 7)}-01`;
+  const monthsAgo = (months: number) => addMonthsCivil(firstDay(), -months);
+  const spend = async (user: TestUser, body: Record<string, unknown>) => {
+    const res = await user.post("/v1/entries").send({ kind: "expense", ...body });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+  };
+
+  it("divide contas e investimentos pela média de gastos dos 3 meses anteriores", async () => {
+    const user = await t.signIn("ana");
+    const checking = await account(user, "Corrente", 1_200_000);
+    // Usa o app há meses: os 3 meses antes do atual entram na média.
+    await t.prisma.space.updateMany({
+      where: { members: { some: { userId: user.id } } },
+      data: { createdAt: civilDateToDb(monthsAgo(6)) },
+    });
+    await account(user, "Especial", -50_000);
+    await createItem(user, { kind: "investment", name: "Tesouro", value: 1_100_000 });
+    // Bem, item arquivado e renda não entram na conta.
+    await createItem(user, { kind: "asset", name: "Carro", value: 4_000_000 });
+    const old = await createItem(user, { kind: "investment", name: "Velho", value: 700_000 });
+    await user.patch(`/v1/net-worth/items/${old.id}`).send({ version: 1, archived: true });
+    for (const months of [1, 2, 3]) {
+      await spend(user, { amount: 300_000, date: monthsAgo(months), accountId: checking.id });
+    }
+    await spend(user, {
+      kind: "income",
+      amount: 900_000,
+      date: monthsAgo(1),
+      accountId: checking.id,
+    });
+
+    // Corrente: 12.000 - 9.000 + 9.000 = 12.000; menos 500 do especial, mais 11.000 = 22.500.
+    expect(await runway(user)).toEqual({
+      reserve: 2_250_000,
+      accounts: 1_150_000,
+      investments: 1_100_000,
+      monthlyExpense: 300_000,
+      months: [1, 2, 3].map((months) => monthsAgo(months).slice(0, 7)),
+      covers: { months: 7, days: 15 },
+    });
+  });
+
+  it("quem começou agora usa só as contas recorrentes, e a que começa no mês que vem conta inteira", async () => {
+    const user = await t.signIn("ana");
+    const checking = await account(user, "Corrente", 600_000);
+    const rent = await user.post("/v1/recurrences").send({
+      kind: "expense",
+      amount: 200_000,
+      accountId: checking.id,
+      frequency: "monthly",
+      startDate: addMonthsCivil(firstDay(), 1),
+    });
+    expect(rent.status, JSON.stringify(rent.body)).toBe(201);
+    expect(await runway(user)).toMatchObject({
+      reserve: 600_000,
+      monthlyExpense: 200_000,
+      months: [],
+      covers: { months: 3, days: 0 },
+    });
+  });
+
+  it("sem gasto nenhum, não diz um tempo; sem dinheiro, a reserva é zero", async () => {
+    const user = await t.signIn("ana");
+    await account(user, "Corrente", -10_000);
+    expect(await runway(user)).toMatchObject({
+      reserve: 0,
+      accounts: -10_000,
+      monthlyExpense: 0,
+      covers: null,
+    });
   });
 });

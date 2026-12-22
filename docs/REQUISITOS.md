@@ -368,7 +368,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 - [ ] **RF-IDE-77** 🟡 Turma da meta · Pessoas com o mesmo sonho se motivam, sem valores. (D-21)
 
 **Segurança**
-- [ ] **RF-IDE-78** Quanto tempo eu aguento · Meses que a reserva cobre sem renda.
+- [x] **RF-IDE-78** Quanto tempo eu aguento · Meses que a reserva cobre sem renda.
 - [ ] **RF-IDE-79** Esconder valores · Um toque esconde tudo na tela.
 - [ ] **RF-IDE-80** 🟡 Pasta de emergência · O que a família precisa saber se algo acontecer. (D-21, D-23)
 

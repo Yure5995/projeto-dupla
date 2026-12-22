@@ -1,3 +1,5 @@
+import { reserveRunway } from "@rumo/motor";
+import { moneyCentsSchema } from "@rumo/tipos";
 import { fetchWithSession } from "../auth/session-fetch";
 
 // Cliente do patrimônio (M3-29): `GET /v1/net-worth`, `POST` e `PATCH /v1/net-worth/items` e o ajuste de
@@ -34,6 +36,18 @@ export interface NetWorthView {
   hasEstimates: boolean;
 }
 
+/** `GET /v1/net-worth/runway` (RF-IDE-78): quanto tempo a reserva aguenta sem renda. */
+export interface RunwayView {
+  reserve: number;
+  accounts: number;
+  investments: number;
+  monthlyExpense: number;
+  /** Meses usados na média do gasto. Vazio: só as contas recorrentes entraram. */
+  months: string[];
+  /** `null` quando ainda não há gasto para medir. */
+  covers: { months: number; days: number } | null;
+}
+
 export interface NewItem {
   kind: ItemKind;
   name: string;
@@ -45,6 +59,7 @@ export type NetWorthResult<T> = { ok: true; value: T } | { ok: false; message: s
 export interface NetWorthClient {
   readonly mock: boolean;
   overview(): Promise<NetWorthResult<NetWorthView>>;
+  runway(): Promise<NetWorthResult<RunwayView>>;
   create(input: NewItem): Promise<NetWorthResult<NetWorthItem>>;
   setValue(item: NetWorthItem, value: number): Promise<NetWorthResult<unknown>>;
   archive(item: NetWorthItem): Promise<NetWorthResult<NetWorthItem>>;
@@ -85,6 +100,7 @@ async function call<T>(
 export const httpNetWorthClient: NetWorthClient = {
   mock: false,
   overview: () => call<NetWorthView>("GET", "/net-worth"),
+  runway: () => call<RunwayView>("GET", "/net-worth/runway"),
   create: (input) => call<NetWorthItem>("POST", "/net-worth/items", input),
   // A chave de idempotência evita gravar o ajuste duas vezes num clique duplo.
   setValue: (item, value) =>
@@ -100,6 +116,9 @@ export const httpNetWorthClient: NetWorthClient = {
       archived: true,
     }),
 };
+
+/** Gasto por mês inventado, só para o mock mostrar a reserva: R$ 3.000,00. */
+const mockMonthlyExpense = moneyCentsSchema.parse(300_000);
 
 /** Mock sem servidor: só investimentos e bens, sem contas, cartões nem dívidas. */
 export function createMockNetWorthClient(): NetWorthClient {
@@ -123,6 +142,24 @@ export function createMockNetWorthClient(): NetWorthClient {
           cards: [],
           debts: [],
           hasEstimates: false,
+        },
+      };
+    },
+    async runway() {
+      const investments = sum("investment");
+      const { reserve, covers } = reserveRunway({
+        balances: [moneyCentsSchema.parse(investments)],
+        monthlyExpense: mockMonthlyExpense,
+      });
+      return {
+        ok: true,
+        value: {
+          reserve,
+          accounts: 0,
+          investments,
+          monthlyExpense: mockMonthlyExpense,
+          months: ["2026-11", "2026-10", "2026-09"],
+          covers,
         },
       };
     },

@@ -5,6 +5,7 @@ import { Card, Money } from "../components";
 import { parseReais } from "../entries/money";
 import { netWorthClient, type NetWorthItem, type NetWorthView, type OwedLine } from "./client";
 import { netWorthCopy as text } from "./copy";
+import { Runway } from "./runway";
 
 // Patrimônio (M3-29): o que tem menos o que deve numa tela só (RF-PAT-01) e o cadastro de investimentos e
 // bens com valor (RF-PAT-02). O valor de um item muda por ajuste, que fica no histórico da conta.
@@ -222,6 +223,7 @@ export function NetWorth() {
           <OwedList lines={view.cards} fallback={text.cards} />
           <OwedList lines={view.debts} fallback={text.debts} />
         </Card>
+        <Runway client={client} netWorth={view} />
         <Card title={text.investments}>
           <Items
             items={view.investments}

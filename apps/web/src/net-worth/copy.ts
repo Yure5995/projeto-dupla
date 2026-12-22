@@ -42,6 +42,28 @@ export const netWorthCopy = {
   saved: (name: string) => `${name} entrou no seu patrimônio.`,
   valueSaved: (name: string) => `Valor de ${name} atualizado.`,
   archived: (name: string) => `${name} foi arquivado e saiu da conta do patrimônio.`,
+  runway: {
+    title: "Quanto tempo eu aguento",
+    hint: "É o tempo que sua reserva cobre se a renda parar e os gastos continuarem iguais.",
+    reserve: "Sua reserva",
+    monthlyExpense: "Seu gasto por mês",
+    months: (count: number) => (count === 1 ? "1 mês" : `${count} meses`),
+    days: (count: number) => (count === 1 ? "1 dia" : `${count} dias`),
+    and: " e ",
+    lessThanADay: "Menos de 1 dia",
+    noReserve: "Você ainda não tem reserva nas contas nem nos investimentos.",
+    noExpense:
+      "Ainda não há gastos para fazer a conta. Lance seus gastos e contas fixas, e o tempo aparece aqui.",
+    addExpense: "Lançar um gasto",
+    average: (count: number) =>
+      count === 1
+        ? "O gasto é o do mês passado, ajustado pelas suas contas fixas."
+        : `O gasto é a média dos últimos ${count} meses completos, ajustada pelas suas contas fixas.`,
+    onlyRecurring:
+      "Você começou neste mês, então o gasto conta só as contas fixas cadastradas. Com os gastos do dia a dia, a reserva dura menos.",
+    scope:
+      "A reserva soma contas e investimentos, sem os bens. Não desconta a fatura do cartão nem as dívidas.",
+  },
   kinds: {
     payroll_loan: "Consignado",
     personal_loan: "Empréstimo pessoal",

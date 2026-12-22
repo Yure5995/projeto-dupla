@@ -1,17 +1,21 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { reserveRunway } from "@rumo/motor";
+import { moneyCentsSchema } from "@rumo/tipos";
 
 import { CASH_ACCOUNT_KINDS } from "../accounts/accounts.schemas";
 import { UsageEventsService } from "../analytics/usage-events.service";
 import { civilDateToDb, todayInSaoPaulo } from "../common/civil-date";
 import { PrismaService } from "../database/prisma.service";
+import { PlansService } from "../plans/plans.service";
 import { SpacesService } from "../spaces/spaces.service";
 import { NetWorthErrors } from "./net-worth.errors";
-import { NET_WORTH_ITEM_KINDS } from "./net-worth.schemas";
+import { NET_WORTH_ITEM_KINDS, RESERVE_ACCOUNT_KINDS } from "./net-worth.schemas";
 import type {
   NetWorthItemKind,
   NetWorthItemView,
   NetWorthView,
   OwedLine,
+  RunwayView,
 } from "./net-worth.schemas";
 
 const itemKinds = { in: [...NET_WORTH_ITEM_KINDS] };
@@ -34,6 +38,7 @@ export class NetWorthService {
     private readonly prisma: PrismaService,
     private readonly spaces: SpacesService,
     private readonly usage: UsageEventsService,
+    private readonly plans: PlansService,
   ) {}
 
   async overview(userId: string): Promise<NetWorthView> {
@@ -136,6 +141,43 @@ export class NetWorthService {
       cards,
       debts: debtLines,
       hasEstimates: debtLines.some((line) => line.estimated),
+    };
+  }
+
+  /**
+   * Quanto tempo a reserva aguenta sem renda (RF-IDE-78). A conta é do motor. O gasto do mês é o mesmo
+   * do comparador (M4-02): média dos 3 meses anteriores, corrigida pelas contas recorrentes.
+   */
+  async runway(userId: string, today = todayInSaoPaulo()): Promise<RunwayView> {
+    const spaceId = await this.spaces.personalSpaceId(userId);
+    const rows = await this.prisma.account.findMany({
+      where: { spaceId, archivedAt: null, kind: { in: [...RESERVE_ACCOUNT_KINDS] } },
+      select: { id: true, kind: true },
+    });
+    const sums = await this.balances(
+      spaceId,
+      rows.map((row) => row.id),
+    );
+    const expense = await this.plans.monthlyExpense(userId, today);
+
+    let accounts = 0n;
+    let investments = 0n;
+    for (const row of rows) {
+      const balance = sums.get(row.id) ?? 0n;
+      if (row.kind === "investment") investments += balance;
+      else accounts += balance;
+    }
+    const { reserve, covers } = reserveRunway({
+      balances: rows.map((row) => moneyCentsSchema.parse(toCents(sums.get(row.id) ?? 0n))),
+      monthlyExpense: expense.amount,
+    });
+    return {
+      reserve,
+      accounts: toCents(accounts),
+      investments: toCents(investments),
+      monthlyExpense: expense.amount,
+      months: expense.months,
+      covers,
     };
   }
 
