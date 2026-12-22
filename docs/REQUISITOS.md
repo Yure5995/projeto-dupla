@@ -123,7 +123,7 @@ Todas funcionam em Mac, Windows e Linux. Conferir as versões atuais na hora de 
 O controle financeiro é a aba principal e a parte mais completa do MVP. O planejamento de compra usa os dados daqui.
 
 **Navegação**
-- [ ] **RF-NAV-01** Menu de baixo com 5 abas: **Início · Controle · Planejar · Assistente · Mais**.
+- [x] **RF-NAV-01** Menu de baixo com 5 abas: **Início · Controle · Planejar · Assistente · Mais**.
 - [x] **RF-NAV-02** Botão "+" visível em todas as telas para lançar um gasto, uma entrada ou uma transferência em poucos toques.
 - [x] **RF-NAV-03** Início mostra: saldo total, quanto ainda pode gastar no mês, próximas contas, fatura do cartão e um alerta, se houver.
 
