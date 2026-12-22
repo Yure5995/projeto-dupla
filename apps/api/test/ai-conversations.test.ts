@@ -124,6 +124,8 @@ describe("mandar mensagem", () => {
 
     const stored = await user.get(`/v1/assistant/conversations/${id}`);
     expect(stored.status).toBe(200);
+    // Nem o navegador nem a cópia para abrir sem internet (M7-19) guardam a conversa no aparelho.
+    expect(stored.headers["cache-control"]).toBe("no-store");
     expect(stored.body.messageCount).toBe(2);
     expect(stored.body.messages.map((m: { role: string }) => m.role)).toEqual([
       "user",

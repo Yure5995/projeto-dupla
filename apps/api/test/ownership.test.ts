@@ -1274,6 +1274,28 @@ const cases: Record<string, Case> = {
     expect((await ana.get(`/v1/assistant/conversations/${id}`)).status).toBe(200);
   },
 
+  "POST /v1/assistant/entry-proposals/confirm": async (ana, bia) => {
+    const url = "/v1/assistant/entry-proposals/confirm";
+    const { accountId } = await anaEntry(ana);
+    const anaFood = (await categoryTree(ana))[1]!;
+    const before = (await ana.get("/v1/entries")).body.items.length;
+    const body = { amount: 4_000, date: "2026-12-01" };
+    const onAnaAccount = await bia
+      .post(url)
+      .set("Idempotency-Key", randomUUID())
+      .send({ ...body, accountId });
+    expect(onAnaAccount.status).toBe(404);
+    const biaAccount = await bia
+      .post("/v1/accounts")
+      .send({ kind: "cash", name: "Da Bia", openingBalance: 0 });
+    const withAnaCategory = await bia
+      .post(url)
+      .set("Idempotency-Key", randomUUID())
+      .send({ ...body, accountId: biaAccount.body.id, categoryId: anaFood.id });
+    expect(withAnaCategory.status).toBe(404);
+    expect((await ana.get("/v1/entries")).body.items).toHaveLength(before);
+  },
+
   "GET /v1/admin/me": adminOnly("get", "/v1/admin/me"),
   "POST /v1/admin/me/email/reveal": adminOnly("post", "/v1/admin/me/email/reveal"),
   "POST /v1/admin/second-factor": adminOnly("post", "/v1/admin/second-factor", { code: "123456" }),

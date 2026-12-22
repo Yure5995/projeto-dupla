@@ -15,13 +15,22 @@ import {
   type TagOption,
 } from "./client";
 import { entriesCopy as text } from "./copy";
-import { EditDialog } from "./edit-dialog";
+import { EntryDialog } from "./entry-dialog";
 import { EntryForm } from "./entry-form";
 import styles from "./entries.module.css";
-import { addMonths, brDate, monthBounds, monthLabel, parseSearch } from "./money";
+import {
+  addMonths,
+  brDate,
+  dayLabel,
+  monthBounds,
+  monthLabel,
+  parseSearch,
+  previousDay,
+} from "./money";
 
 // Tela de lançamentos (M2-05, RF-LAN-01, 02, 07): os lançamentos do mês, do mais novo para o mais
-// antigo, com formulário para registrar, editar, marcar como pago e apagar (vai para a lixeira).
+// antigo e juntos por dia. Tocar na linha abre as ações: editar, marcar como pago e apagar (lixeira).
+// Registrar é no lançamento rápido, o + (#353).
 // A busca (M3-26, RF-BUS-01) troca o mês por todos os meses, pelo texto ou pelo valor digitado.
 
 function flatten(categories: CategoryOption[]): Map<string, string> {
@@ -54,7 +63,9 @@ export function Entries() {
   const [shownView, setShownView] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<{ view: string; message: string } | null>(null);
   const [optionsError, setOptionsError] = useState("");
-  const [editing, setEditing] = useState<EntryView | null>(null);
+  /** O lançamento aberto na janela: primeiro as ações, depois o formulário. */
+  const [opened, setOpened] = useState<{ entry: EntryView; editing: boolean } | null>(null);
+  const close = () => setOpened(null);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [undoId, setUndoId] = useState<string | null>(null);
@@ -108,7 +119,7 @@ export function Entries() {
   }, [load]);
 
   function saved(entry: EntryView, message: string) {
-    setEditing(null);
+    close();
     setUndoId(null);
     setStatus(message);
     // Sem a tag do filtro, o lançamento salvo ficaria escondido.
@@ -137,6 +148,7 @@ export function Entries() {
     setBusy(true);
     const result = await client.update(entry.id, { version: entry.version, paid: true });
     setBusy(false);
+    close();
     if (!result.ok) return setError(result.message);
     setEntries((current) => current.map((e) => (e.id === entry.id ? result.value : e)));
     setUndoId(null);
@@ -148,6 +160,7 @@ export function Entries() {
     setBusy(true);
     const result = await client.remove(entry.id);
     setBusy(false);
+    close();
     if (!result.ok) return setError(result.message);
     setEntries((current) => current.filter((e) => e.id !== entry.id));
     setUndoId(entry.id);
@@ -182,6 +195,12 @@ export function Entries() {
       .join(" + ");
   }
 
+  /** " · parcela 2 de 10" na compra parcelada; vazio nas outras. */
+  const installmentText = ({ installmentNumber, installmentCount }: EntryView) =>
+    installmentNumber && installmentCount
+      ? ` · ${text.installment(installmentNumber, installmentCount)}`
+      : "";
+
   const tagNames = (entry: EntryView) =>
     tags.filter((tag) => entry.tagIds.includes(tag.id)).map((tag) => tag.name);
 
@@ -208,16 +227,81 @@ export function Entries() {
 
   const editable = (entry: EntryView) => entry.kind === "expense" || entry.kind === "income";
 
-  const form = {
-    client,
-    accounts,
-    categories,
-    tags,
-    today,
-    onTagCreated: (tag: TagOption) => setTags((current) => [...current, tag]),
-    onSaved: saved,
-    onCancel: () => setEditing(null),
-  };
+  const rowId = (entry: EntryView) => `lancamento-${entry.id}`;
+
+  const dueText = (entry: EntryView, dueOn = entry.dueOn) =>
+    (entry.kind === "income" ? text.toReceive : text.toPay)(dueOn && brDate(dueOn));
+
+  const yesterday = previousDay(today);
+  const dayTitle = (date: string) =>
+    date === today ? text.today : date === yesterday ? text.yesterday : dayLabel(date, today);
+
+  // A lista já vem do mais novo para o mais antigo: o dia muda quando a data muda.
+  const days: { date: string; items: EntryView[] }[] = [];
+  for (const entry of entries) {
+    const last = days.at(-1);
+    if (last?.date === entry.date) last.items.push(entry);
+    else days.push({ date: entry.date, items: [entry] });
+  }
+
+  /** Detalhe e ações de um lançamento, na janela que abre ao tocar na linha (#353). */
+  function detail(entry: EntryView) {
+    return (
+      <>
+        <p>
+          <Money cents={signedCents(entry)} className={entry.kind === "income" ? "positive" : ""} />{" "}
+          · {brDate(entry.date)} · {accountNames.get(entry.accountId) ?? text.account}
+          {installmentText(entry)}
+          {editable(entry) && ` · ${categoryText(entry)}`}
+        </p>
+        {!entry.paid && <p className={styles.pending}>{dueText(entry)}</p>}
+        {entry.recurrenceId && <p className="muted">{text.recurring}</p>}
+        {!editable(entry) && <p className="muted">{text.readOnly}</p>}
+        <div className={styles.menu}>
+          {editable(entry) && (
+            <>
+              {!entry.paid && (
+                <button
+                  type="button"
+                  className={styles.button}
+                  disabled={busy}
+                  onClick={() => void markPaid(entry)}
+                >
+                  {entry.kind === "income" ? text.markReceived : text.markPaid}
+                </button>
+              )}
+              {cardIds.has(entry.accountId) ? (
+                // A API não muda compra no cartão por aqui (`cardPurchaseNotEditable`).
+                <Link className={styles.button} href={`/cartoes?cartao=${entry.accountId}`}>
+                  {text.seeInvoice}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.button}
+                  disabled={busy}
+                  onClick={() => setOpened({ entry, editing: true })}
+                >
+                  {text.edit}
+                </button>
+              )}
+              <button
+                type="button"
+                className={styles.button}
+                disabled={busy}
+                onClick={() => void remove(entry)}
+              >
+                {text.remove}
+              </button>
+            </>
+          )}
+          <button type="button" className={styles.button} onClick={close}>
+            {text.close}
+          </button>
+        </div>
+      </>
+    );
+  }
 
   const failed = loadError?.view === view && !loading ? loadError.message : "";
   const shown = shownView === view;
@@ -234,7 +318,13 @@ export function Entries() {
       <p className={styles.status} role="status">
         {status}
         {undoId && (
-          <button type="button" className={styles.link} disabled={busy} onClick={() => void undo()}>
+          <button
+            type="button"
+            className={styles.link}
+            disabled={busy}
+            autoFocus
+            onClick={() => void undo()}
+          >
             {text.undo}
           </button>
         )}
@@ -325,81 +415,48 @@ export function Entries() {
           ) : entries.length === 0 ? (
             <p>{search ? text.emptySearch : tagFilter ? text.emptyTag : text.empty}</p>
           ) : (
-            <ul className={styles.list}>
-              {entries.map((entry) => (
-                <li key={entry.id}>
-                  <div className={styles.info}>
-                    <strong>{describe(entry)}</strong>
-                    <small>
-                      {brDate(entry.date)} · {accountNames.get(entry.accountId) ?? text.account}
-                      {editable(entry) && ` · ${categoryText(entry)}`}
-                    </small>
-                    {tagNames(entry).length > 0 && <small>{text.tagsOf(tagNames(entry))}</small>}
-                    {!entry.paid && (
-                      <small className={styles.pending}>
-                        {entry.kind === "income"
-                          ? text.toReceive(entry.dueOn && brDate(entry.dueOn))
-                          : text.toPay(entry.dueOn && brDate(entry.dueOn))}
-                      </small>
-                    )}
-                    {entry.recurrenceId && <small className="muted">{text.recurring}</small>}
-                  </div>
-                  <div className={styles.side}>
-                    <Money
-                      cents={signedCents(entry)}
-                      className={entry.kind === "income" ? "positive" : ""}
-                    />
-                    {editable(entry) && (
-                      <div className={styles.rowActions}>
-                        {!entry.paid && (
-                          <button
-                            type="button"
-                            className={styles.button}
-                            disabled={busy}
-                            onClick={() => void markPaid(entry)}
-                          >
-                            {entry.kind === "income" ? text.markReceived : text.markPaid}
-                          </button>
-                        )}
-                        {cardIds.has(entry.accountId) ? (
-                          // A API não muda compra no cartão por aqui (`cardPurchaseNotEditable`).
-                          <Link
-                            className={styles.button}
-                            href={`/cartoes?cartao=${entry.accountId}`}
-                            aria-label={`${text.seeInvoice}: ${describe(entry)}`}
-                          >
-                            {text.seeInvoice}
-                          </Link>
-                        ) : (
-                          <button
-                            type="button"
-                            id={`editar-${entry.id}`}
-                            className={styles.button}
-                            disabled={busy}
-                            aria-label={`${text.edit}: ${describe(entry)}`}
-                            onClick={() => {
-                              setStatus("");
-                              setEditing(entry);
-                            }}
-                          >
-                            {text.edit}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className={styles.button}
-                          disabled={busy}
-                          aria-label={`${text.remove}: ${describe(entry)}`}
-                          onClick={() => void remove(entry)}
-                        >
-                          {text.remove}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
+            days.map(({ date, items }) => (
+              <section key={date} className={styles.day} aria-labelledby={`dia-${date}`}>
+                <h3 id={`dia-${date}`}>{dayTitle(date)}</h3>
+                <ul className={styles.list}>
+                  {items.map((entry) => (
+                    <li key={entry.id}>
+                      <button
+                        type="button"
+                        id={rowId(entry)}
+                        className={styles.row}
+                        aria-haspopup="dialog"
+                        onClick={() => {
+                          setStatus("");
+                          setError("");
+                          setOpened({ entry, editing: false });
+                        }}
+                      >
+                        <span className={styles.info}>
+                          <strong>{describe(entry)}</strong>
+                          <small>
+                            {accountNames.get(entry.accountId) ?? text.account}
+                            {installmentText(entry)}
+                            {editable(entry) && ` · ${categoryText(entry)}`}
+                            {tagNames(entry).length > 0 && ` · ${text.tagsOf(tagNames(entry))}`}
+                          </small>
+                          {!entry.paid && (
+                            <small className={styles.pending}>
+                              {/* A data igual à do título do dia não se repete. */}
+                              {dueText(entry, entry.dueOn === entry.date ? null : entry.dueOn)}
+                            </small>
+                          )}
+                        </span>
+                        <Money
+                          cents={signedCents(entry)}
+                          className={entry.kind === "income" ? "positive" : ""}
+                        />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))
           )}
           {shown && cursor && (
             <button
@@ -412,21 +469,30 @@ export function Entries() {
             </button>
           )}
         </Card>
-        {!editing && (
-          <Card title={text.add} variant="full">
-            <EntryForm {...form} editing={null} />
-          </Card>
-        )}
       </div>
-      {editing && (
-        <EditDialog
-          key={editing.id}
-          title={text.editing}
-          returnTo={`editar-${editing.id}`}
-          onClose={() => setEditing(null)}
+      {opened && (
+        <EntryDialog
+          key={`${opened.entry.id}-${opened.editing}`}
+          title={opened.editing ? text.editing : describe(opened.entry)}
+          returnTo={rowId(opened.entry)}
+          onClose={close}
         >
-          <EntryForm {...form} editing={editing} />
-        </EditDialog>
+          {opened.editing ? (
+            <EntryForm
+              client={client}
+              accounts={accounts}
+              categories={categories}
+              tags={tags}
+              today={today}
+              onTagCreated={(tag) => setTags((current) => [...current, tag])}
+              editing={opened.entry}
+              onSaved={saved}
+              onCancel={close}
+            />
+          ) : (
+            detail(opened.entry)
+          )}
+        </EntryDialog>
       )}
     </>
   );
