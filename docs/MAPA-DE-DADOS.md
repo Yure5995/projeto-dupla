@@ -88,8 +88,8 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 |---|---|---|---|
 | Gasto do dia com a IA | M5-02 (Oman), tabela `ai_spend_days` | — | Sem dado pessoal: só o dia e o valor, para o teto de gasto |
 | Gasto do dia com a IA por pessoa | M7-14 (Oman), tabela `ai_user_spend_days` | Interesse | Id da pessoa, dia, valor e quantos pedidos, nada da conversa. Serve para o teto de cada pessoa e para medir o custo por usuário (RNF-OPE-04), que sai só somado. Some com a conta; ⏳ prazo de guarda a combinar na limpeza automática (M7-10, #315) |
-| Número de WhatsApp e áudio | M5-09/10/13 (Oman) | **Consentimento** | Só se a D-04 aprovar; áudio apagado depois de transcrito (RNF-SEG-30) |
-| Comprovante anexado | M3-21 | Contrato | Onde guardar ainda não decidido |
+| Número de WhatsApp e áudio | M5-09/10/13 (Oman) | **Consentimento** | Entra no MVP (D-04, 2026-12-22), ainda por fazer; áudio apagado depois de transcrito (RNF-SEG-30) |
+| Comprovante anexado | M3-21 | Contrato | Amazon S3 em São Paulo (`sa-east-1`), em espaço privado e separado do backup (DEC-08, 2026-12-22). Entra na lista de operadores com a M3-21 |
 
 ## 4. Quem recebe (operadores)
 
@@ -103,8 +103,8 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | **GitHub** | Código, sem dados de pessoas (homologação e testes usam só dados fictícios, RNF-SEG-37). ⏳ Com o backup ligado, o banco passa pela máquina do Actions só durante a cópia e sai cifrado | Código, CI e cópia diária | — | — |
 | ⏳ Armazenamento do backup | Cópia diária do banco inteiro, cifrada antes do envio; ele não tem a chave | Recuperar o banco; as cópias vencem em 30 dias | ⏳ serviço e região a escolher | M7-13 |
 | ⏳ **Amazon Bedrock** (AWS), provedor de IA | Só o que a D-18 deixa ir: a mensagem da pessoa já sem nome, e-mail, telefone, CPF e números de conta e cartão (filtro do M5-02), os números que o motor calculou e os nomes de categoria e tipo de conta. Nunca comprovante, extrato, descrição livre, observação nem áudio. Retenção `none`: o provedor não guarda pergunta nem resposta. Hoje não recebe nada (`AI_PROVIDER=off`) | Assistente (M5) | ⚠️ **Fora do Brasil:** us-east-1 (Virgínia, EUA), a mesma região da API no Render. Transferência internacional (LGPD, art. 33) para o advogado conferir | D-18 (#193), aceita por Oman com condições em 21/12/2026: falta Yure conferir no console o modelo, a retenção `none` e o preço |
-| ⏳ **Amazon Transcribe** (AWS) | Só o áudio do WhatsApp, apagado depois de virar texto (RNF-SEG-30) | Áudio vira texto (M5-13) | us-east-1 (Virgínia, EUA) | D-18 e D-04 (#189): só se o WhatsApp entrar |
-| ⏳ Meta (WhatsApp) | Número, mensagens e áudio | Canal WhatsApp | — | D-04 |
+| ⏳ **Amazon Transcribe** (AWS) | Só o áudio do WhatsApp, apagado depois de virar texto (RNF-SEG-30) | Áudio vira texto (M5-13) | us-east-1 (Virgínia, EUA) | D-18 (#193). O WhatsApp entra no MVP (D-04, 2026-12-22) |
+| ⏳ Meta (WhatsApp) | Número, mensagens e áudio | Canal WhatsApp | — | D-04, decidida em 2026-12-22; falta a verificação da empresa na Meta |
 | **Parceiros** (⏳ só fictícios até haver contrato) | Só o que a pessoa autorizou, item por item, por e-mail | Encaminhamento | — | M4-12, DEC-07 |
 
 Nenhum operador recebe CPF: ele não é coletado no MVP (D-17, proposta).
