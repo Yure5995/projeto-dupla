@@ -6,7 +6,9 @@ import { Card } from "../../src/components";
 import { debtCopy } from "../../src/debts/copy";
 import { legalCopy } from "../../src/legal/content";
 import { netWorthCopy } from "../../src/net-worth/copy";
+import { PremiumCard } from "../../src/premium/premium";
 import { profileCopy } from "../../src/profile/copy";
+import { reminderCopy } from "../../src/reminders/copy";
 import { securityCopy } from "../../src/security/copy";
 import { ThemePicker } from "../../src/theme";
 import { themeCookie, themeFrom } from "../../src/theme-value";
@@ -22,6 +24,11 @@ export default async function Page() {
         <Card title={profileCopy.title}>
           <Link className="auth-link" href="/perfil">
             {profileCopy.open}
+          </Link>
+        </Card>
+        <Card title={reminderCopy.title}>
+          <Link className="auth-link" href="/lembretes">
+            {reminderCopy.open}
           </Link>
         </Card>
         <Card title={securityCopy.title}>
@@ -42,6 +49,7 @@ export default async function Page() {
         <Card title={text.appearance}>
           <ThemePicker initialTheme={theme} />
         </Card>
+        <PremiumCard />
         <Card title={text.privacy}>
           <ul className="rows">
             {legalCopy.links.map(({ href, label }) => (

@@ -221,8 +221,8 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [x] **RF-CMP-09** Aviso de que é uma simulação e não uma oferta de crédito.
 
 ### 3.7 Parceiros e encaminhamento
-- [ ] **RF-PAR-01** Botão "quero falar com um parceiro" no plano escolhido (consórcio ou financiamento).
-- [ ] **RF-PAR-02** Pedir consentimento antes de enviar qualquer dado ao parceiro, dizendo quais dados vão.
+- [x] **RF-PAR-01** Botão "quero falar com um parceiro" no plano escolhido (consórcio ou financiamento).
+- [x] **RF-PAR-02** Pedir consentimento antes de enviar qualquer dado ao parceiro, dizendo quais dados vão.
 - [x] **RF-PAR-03** Registrar o encaminhamento (lead) e o status: enviado, em conversa, contratado, desistiu.
 - [x] **RF-PAR-04** Cadastro interno de parceiros com taxas e comissão (usado pelo comparador).
 
@@ -240,14 +240,14 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 
 ### 3.10 Lembretes
 - [ ] **RF-LEM-01** Lembrete de conta a vencer.
-- [ ] **RF-LEM-02** Lembrete de aporte da meta.
-- [ ] **RF-LEM-03** A pessoa escolhe o canal e o horário, e pode desligar. Começa por e-mail; notificação no iPhone só funciona com o app instalado; WhatsApp 🟡.
+- [x] **RF-LEM-02** Lembrete de aporte da meta.
+- [x] **RF-LEM-03** A pessoa escolhe o canal e o horário, e pode desligar. Começa por e-mail; notificação no iPhone só funciona com o app instalado; WhatsApp 🟡.
 
 ### 3.11 Índice Rumo (simples)
 - [x] **RF-IND-01** Nota simples de organização + progresso da meta, com explicação de como melhorar.
 
 ### 3.12 Teste do Premium
-- [ ] **RF-PRE-01** Botão "Quero o Premium" com preço, sem cobrança; registra o clique e agradece.
+- [x] **RF-PRE-01** Botão "Quero o Premium" com preço, sem cobrança; registra o clique e agradece.
 
 ### 3.13 Painel interno (só para vocês dois)
 - [x] **RF-ADM-01** Login separado, só para administradores.
@@ -450,7 +450,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 **LGPD**
 - [ ] **RNF-SEG-31** Mapa de dados em `docs/` ([MAPA-DE-DADOS.md](MAPA-DE-DADOS.md), primeira versão no M4-06): o que coleta, para quê, base legal, onde fica, quem recebe e por quanto tempo. Consentimento só para o que depende dele (parceiros, WhatsApp), separado, não pré-marcado e revogável.
 - [ ] **RNF-SEG-32** Relatório de impacto (RIPD) e lista de operadores (hospedagem, banco, IA, e-mail, Meta, monitoramento) com contrato de dados, antes do beta.
-- [ ] **RNF-SEG-33** Parceiro recebe só o mínimo (nome, contato, valor da meta); renda e dívidas só com consentimento item a item; cada envio registrado; a pessoa vê quem recebeu seus dados e pode revogar.
+- [x] **RNF-SEG-33** Parceiro recebe só o mínimo (nome, contato, valor da meta); renda e dívidas só com consentimento item a item; cada envio registrado; a pessoa vê quem recebeu seus dados e pode revogar.
 - [ ] **RNF-SEG-34** Tabela de retenção com limpeza automática (ex.: códigos em minutos, áudios após transcrever, conversas da IA em 90 dias, contas inativas após prazo definido).
 - [ ] **RNF-SEG-35** Apagar a conta apaga banco, arquivos e cópias na IA e avisa os parceiros; backups expiram em até 30 dias.
 - [ ] **RNF-SEG-36** Direitos do titular (acesso, correção, portabilidade, revogação, revisão de decisão automática) atendidos em até 15 dias; exportação em JSON ou CSV só depois de confirmar a identidade de novo.
@@ -481,7 +481,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 - [ ] **RNF-QUA-01** TypeScript em modo estrito em todos os pacotes.
 - [ ] **RNF-QUA-02** Lint e formatação iguais para os dois (mesma configuração, rodando no CI).
 - [x] **RNF-QUA-03** Testes de integração da API com banco de teste real, para todo endpoint que mexe em dinheiro ou em dados pessoais.
-- [ ] **RNF-QUA-04** Testes de ponta a ponta (Playwright): cadastro → conta → lançamento → saldo no Início; e, a partir do M4, diagnóstico → meta → comparador → parceiro.
+- [x] **RNF-QUA-04** Testes de ponta a ponta (Playwright): cadastro → conta → lançamento → saldo no Início; e, a partir do M4, diagnóstico → meta → comparador → parceiro.
 - [ ] **RNF-QUA-05** CI roda lint, verificação de tipos, testes e build em todo PR; PR só entra com tudo verde.
 - [ ] **RNF-QUA-06** Funciona em Mac, Windows e Linux (regras do `CLAUDE.md`).
 - [ ] **RNF-QUA-07** Versões de Node e do gerenciador de pacotes fixadas no projeto.
@@ -571,7 +571,7 @@ durante o M4, nomear o encarregado de dados (RNF-SEG-08), e a verificação da e
 - [x] **D-16** (2026-12-15) Metas de cada métrica para o novo foco: tabela da seção 8.
 - [ ] **D-17** (antes do M4) CPF: proposta é não coletar no MVP, e só pedir no encaminhamento se o parceiro exigir.
 - [ ] **D-18** (no fim, com o resto do MVP pronto; decidido em 2026-12-18) Provedor de IA e de transcrição (sem treino com os dados, retenção mínima, custo) e a lista do que pode e do que não pode ir para a IA (RNF-SEG-26, 27). Inclui: IA paga por uso ou servidor próprio, teto de gasto por pessoa e se foto de nota, boleto, contrato e proposta pode ir. Até lá, a RNF-SEG-26 vale como está. Tarefa M5-01.
-- [ ] **D-19** (antes do M6) Preço do Premium que o botão mostra e o que ele promete, só para medir o interesse, sem cobrança (RF-PRE-01, seção 8). Tarefa M6-01.
+- [x] **D-19** (2026-12-21) Preço do Premium que o botão mostra e o que ele promete, só para medir o interesse, sem cobrança (RF-PRE-01, seção 8). Tarefa M6-01.
 - [ ] **D-20** (antes do M7) Tabela de retenção com o prazo de cada dado, segundo fator do painel interno e encarregado de dados (DPO) com o contato publicado (RNF-SEG-08, 10, 34, 40). Tarefa M7-01.
 - [ ] **D-21** (antes das ideias com mais de uma pessoa) Quem vê o quê nos dados compartilhados (casal, pais e filhos, grupos) e como sair do grupo.
 - [ ] **D-22** (antes do RF-IDE-43) Meio de pagamento do Rumo Plus e o que é grátis. O preço é a D-19.
