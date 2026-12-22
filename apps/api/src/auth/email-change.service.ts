@@ -17,6 +17,8 @@ const RESEND_MS = 60_000;
 const MAX_REQUESTS_PER_DAY = 5;
 const DAY_MS = 86_400_000;
 const CODE_CONTEXT = "email_changes.code";
+/** Pedido em que um dos e-mails não saiu: não vale e não conta na espera de 60 s, só no limite do dia. */
+const NOT_SENT = "email_not_sent";
 /** Trocas vencidas aplicadas por chamada (no máximo uma por conta, na prática). */
 const APPLY_BATCH = 5;
 
@@ -71,7 +73,7 @@ export class EmailChangeService {
     if (recent.some((c) => c.confirmedAt && !c.completedAt && !c.cancelledAt && !c.failedReason)) {
       throw AuthErrors.emailChangePending();
     }
-    const last = recent[0];
+    const last = recent.find((c) => c.failedReason !== NOT_SENT);
     if (last) {
       const wait = RESEND_MS - (now.getTime() - last.createdAt.getTime());
       if (wait > 0) throw AuthErrors.tooManyRequests(Math.ceil(wait / 1000));
@@ -124,9 +126,21 @@ export class EmailChangeService {
       });
     });
 
-    await this.mailer.sendEmailChangeCode(oldEmail, oldCode, newEmail);
-    if (inUse) await this.mailer.sendAccountNotice(newEmail, T.noticeEmailAlreadyHasAccount);
-    else await this.mailer.sendEmailChangeCode(newEmail, newCode, newEmail);
+    try {
+      await this.mailer.sendEmailChangeCode(oldEmail, oldCode, newEmail);
+      if (inUse) await this.mailer.sendAccountNotice(newEmail, T.noticeEmailAlreadyHasAccount);
+      else await this.mailer.sendEmailChangeCode(newEmail, newCode, newEmail);
+    } catch (error) {
+      // No log, só o tipo do erro: nada da pessoa (RNF-SEG-39). A resposta é a mesma nos dois casos.
+      this.logger.error(
+        `Código da troca de e-mail não foi enviado: ${error instanceof Error ? error.name : "erro"}`,
+      );
+      await this.prisma.emailChange.updateMany({
+        where: { id: change.id, confirmedAt: null, cancelledAt: null },
+        data: { cancelledAt: new Date(), failedReason: NOT_SENT },
+      });
+      throw AuthErrors.codeNotSent();
+    }
     this.logger.log({ changeId: change.id }, "Troca de e-mail pedida.");
     return { expiresInSeconds: EMAIL_CHANGE_CODE_TTL_SECONDS };
   }

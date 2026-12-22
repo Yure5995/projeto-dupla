@@ -58,6 +58,14 @@ export class AuthService {
     private readonly audit: SecurityAuditService,
   ) {}
 
+  /**
+   * Código que chegou a sair. O que falhou no envio fica com `expiresAt` igual a `createdAt`: não vale
+   * para entrar nem conta na espera de 60 s, mas continua nos limites por e-mail, por IP e por dia.
+   */
+  private sentCodes(emailHash: ReturnType<FieldCipher["blindIndex"]>): Prisma.LoginCodeWhereInput {
+    return { emailHash, NOT: { expiresAt: { equals: this.prisma.loginCode.fields.createdAt } } };
+  }
+
   /** Manda um código. A resposta é a mesma exista a conta ou não: a conta nem é consultada aqui. */
   async requestCode(
     email: string,
@@ -69,7 +77,7 @@ export class AuthService {
     const ipHash = this.cipher.blindIndex(ip, IP_CONTEXT);
 
     const last = await this.prisma.loginCode.findFirst({
-      where: { emailHash },
+      where: this.sentCodes(emailHash),
       orderBy: { createdAt: "desc" },
       select: { createdAt: true },
     });
@@ -92,15 +100,28 @@ export class AuthService {
     }
 
     const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
-    await this.prisma.loginCode.create({
+    const created = await this.prisma.loginCode.create({
       data: {
         emailHash,
         ipHash,
         codeHash: this.hashCode(email, code),
         expiresAt: new Date(now.getTime() + CODE_TTL_SECONDS * 1000),
       },
+      select: { id: true, createdAt: true },
     });
-    await this.mailer.sendLoginCode(email, code);
+    try {
+      await this.mailer.sendLoginCode(email, code);
+    } catch (error) {
+      // No log, só o tipo do erro: nada da pessoa (RNF-SEG-39).
+      this.logger.error(
+        `Código de entrada não foi enviado: ${error instanceof Error ? error.name : "erro"}`,
+      );
+      await this.prisma.loginCode.update({
+        where: { id: created.id },
+        data: { expiresAt: created.createdAt },
+      });
+      throw AuthErrors.codeNotSent();
+    }
     return { expiresInSeconds: CODE_TTL_SECONDS, resendInSeconds: RESEND_SECONDS };
   }
 
@@ -115,9 +136,9 @@ export class AuthService {
     // Uma troca de e-mail deste endereço que venceu as 24 h vale antes de procurar a conta.
     await this.emailChanges.applyDue({ emailHash });
 
-    // Vale só o código mais novo deste e-mail.
+    // Vale só o código mais novo deste e-mail, entre os que chegaram a sair.
     const latest = await this.prisma.loginCode.findFirst({
-      where: { emailHash },
+      where: this.sentCodes(emailHash),
       orderBy: { createdAt: "desc" },
     });
     if (!latest || latest.consumedAt) {

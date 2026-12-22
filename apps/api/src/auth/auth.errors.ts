@@ -21,6 +21,7 @@ export const AuthErrors = {
       T.tooManyRequests,
       retryAfterSeconds,
     ),
+  codeNotSent: () => new ApiError(HttpStatus.BAD_GATEWAY, "email_not_sent", T.codeNotSent),
   unauthenticated: () => unauthorized("unauthenticated", T.unauthenticated),
   sessionExpired: () => unauthorized("session_expired", T.sessionExpired),
   sessionRevoked: () => unauthorized("session_revoked", T.sessionRevoked),

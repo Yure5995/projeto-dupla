@@ -33,7 +33,7 @@ antes da API ficar pronta. Mudou algo aqui? É por PR, com os dois de acordo, e 
 
 | Rota | Corpo | Sucesso | Erros próprios |
 |---|---|---|---|
-| `POST /v1/auth/code` | `{ email }` | `202 { expiresInSeconds: 600, resendInSeconds: 60 }` | `429 too_many_requests` |
+| `POST /v1/auth/code` | `{ email }` | `202 { expiresInSeconds: 600, resendInSeconds: 60 }` | `429 too_many_requests`, `502 email_not_sent` |
 | `POST /v1/auth/verify` | `{ email, code, rememberDevice, consent?, cpf? }` | `200 { user, isNewUser }` + cookies | `400 invalid_code`, `400 code_expired`, `400 too_many_attempts`, `400 consent_required`, `400 cpf_required`, `400 signup_refused` |
 | `POST /v1/auth/refresh` | nenhum (web) | `204` + cookies novos | `401 session_expired`, `401 session_revoked` |
 | `POST /v1/auth/logout` | nenhum | `204`, cookies apagados | nenhum (sempre 204) |
@@ -57,6 +57,9 @@ Regras:
   o motivo), `409 cpf_already_set` e, depois de 5 recusas em 24 h, `429 too_many_requests` com `Retry-After`. Sem o CPF, continuam abertas
   as telas de entrar, Mais, direitos e documentos. **A API não bloqueia as outras rotas:** quem pede é a tela.
 - **Reenvio:** depois de `resendInSeconds`. Antes disso, `429` com cabeçalho `Retry-After`, e a tela mostra a contagem.
+- **E-mail que não saiu (`502 email_not_sent`):** a resposta é a mesma exista a conta ou não. A pessoa pode tentar de novo na hora, sem
+  a espera de 60 s, e o código que não saiu não serve para entrar. A tentativa continua contando nos limites por e-mail, por IP e por dia
+  (RNF-SEG-17). Vale também para os códigos da troca de e-mail.
 - **`rememberDevice`:**
   - `true`: a sessão dura até 30 dias de uso;
   - `false`: termina quando o navegador fecha.
@@ -90,6 +93,7 @@ A web mostra o `message` direto. Para decidir o que fazer, olha só o `code`.
 | `session_expired` | Chama o refresh uma vez e repete a chamada. |
 | `session_revoked`, `unauthenticated` | Vai para a tela de e-mail. |
 | `too_many_requests` | Mostra a mensagem e respeita o `Retry-After`, em segundos. |
+| `email_not_sent` | Mostra a mensagem e deixa pedir de novo na hora. |
 | `same_email`, `email_change_pending` | Mostra a mensagem no campo do e-mail novo. |
 
 ## 4. Cookies e segurança (web)
@@ -173,6 +177,7 @@ export const AuthErrorCode = z.enum([
   "session_revoked",
   "unauthenticated",
   "too_many_requests",
+  "email_not_sent",
   "same_email",
   "email_change_pending",
   "not_found",
