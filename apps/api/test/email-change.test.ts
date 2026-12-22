@@ -3,12 +3,12 @@ import "reflect-metadata";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { AppModule } from "../src/app.module";
 import { readEnv } from "../src/config/env";
 import { PrismaService } from "../src/database/prisma.service";
-import { Mailer, MemoryMailer } from "../src/mail/mailer";
+import { MailDeliveryError, Mailer, MemoryMailer } from "../src/mail/mailer";
 import { setupApp } from "../src/setup-app";
 
 // M0-10: recuperar o acesso trocando o e-mail, com os dois códigos e espera de 24 h (RNF-SEG-19).
@@ -92,6 +92,47 @@ describe("troca de e-mail (M0-10)", () => {
       data: { effectiveAt: new Date(Date.now() - 1000) },
     });
   const noticesTo = (to: string) => mailer.accountNotices.filter((m) => m.to === to);
+
+  it("e-mail que não sai: avisa, deixa tentar na hora e conta no limite do dia (M1-13)", async () => {
+    const oldEmail = freshEmail();
+    const newEmail = freshEmail("novo-endereco");
+    const cookie = await login(oldEmail);
+    const ask = () => post("/v1/me/email-change", cookie).send({ newEmail });
+    const failure = new MailDeliveryError(null, "TimeoutError");
+
+    // Falha no primeiro e-mail, e depois só no segundo (o do endereço novo).
+    vi.spyOn(mailer, "sendEmailChangeCode").mockRejectedValueOnce(failure);
+    const first = await ask();
+    expect(first.status).toBe(502);
+    expect(first.body.code).toBe("email_not_sent");
+    vi.spyOn(mailer, "sendEmailChangeCode")
+      .mockImplementationOnce(async () => {})
+      .mockRejectedValueOnce(failure);
+    expect((await ask()).status).toBe(502);
+
+    // Nada fica em andamento.
+    const current = await http().get("/v1/me/email-change").set("Cookie", cookie);
+    expect(current.body.item).toBeNull();
+
+    // O envio certo sai na hora, e a espera de 60 s volta a valer, mesmo cancelando a troca.
+    expect((await ask()).status).toBe(202);
+    expect((await ask()).status).toBe(429);
+    await http()
+      .delete("/v1/me/email-change")
+      .set("X-Requested-With", "rumo")
+      .set("X-Forwarded-For", freshIp())
+      .set("Cookie", cookie)
+      .expect(204);
+    expect((await ask()).status).toBe(429);
+
+    // 3 pedidos até aqui, com as falhas. Mais 2 falhas chegam ao limite de 5 por dia.
+    await prisma.emailChange.updateMany({ data: { createdAt: new Date(Date.now() - 120_000) } });
+    for (let i = 0; i < 2; i++) {
+      vi.spyOn(mailer, "sendEmailChangeCode").mockRejectedValueOnce(failure);
+      expect((await ask()).status).toBe(502);
+    }
+    expect((await ask()).status).toBe(429);
+  });
 
   it("troca completa: dois códigos, 24 h de espera com aviso, e depois entra pelo e-mail novo", async () => {
     const oldEmail = freshEmail();

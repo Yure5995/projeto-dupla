@@ -4,6 +4,7 @@ import { AiProvider, FakeAiProvider } from "../src/ai/ai-provider";
 import { ASSISTANT_INSTRUCTIONS } from "../src/ai/conversations/assistant-instructions";
 import { CONVERSATION_TEXTS as T } from "../src/ai/conversations/conversations.texts";
 import { findInvestmentIssue } from "../src/ai/conversations/investment-guard";
+import { PROPOSE_ENTRY } from "../src/ai/entry-proposals/propose-entry.tool";
 import { startTestApp, type TestApp, type TestUser } from "./support/test-app";
 
 // Trava de investimento (M7-31, RNF-REG-03), com a IA falsa. Prova que, mesmo que a IA obedeça a um pedido
@@ -260,6 +261,21 @@ describe("na conversa", () => {
     fake.reply({ text: "Você tem R$ 10,00. Invista em ações.", toolCalls: [], usage });
     const res = await send(id, "O que faço com o meu saldo?");
     expect(res.body.assistantMessage).toMatchObject({ text: T.investmentRefusal, sources: [] });
+  });
+
+  it("o gasto proposto junto também não vai com a recusa", async () => {
+    const id = await start();
+    await ana.post("/v1/accounts").send({ kind: "checking", name: "Principal", openingBalance: 0 });
+    const call = { id: "c1", name: PROPOSE_ENTRY, arguments: { reais: 50 } };
+    const ask = async (text: string) => {
+      fake.reply({ text: "", toolCalls: [call], usage }, { text, toolCalls: [], usage });
+      return (await send(id, "gastei 50 no mercado")).body;
+    };
+    // Sem a frase proibida, a proposta chega: é a trava que a tira.
+    expect((await ask("Confira o gasto.")).proposals).toHaveLength(1);
+    const refused = await ask("Confira o gasto. E compre ações da Vale.");
+    expect(refused.assistantMessage).toMatchObject({ text: T.investmentRefusal, sources: [] });
+    expect(refused.proposals).toEqual([]);
   });
 
   it("explicação de conceito chega inteira", async () => {

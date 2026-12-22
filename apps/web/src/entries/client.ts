@@ -21,6 +21,9 @@ export interface EntryView {
   accountId: string;
   toAccountId: string | null;
   recurrenceId: string | null;
+  /** Parcela da compra no cartão. Podem faltar: a API publicada antes da web ainda não manda. */
+  installmentNumber?: number | null;
+  installmentCount?: number | null;
   /** A primeira linha da divisão (a única, quando não está dividido). */
   categoryId: string | null;
   /** Categorias com o valor de cada uma, que somam `amount` (RF-LAN-10). Vazia sem categoria. */
@@ -133,6 +136,8 @@ export interface EntriesClient {
   /** Busca em todos os meses (RF-BUS-01), do mais novo para o mais antigo. Soma com a tag. */
   search(search: EntrySearch, cursor?: string, tagId?: string): Promise<Result<EntryPage>>;
   accounts(): Promise<Result<AccountOption[]>>;
+  /** Cartões, com os arquivados: `/accounts` não traz cartão, e a compra antiga precisa do nome. */
+  cards(): Promise<Result<AccountOption[]>>;
   categories(): Promise<Result<CategoryOption[]>>;
   tags(): Promise<Result<TagOption[]>>;
   createTag(name: string): Promise<Result<TagOption>>;
@@ -226,6 +231,10 @@ export const httpEntriesClient: EntriesClient = {
   },
   async accounts() {
     const result = await call<{ items: AccountOption[] }>("GET", "/accounts");
+    return result.ok ? { ok: true, value: result.value.items } : result;
+  },
+  async cards() {
+    const result = await call<{ items: AccountOption[] }>("GET", "/cards?includeArchived=true");
     return result.ok ? { ok: true, value: result.value.items } : result;
   },
   async categories() {
@@ -389,6 +398,9 @@ export function createMockEntriesClient(today: string): EntriesClient {
     },
     async accounts() {
       return { ok: true, value: accounts };
+    },
+    async cards() {
+      return { ok: true, value: [] };
     },
     async categories() {
       return { ok: true, value: categories };
