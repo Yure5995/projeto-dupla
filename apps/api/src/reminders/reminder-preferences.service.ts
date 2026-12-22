@@ -31,6 +31,12 @@ export function hourInSaoPaulo(now: Date): number {
   return Number(hour);
 }
 
+/** Junta a última falha de envio ao lembrete, só quando existe (M6-06). */
+function withFailure(item: ReminderView, failures: Map<ReminderKind, Date>): ReminderView {
+  const failedAt = failures.get(item.kind);
+  return failedAt ? { ...item, lastFailureAt: failedAt.toISOString() } : item;
+}
+
 /** O lembrete está ligado e já passou do horário escolhido hoje (São Paulo). */
 export function isReminderDue(settings: ReminderSettings, now: Date): boolean {
   return settings.enabled && hourInSaoPaulo(now) >= settings.hour;
@@ -41,7 +47,8 @@ export function isReminderDue(settings: ReminderSettings, now: Date): boolean {
  * São da pessoa, não do espaço. O id vem sempre da sessão, nunca do pedido. Sem linha salva, vale o
  * `DEFAULT_REMINDER`; a linha só nasce quando a pessoa salva.
  *
- * Os lembretes (conta a vencer do M3-14, aporte do M6-06) leem daqui com `settingsFor`.
+ * Os lembretes (conta a vencer do M3-14, aporte do M6-06) leem daqui com `settingsFor` e contam aqui
+ * quando um envio falha (`recordFailure`) ou dá certo (`clearFailure`), para a tela mostrar a falha.
  */
 @Injectable()
 export class ReminderPreferencesService {
@@ -50,9 +57,10 @@ export class ReminderPreferencesService {
   async list(userId: string): Promise<RemindersView> {
     const rows = await this.prisma.reminderPreference.findMany({ where: { userId }, select });
     const saved = new Map(rows.map((row) => [row.kind, row]));
+    const failures = await this.failuresOf(userId);
     return {
-      items: REMINDER_KINDS.map(
-        (kind) => saved.get(kind) ?? { kind, ...DEFAULT_REMINDER, version: 1 },
+      items: REMINDER_KINDS.map((kind) =>
+        withFailure(saved.get(kind) ?? { kind, ...DEFAULT_REMINDER, version: 1 }, failures),
       ),
       channels: [...REMINDER_CHANNELS],
     };
@@ -75,7 +83,24 @@ export class ReminderPreferencesService {
       select,
     });
     if (!row) throw ReminderErrors.versionConflict();
-    return row;
+    return withFailure(row, await this.failuresOf(userId));
+  }
+
+  /**
+   * Um envio deste lembrete falhou para a pessoa (M6-06): guarda só a hora, para aparecer nas preferências.
+   * Fica a última falha; a tentativa seguinte continua com quem lembra.
+   */
+  async recordFailure(userId: string, kind: ReminderKind, at: Date): Promise<void> {
+    await this.prisma.reminderFailure.upsert({
+      where: { userId_kind: { userId, kind } },
+      create: { userId, kind, failedAt: at },
+      update: { failedAt: at },
+    });
+  }
+
+  /** Um envio deste lembrete deu certo: a falha anterior some das preferências. */
+  async clearFailure(userId: string, kind: ReminderKind): Promise<void> {
+    await this.prisma.reminderFailure.deleteMany({ where: { userId, kind } });
   }
 
   /**
@@ -92,6 +117,14 @@ export class ReminderPreferencesService {
     );
     for (const { userId, ...settings } of rows) result.set(userId, settings);
     return result;
+  }
+
+  private async failuresOf(userId: string): Promise<Map<ReminderKind, Date>> {
+    const rows = await this.prisma.reminderFailure.findMany({
+      where: { userId },
+      select: { kind: true, failedAt: true },
+    });
+    return new Map(rows.map((row) => [row.kind, row.failedAt]));
   }
 
   /** Primeira vez que a pessoa salva este lembrete: a versão do padrão é 1, e a linha nasce com 2. */

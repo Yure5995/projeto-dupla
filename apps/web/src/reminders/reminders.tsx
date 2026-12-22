@@ -14,8 +14,24 @@ import { reminderCopy as text } from "./copy";
 import styles from "./reminders.module.css";
 
 // Tela de lembretes (M6-05, RF-LEM-03): ligar ou desligar, canal e horário de cada lembrete.
+// Mostra também quando o último envio de um lembrete falhou (M6-06).
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+
+/** "18/12 às 14:00", no horário de Brasília. */
+function failureTime(iso: string): string {
+  const parts = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(iso));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("day")}/${part("month")} às ${part("hour")}:${part("minute")}`;
+}
 
 export function Reminders() {
   const client = useMemo(() => remindersClient(), []);
@@ -143,6 +159,9 @@ function ReminderForm({
     <Card title={kindText.title}>
       <form className={styles.form} onSubmit={(event) => void submit(event)}>
         <p className="muted">{kindText.description}</p>
+        {item.lastFailureAt && (
+          <p className={styles.error}>{text.failure(failureTime(item.lastFailureAt))}</p>
+        )}
         <label className={styles.check} htmlFor={`${id}-enabled`}>
           <input
             type="checkbox"
