@@ -1,0 +1,68 @@
+name: App no ar
+
+# M7-18: confere de 15 em 15 minutos se a API e a web respondem (RNF-DES-04).
+# Se cair, abre uma issue "App fora do ar" (o GitHub avisa quem acompanha o repositório).
+# Quando volta, comenta e fecha a mesma issue. Como ligar: docs/DESEMPENHO.md.
+# Sem a variável MONITOR_ENABLED=true, a rotina não faz nada.
+on:
+  schedule:
+    # Fora da hora cheia, quando o GitHub atrasa mais.
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: app-no-ar
+
+jobs:
+  conferir:
+    if: github.ref == 'refs/heads/main' && vars.MONITOR_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Endereços separados por espaço, ex.: "https://rumo-api-homolog.onrender.com/health https://rumo-homolog.vercel.app/entrar"
+      MONITOR_URLS: ${{ vars.MONITOR_URLS }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITULO: App fora do ar
+    steps:
+      - name: Conferir os endereços
+        id: conferir
+        run: |
+          : "${MONITOR_URLS:?falta a variável MONITOR_URLS}"
+          fora=""
+          for url in $MONITOR_URLS; do
+            # 3 tentativas com folga: o plano grátis do Render dorme e leva até ~1 min para acordar.
+            ok=""
+            for tentativa in 1 2 3; do
+              codigo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$url" || true)
+              if [ "$codigo" -ge 200 ] 2>/dev/null && [ "$codigo" -lt 400 ]; then ok=1; break; fi
+              echo "$url respondeu ${codigo:-nada} (tentativa $tentativa)"
+              sleep 20
+            done
+            if [ -n "$ok" ]; then echo "ok: $url"; else fora="$fora $url"; fi
+          done
+          echo "fora=${fora# }" >> "$GITHUB_OUTPUT"
+
+      - name: Abrir ou fechar o aviso
+        env:
+          FORA: ${{ steps.conferir.outputs.fora }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          aberta=$(gh issue list --state open --search "in:title \"$TITULO\"" --json number,title \
+            --jq "map(select(.title == \"$TITULO\")) | .[0].number // empty")
+          agora=$(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M')
+          if [ -n "$FORA" ]; then
+            corpo=$(printf 'Às %s (horário de Brasília) não responderam:\n\n%s\n\nRodada: %s' \
+              "$agora" "$(printf -- '- %s\n' $FORA)" "$RUN_URL")
+            if [ -z "$aberta" ]; then
+              gh issue create --title "$TITULO" --body "$corpo"
+            fi
+            echo "::error::Fora do ar: $FORA"
+            exit 1
+          elif [ -n "$aberta" ]; then
+            gh issue comment "$aberta" --body "Voltou às $agora (horário de Brasília). Rodada: $RUN_URL"
+            gh issue close "$aberta"
+          fi
