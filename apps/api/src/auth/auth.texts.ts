@@ -4,6 +4,8 @@ export const AUTH_TEXTS = {
   codeExpired: "Esse código venceu. Peça um novo.",
   tooManyAttempts: "Muitas tentativas erradas. Peça um novo código.",
   tooManyRequests: "Espere um pouco para pedir outro código.",
+  codeNotSent:
+    "Não conseguimos enviar o e-mail com o código agora. Tente de novo em instantes. Se continuar, confira o endereço.",
   consentRequired: "Para criar a conta, aceite os termos e confirme que tem 18 anos ou mais.",
   unauthenticated: "Entre na sua conta para continuar.",
   sessionExpired: "Sua sessão venceu. Entre de novo.",

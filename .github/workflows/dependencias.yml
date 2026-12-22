@@ -1,0 +1,159 @@
+name: Dependências
+
+# M7-20 (RNF-SEG-11): avisa quando uma dependência tem falha de segurança conhecida.
+# O Dependabot (.github/dependabot.yml) abre os PRs de versão nova; aqui o `pnpm audit`
+# confere o lockfile na base de falhas do registro do npm. Não precisa de `pnpm install`.
+#
+# Quando falha:
+#   - em PR que mexe em dependência: só se o PR TRAZ uma falha alta ou crítica nova
+#     (as que já estavam na main viram aviso, para não travar o PR de quem não tem culpa);
+#   - na main e toda segunda: se existir qualquer falha alta ou crítica.
+# Falha média ou baixa nunca falha o job, só aparece como aviso.
+on:
+  pull_request:
+    paths:
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - "**/package.json"
+      - .github/workflows/dependencias.yml
+  push:
+    branches: [main]
+    paths:
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - "**/package.json"
+      - .github/workflows/dependencias.yml
+  schedule:
+    # Segunda, 9h em São Paulo: falha nova é publicada sem ninguém mexer nas dependências.
+    - cron: "0 12 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  auditoria:
+    name: pnpm audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - name: Procurar falhas de segurança conhecidas
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # O GitHub roda com `bash -e`; o audit sai com 1 quando acha falha, e a decisão é nossa.
+          set +e -uo pipefail
+          tmp="$RUNNER_TEMP"
+
+          # Roda o audit na pasta $1 e grava o JSON em $2. Tenta duas vezes se o registro falhar.
+          auditar() {
+            for tentativa in 1 2; do
+              (cd "$1" && pnpm audit --json > "$2" 2> "$2.erro")
+              # Sem a lista de falhas, a resposta não vale como "nenhuma falha".
+              if jq -e '(.advisories | type == "object") and (.metadata.vulnerabilities | type == "object")' \
+                "$2" > /dev/null 2>&1; then
+                return 0
+              fi
+              sleep 15
+            done
+            cat "$2.erro"
+            echo "::error::Não consegui consultar a base de falhas do registro do npm. Rode o job de novo."
+            exit 1
+          }
+
+          # Texto que vai num comando do GitHub (::error::) não pode ter quebra de linha nem %.
+          limpar() { sed -e 's/%/%25/g' -e 's/\r/%0D/g' | tr '\n' ' '; }
+
+          # Código do alerta: o GHSA; sem ele, o número no registro do npm. Dois alertas sem GHSA nunca se confundem.
+          codigo='def codigo: if (.github_advisory_id // "") != "" then .github_advisory_id
+            else "npm-\(.id // .url // "\(.module_name): \(.title)")" end;'
+          # A mesma falha noutro pacote também é nova: a comparação com a main usa o código e o pacote.
+
+          auditar . "$tmp/atual.json"
+
+          : > "$tmp/antigas.txt"
+          if [ "$EVENTO" = "pull_request" ]; then
+            # No PR, a main também é auditada para separar falha nova de falha antiga.
+            if ! git fetch --quiet --depth=1 origin "$BASE_REF" \
+              || ! git worktree add --quiet --detach "$tmp/base" FETCH_HEAD; then
+              echo "::error::Não consegui baixar a $BASE_REF para comparar. Rode o job de novo."
+              exit 1
+            fi
+            auditar "$tmp/base" "$tmp/base.json"
+            jq -r "$codigo"' .advisories[] | "\(codigo) \(.module_name)"' "$tmp/base.json" > "$tmp/antigas.txt"
+          fi
+
+          {
+            echo "## Falhas de segurança nas dependências"
+            echo
+            jq -r '.metadata.vulnerabilities
+              | "Críticas: \(.critical) · altas: \(.high) · médias: \(.moderate) · baixas: \(.low)"' \
+              "$tmp/atual.json"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # Falha ignorada na configuração (`auditConfig`) sai da lista, mas continua na contagem: fica à vista.
+          if jq -e '(.metadata.vulnerabilities | .high + .critical > 0)
+            and (any(.advisories[]; .severity == "high" or .severity == "critical") | not)' \
+            "$tmp/atual.json" > /dev/null; then
+            echo "::warning::A contagem tem falha alta ou crítica que não está na lista. Confira as exceções do pnpm audit."
+          fi
+
+          if [ "$(jq '.advisories | length' "$tmp/atual.json")" -eq 0 ]; then
+            echo "Nenhuma falha conhecida." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          echo "| Gravidade | Pacote | Afetadas | Corrigida em | Situação | Detalhes |" >> "$GITHUB_STEP_SUMMARY"
+          echo "|---|---|---|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
+
+          falhou=0
+          lidas=0
+          while IFS=$'\t' read -r id gravidade pacote afetadas corrigida titulo url; do
+            lidas=$((lidas + 1))
+            situacao="na main"
+            if [ "$EVENTO" = "pull_request" ]; then
+              situacao="nova neste PR"
+              if grep -qxF -- "$id $pacote" "$tmp/antigas.txt"; then situacao="já estava na main"; fi
+            fi
+
+            texto="$(printf '%s: %s %s (corrigida em %s). %s %s' \
+              "$gravidade" "$pacote" "$afetadas" "$corrigida" "$titulo" "$url" | limpar)"
+
+            if { [ "$gravidade" = "high" ] || [ "$gravidade" = "critical" ]; } \
+              && [ "$situacao" != "já estava na main" ]; then
+              echo "::error title=Dependência com falha de segurança::$texto"
+              falhou=1
+            else
+              echo "::warning title=Dependência com falha de segurança::$texto"
+            fi
+
+            echo "| $gravidade | \`$pacote\` | \`$afetadas\` | \`$corrigida\` | $situacao | [$id]($url) |" \
+              >> "$GITHUB_STEP_SUMMARY"
+          done < <(jq -r "$codigo"' .advisories[]
+            | [codigo, .severity, .module_name, .vulnerable_versions,
+               .patched_versions, .title, .url]
+            | map(tostring | gsub("[\t\r\n|]"; " "))
+            | @tsv' "$tmp/atual.json")
+
+          # Se a lista não foi lida até o fim, o resultado não vale.
+          if [ "$lidas" -ne "$(jq '.advisories | length' "$tmp/atual.json")" ]; then
+            echo "::error::Não consegui ler todas as falhas da resposta do registro do npm."
+            exit 1
+          fi
+
+          echo
+          if [ "$falhou" -eq 1 ]; then
+            echo "Há falha alta ou crítica para corrigir. O resumo do job mostra o pacote e a versão corrigida."
+            echo "Para corrigir: suba a versão do pacote, ou rode \`pnpm audit --fix update\` e confira o diff."
+          fi
+          exit "$falhou"
