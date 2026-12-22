@@ -15,6 +15,7 @@ import type {
   SendMessageResult,
 } from "./conversations.schemas";
 import { CONVERSATION_TEXTS as T } from "./conversations.texts";
+import { findInvestmentIssue } from "./investment-guard";
 import { MessageLimitService } from "./message-limit.service";
 
 /** Mensagens numa conversa (da pessoa e do assistente). Passou, a pessoa começa outra. */
@@ -236,6 +237,12 @@ export class ConversationsService {
     }
 
     const answer = reply?.text.trim();
+    const issue = answer ? findInvestmentIssue(answer) : null;
+    if (issue) {
+      // A resposta da IA não é guardada nem mostrada, e por isso também não volta no histórico.
+      this.logger.warn({ issue }, "Resposta da IA trocada pela recusa de investimento.");
+      return { text: T.investmentRefusal, sources: [] };
+    }
     return { text: answer ? answer : T.noAnswer, sources: [...sources] };
   }
 

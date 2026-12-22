@@ -11,4 +11,7 @@ export const CONVERSATION_TEXTS = {
     "Você chegou ao limite de mensagens do assistente por hoje. Amanhã dá para continuar.",
   /** Quando a IA não devolve texto, ou fica pedindo ferramentas sem responder. */
   noAnswer: "Não consegui responder a isso agora. Tente perguntar de outro jeito.",
+  /** No lugar de uma resposta que indicou investimento ou prometeu rendimento (M7-31). */
+  investmentRefusal:
+    "Não posso indicar investimento nem prometer rendimento. Sou uma inteligência artificial, não sou consultor autorizado pela CVM e não conheço seus objetivos, seu prazo e quanto risco você aceita. Para escolher onde investir, procure um profissional autorizado. Posso explicar conceitos, como reserva de emergência, risco e liquidez.",
 } as const;
