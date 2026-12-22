@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { CPF_CONTEXT } from "../src/auth/auth.constants";
-import { partnerLeadContext } from "../src/common/crypto/encrypted-fields";
+import { aiMessageContext, partnerLeadContext } from "../src/common/crypto/encrypted-fields";
 import { FieldCipher } from "../src/common/crypto/field-cipher";
 import { readEnv } from "../src/config/env";
 import { Prisma } from "../src/generated/prisma/client";
@@ -50,7 +50,7 @@ async function withData(label: string) {
   return { user, entryId: entry.body.id as string };
 }
 
-/** Uma linha em cada tabela que entrou depois da M7-11: meta, plano, lembretes, parceiro e gasto com a IA. */
+/** Uma linha em cada tabela que entrou depois da M7-11: meta, plano, lembretes, parceiro, IA e Premium. */
 async function withNewerTables(user: TestUser, entryId: string) {
   const { spaceId } = await t.prisma.spaceMember.findFirstOrThrow({ where: { userId: user.id } });
   const day = new Date("2026-12-05");
@@ -108,6 +108,26 @@ async function withNewerTables(user: TestUser, entryId: string) {
   await t.prisma.aiUserSpendDay.create({
     data: { userId: user.id, day, spentMicros: 1_500n, requests: 1 },
   });
+  await t.prisma.aiConversation.create({
+    data: {
+      userId: user.id,
+      messageCount: 1,
+      messages: {
+        create: {
+          userId: user.id,
+          position: 1,
+          role: "user",
+          contentCiphertext: t.app
+            .get(FieldCipher)
+            .encrypt(`Pergunta de ${user.id}`, aiMessageContext(user.id)),
+        },
+      },
+    },
+  });
+  await t.prisma.aiMessageDay.create({ data: { userId: user.id, day, count: 1 } });
+  await t.prisma.premiumInterest.create({
+    data: { userId: user.id, month: new Date("2026-12-01") },
+  });
   return { spaceId, goalId: goal.id };
 }
 
@@ -160,7 +180,7 @@ describe("registro das tabelas (combinado do M0)", () => {
 });
 
 describe("exportar os dados (RNF-SEG-36)", () => {
-  it("leva plano, lembretes, parceiros e gasto com a IA, só os da pessoa", async () => {
+  it("leva plano, lembretes, parceiros, conversas com a IA e Premium, só os da pessoa", async () => {
     const { user: ana, entryId } = await withData("novas-ana");
     const { user: bia, entryId: biaEntry } = await withData("novas-bia");
     const { spaceId } = await withNewerTables(ana, entryId);
@@ -183,6 +203,10 @@ describe("exportar os dados (RNF-SEG-36)", () => {
       "PartnerConsent",
       "PartnerLead",
       "AiUserSpendDay",
+      "AiConversation",
+      "AiMessage",
+      "AiMessageDay",
+      "PremiumInterest",
     ]) {
       expect(tables[table], table).toHaveLength(1);
     }
@@ -192,6 +216,9 @@ describe("exportar os dados (RNF-SEG-36)", () => {
     });
     expect(file.text).not.toContain("contato@parceiro.test");
     expect(file.text).not.toContain(`Nome de ${bia.id}`);
+    // A conversa com o assistente sai com o texto aberto, só a da pessoa.
+    expect(tables.AiMessage![0]).toMatchObject({ content: `Pergunta de ${ana.id}`, role: "user" });
+    expect(file.text).not.toContain(`Pergunta de ${bia.id}`);
     expect(tables.BillReminder![0]).toMatchObject({ userId: ana.id });
   });
 

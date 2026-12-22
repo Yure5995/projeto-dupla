@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { EMAIL_CONTEXT } from "../src/auth/auth.constants";
 import {
+  aiMessageContext,
   ENCRYPTED_FIELDS,
   notesContext,
   partnerLeadContext,
@@ -130,6 +131,20 @@ describe("rotação da chave (RNF-SEG-02)", () => {
         totpSecretCiphertext: back.encrypt("SEGREDOFICTICIO", totpSecretContext(user.id)),
       },
     });
+    const conversation = await t.prisma.aiConversation.create({
+      data: {
+        ...owner,
+        messages: {
+          create: {
+            ...owner,
+            position: 1,
+            role: "user",
+            contentCiphertext: back.encrypt("quanto gastei?", aiMessageContext(user.id)),
+          },
+        },
+      },
+      include: { messages: true },
+    });
     const before = await t.prisma.entry.findUniqueOrThrow({ where: { id: entryId } });
 
     const reports = await rotateEncryptedFields(t.prisma, next, { write: true });
@@ -147,6 +162,12 @@ describe("rotação da chave (RNF-SEG-02)", () => {
     const admin = await t.prisma.admin.findUniqueOrThrow({ where: { userId: user.id } });
     expect(onlyNew.decrypt(admin.totpSecretCiphertext!, totpSecretContext(user.id))).toBe(
       "SEGREDOFICTICIO",
+    );
+    const message = await t.prisma.aiMessage.findUniqueOrThrow({
+      where: { id: conversation.messages[0]!.id },
+    });
+    expect(onlyNew.decrypt(message.contentCiphertext, aiMessageContext(user.id))).toBe(
+      "quanto gastei?",
     );
     expect(entry.updatedAt).toEqual(before.updatedAt);
     expect(entry.version).toBe(before.version);
@@ -190,11 +211,13 @@ describe("rotação da chave (RNF-SEG-02)", () => {
     const { user } = await seed();
     const fresh = back.encrypt("editado@exemplo.com", EMAIL_CONTEXT);
     let edited = false;
-    // Antes da primeira gravação da rotação, a API grava um e-mail novo na mesma linha.
+    // A rotação já leu a linha desta pessoa e vai gravar: antes disso, a API grava um e-mail novo nela.
+    // Não serve a primeira gravação qualquer: com mais de um lote de pessoas no banco, esta linha ainda
+    // não teria sido lida.
     const racing = {
       $queryRaw: t.prisma.$queryRaw.bind(t.prisma),
       $executeRaw: async (query: Prisma.Sql) => {
-        if (!edited) {
+        if (!edited && query.values.includes(user.id)) {
           edited = true;
           await t.prisma.user.update({
             where: { id: user.id },

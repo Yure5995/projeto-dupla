@@ -2,6 +2,7 @@ import "reflect-metadata";
 
 import { describe, expect, it } from "vitest";
 
+import { ConversationsController } from "../src/ai/conversations/conversations.controller";
 import { AuthController } from "../src/auth/auth.controller";
 import { EmailChangeController } from "../src/auth/email-change.controller";
 import { DEFAULT_LIMIT, ROUTE_LIMITS } from "../src/common/throttle-limits";
@@ -27,6 +28,7 @@ const ROUTES: [string, (...args: never[]) => unknown, Kind][] = [
   ["POST /v1/me/export", PrivacyController.prototype.exportData, "export"],
   ["POST /v1/me/deletion", PrivacyController.prototype.confirmDeletion, "verifyCode"],
   ["POST /v1/me/profile/cpf", ProfileController.prototype.setCpf, "verifyCode"],
+  ["POST /v1/assistant/conversations/:id/messages", ConversationsController.prototype.send, "ai"],
 ];
 
 describe("limites das rotas caras", () => {
