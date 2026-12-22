@@ -5,6 +5,8 @@ import { FieldCipher } from "../../common/crypto/field-cipher";
 import { PrismaService } from "../../database/prisma.service";
 import { AiClient } from "../ai-client.service";
 import type { AiMessage, AiReply } from "../ai.types";
+import type { EntryProposal } from "../entry-proposals/entry-proposals.schemas";
+import { PROPOSE_ENTRY, proposalFrom } from "../entry-proposals/propose-entry.tool";
 import { AiToolbox } from "../tools/ai-toolbox";
 import { ASSISTANT_INSTRUCTIONS } from "./assistant-instructions";
 import { ConversationErrors } from "./conversations.errors";
@@ -15,6 +17,7 @@ import type {
   SendMessageResult,
 } from "./conversations.schemas";
 import { CONVERSATION_TEXTS as T } from "./conversations.texts";
+import { findInvestmentIssue } from "./investment-guard";
 import { MessageLimitService } from "./message-limit.service";
 
 /** Mensagens numa conversa (da pessoa e do assistente). Passou, a pessoa começa outra. */
@@ -106,8 +109,10 @@ export class ConversationsService {
 
       const receivedAt = new Date();
       let rows: readonly [StoredRow, StoredRow];
+      let proposals: EntryProposal[];
       try {
         const answer = await this.answer(userId, id, text);
+        proposals = answer.proposals;
         rows = await this.save(userId, id, before, lock, receivedAt, text, answer);
       } catch (error) {
         // A IA não respondeu (fora do ar, teto do dia, demora) ou a conversa mudou: nada foi guardado,
@@ -121,6 +126,7 @@ export class ConversationsService {
       return {
         userMessage: this.view(userId, rows[0]),
         assistantMessage: this.view(userId, rows[1]),
+        proposals,
         messagesLeftToday: Math.max(0, this.limit.perDay - slot.used),
       };
     } finally {
@@ -204,13 +210,14 @@ export class ConversationsService {
     userId: string,
     conversationId: string,
     text: string,
-  ): Promise<{ text: string; sources: string[] }> {
+  ): Promise<{ text: string; sources: string[]; proposals: EntryProposal[] }> {
     const messages: AiMessage[] = [
       ...(await this.history(userId, conversationId)),
       { role: "user", text },
     ];
     const tools = this.toolbox.definitions();
     const sources = new Set<string>();
+    const proposals: EntryProposal[] = [];
     let reply: AiReply | undefined;
 
     for (let round = 1; round <= MAX_TOOL_ROUNDS; round++) {
@@ -231,12 +238,23 @@ export class ConversationsService {
       messages.push(...results);
       for (const [index, call] of reply.toolCalls.entries()) {
         const result = results[index];
-        if (result?.role === "tool" && !isToolError(result.result)) sources.add(call.name);
+        if (result?.role !== "tool" || isToolError(result.result)) continue;
+        sources.add(call.name);
+        const proposal = call.name === PROPOSE_ENTRY ? proposalFrom(result.result) : null;
+        if (proposal) proposals.push(proposal);
       }
     }
 
     const answer = reply?.text.trim();
-    return { text: answer ? answer : T.noAnswer, sources: [...sources] };
+    const issue = answer ? findInvestmentIssue(answer) : null;
+    if (issue) {
+      // A resposta da IA não é guardada nem mostrada, e por isso também não volta no histórico.
+      // O gasto proposto junto também sai: a recusa vai sozinha.
+      this.logger.warn({ issue }, "Resposta da IA trocada pela recusa de investimento.");
+      return { text: T.investmentRefusal, sources: [], proposals: [] };
+    }
+    const fallback = proposals.length > 0 ? T.proposalReady : T.noAnswer;
+    return { text: answer ? answer : fallback, sources: [...sources], proposals };
   }
 
   /** As últimas mensagens da conversa, na ordem, só o texto. O resultado das ferramentas não é guardado. */

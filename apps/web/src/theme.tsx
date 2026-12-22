@@ -1,11 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
+import { themeCookie, themeFrom, type Theme } from "./theme-value";
 
-export type Theme = "system" | "light" | "dark";
+// O tema em uso fica no `data-theme` do <html>. O seletor lê dali, e não de um estado próprio, para não
+// mostrar o tema antigo quando a pessoa volta para esta tela pelo histórico.
+function watchTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
 
 export function ThemePicker({ initialTheme }: { initialTheme: Theme }) {
-  const [theme, setTheme] = useState(initialTheme);
+  const theme = useSyncExternalStore(
+    watchTheme,
+    () => themeFrom(document.documentElement.dataset.theme),
+    () => initialTheme,
+  );
 
   return (
     <label className="theme-picker">
@@ -14,10 +25,9 @@ export function ThemePicker({ initialTheme }: { initialTheme: Theme }) {
         value={theme}
         onChange={(event) => {
           const next = event.target.value as Theme;
-          setTheme(next);
           document.documentElement.dataset.theme = next;
           const secure = location.protocol === "https:" ? "; Secure" : "";
-          document.cookie = `rumo_theme=${next}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+          document.cookie = `${themeCookie}=${next}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
         }}
       >
         <option value="system">Sistema</option>

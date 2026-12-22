@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { SignInPrompt, useSignedOut } from "../auth/session-boundary";
 import { Card } from "../components";
 import { lessonsClient, type LessonProgress } from "./client";
 import { lessonKeys } from "./copy";
@@ -15,6 +16,7 @@ export function LessonList() {
   const client = useMemo(() => lessonsClient(), []);
   const [items, setItems] = useState<LessonProgress[] | null>(null);
   const [error, setError] = useState("");
+  const signedOut = useSignedOut();
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -42,7 +44,8 @@ export function LessonList() {
       {client.mock && <p className="muted">{text.mockNotice}</p>}
       <Card title={text.heading} variant="full">
         <p className="muted">{text.intro}</p>
-        {error && (
+        {signedOut && <SignInPrompt />}
+        {!signedOut && error && (
           <div className={styles.problem}>
             <p className={styles.error} role="alert">
               {error}

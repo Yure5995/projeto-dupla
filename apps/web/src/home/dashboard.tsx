@@ -12,6 +12,7 @@ import { copy } from "../copy";
 import { call, type Result } from "../entries/client";
 import { brDate } from "../entries/money";
 import { RumoIndexCard } from "../rumo-index/rumo-index";
+import { Alerts, type Alert } from "./alerts";
 
 interface UpcomingBill {
   id: string;
@@ -30,13 +31,6 @@ interface Summary {
   owed: number;
   debtsWithoutBalance: number;
   upcoming: UpcomingBill[];
-}
-
-/** O que o Início usa da rota de alertas (M3-03). A mensagem já vem pronta da API. */
-interface Alert {
-  kind: string;
-  level: "danger" | "warning";
-  message: string;
 }
 
 type Bill = Pick<InvoiceView, "dueOn" | "total"> & { name: string };
@@ -83,6 +77,11 @@ async function alerts(useApi: boolean): Promise<Result<Alert[]>> {
     return {
       ok: true,
       value: [
+        {
+          kind: "budget_exceeded",
+          level: "danger",
+          message: "Transporte passou do limite do mês: R$ 320,00 de R$ 300,00.",
+        },
         {
           kind: "budget_warning",
           level: "warning",
@@ -147,20 +146,7 @@ export function Dashboard() {
   return (
     <>
       {!useApi && <p className="muted">{text.preview}</p>}
-      {warnings?.ok && warnings.value.length > 0 && (
-        <section aria-label={text.alerts}>
-          <ul className="rows">
-            {warnings.value.map((alert) => (
-              <li
-                key={alert.kind + alert.message}
-                role={alert.level === "danger" ? "alert" : undefined}
-              >
-                {alert.message}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {warnings?.ok && <Alerts alerts={warnings.value} />}
       <div className="grid">
         <Card title={text.balance} variant="hero">
           {!summary ? (
@@ -276,9 +262,7 @@ export function Dashboard() {
               )}
             </>
           ) : (
-            <Link className="auth-link" href="/entrar">
-              {text.signIn}
-            </Link>
+            <p role="alert">{summary.message}</p>
           )}
         </Card>
       </div>

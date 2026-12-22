@@ -1,3 +1,4 @@
+import { todayInSaoPaulo } from "@rumo/motor";
 import {
   call,
   createMockAuthClient,
@@ -8,11 +9,18 @@ import {
   type AuthFailure,
   type AuthResult,
 } from "../auth/client";
+import { exampleMetrics, parseMetrics, type MetricsReport } from "./metrics-data";
 
 // Cliente do painel interno (docs/PAINEL-ADMIN.md). Como no login do app: em produção é sempre a API; fora dela,
 // sem NEXT_PUBLIC_AUTH_API=1, usa dados de exemplo. A sessão do painel não renova: venceu, entra de novo.
 
 export type NextStep = "second_factor_setup" | "second_factor";
+
+/** Quantas turmas (semanas de cadastro, de 1 a 26) e quantos meses (de 1 a 12), contando a atual e o atual. */
+export interface MetricsQuery {
+  cohorts: number;
+  months: number;
+}
 
 export interface AdminClient {
   readonly mock: boolean;
@@ -25,6 +33,8 @@ export interface AdminClient {
   /** O e-mail já vem mascarado da API. */
   me(): Promise<AuthResult<{ email: string }>>;
   revealEmail(): Promise<AuthResult<{ value: string }>>;
+  /** Métricas das hipóteses (M7-05): só números somados, sem quem. */
+  metrics(query: MetricsQuery): Promise<AuthResult<{ report: MetricsReport }>>;
   logout(): Promise<AuthResult<object>>;
 }
 
@@ -76,6 +86,11 @@ export const httpAdminClient: AdminClient = {
     json("/me/email/reveal", undefined, "POST", ({ email }) =>
       typeof email === "string" ? { value: email } : null,
     ),
+  metrics: ({ cohorts, months }) =>
+    json(`/metrics?cohorts=${cohorts}&months=${months}`, undefined, "GET", (data) => {
+      const report = parseMetrics(data);
+      return report ? { report } : null;
+    }),
   logout: () => empty("/logout"),
 };
 
@@ -139,6 +154,14 @@ export function createMockAdminClient(): AdminClient {
       return email.startsWith("erro")
         ? fail("unexpected_error", unexpected)
         : { ok: true, value: email };
+    },
+    async metrics({ cohorts, months }) {
+      if (!open) return ended();
+      const now = new Date();
+      return {
+        ok: true,
+        report: exampleMetrics({ cohorts, months, today: todayInSaoPaulo(now), now }),
+      };
     },
     async logout() {
       open = false;
