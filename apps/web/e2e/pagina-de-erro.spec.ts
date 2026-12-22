@@ -20,7 +20,7 @@ for (const path of ["/nao-existe", "/licoes/nao-existe"]) {
         page.getByRole("heading", { level: 1, name: "Página não encontrada" }),
       ).toBeVisible();
       await expectAccessible(page);
-      await page.getByRole("link", { name: "Ir para o Início" }).click();
+      await page.getByRole("link", { name: "Ir para o Início", exact: true }).click();
       await expect(page.getByRole("heading", { level: 1, name: "Meu mês" })).toBeVisible();
     });
   }
