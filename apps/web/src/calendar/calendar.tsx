@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Card, Money } from "../components";
 import { call } from "../entries/client";
+import { addMonths, monthLabel } from "../entries/money";
 import { calendarCopy as text } from "./copy";
 import styles from "./calendar.module.css";
 
@@ -21,7 +23,6 @@ interface CalendarPage {
   nextCursor: string | null;
 }
 
-const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const date = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
 
 function loadMonth(month: string, cursor?: string) {
@@ -35,16 +36,73 @@ export function Calendar({ today }: { today: string }) {
   const [month, setMonth] = useState(today.slice(0, 7));
   return (
     <>
-      <label className={styles.month}>
-        {text.month}
-        <input
-          type="month"
-          value={month}
-          onChange={(event) => event.target.value && setMonth(event.target.value)}
-        />
-      </label>
+      <nav className={styles.months} aria-label={monthLabel(month)}>
+        <button
+          type="button"
+          className={styles.button}
+          onClick={() => setMonth(addMonths(month, -1))}
+        >
+          <span aria-hidden="true">←</span> {text.previousMonth}
+        </button>
+        <strong aria-live="polite">{monthLabel(month)}</strong>
+        <button
+          type="button"
+          className={styles.button}
+          onClick={() => setMonth(addMonths(month, 1))}
+        >
+          {text.nextMonth} <span aria-hidden="true">→</span>
+        </button>
+      </nav>
       <Month key={month} month={month} today={today} />
     </>
+  );
+}
+
+const groups = ["overdue", "pending", "paid"] as const;
+
+function Item({
+  item,
+  busy,
+  onSettle,
+}: {
+  item: CalendarItem;
+  busy: boolean;
+  onSettle: (item: CalendarItem) => void;
+}) {
+  const income = item.kind === "income";
+  const label = income ? text.income : text.payout;
+  const name = item.description ?? label;
+  const action = income ? text.receive : text.pay;
+  return (
+    <li>
+      <div className={styles.details}>
+        <strong>{name}</strong>
+        <small>
+          {label} · {item.status === "overdue" ? text.wasDue : text.due}{" "}
+          <time dateTime={item.dueOn}>{date.format(new Date(item.dueOn))}</time>
+        </small>
+        {item.paidOn && (
+          <small>
+            {income ? text.received : text.paid}{" "}
+            <time dateTime={item.paidOn}>{date.format(new Date(item.paidOn))}</time>
+          </small>
+        )}
+      </div>
+      <div className={styles.side}>
+        <Money cents={item.amount} className={income ? "positive" : ""} />
+        {item.status !== "paid" && (
+          <button
+            type="button"
+            className={styles.button}
+            disabled={busy}
+            aria-label={`${action}: ${name}`}
+            onClick={() => onSettle(item)}
+          >
+            {action}
+          </button>
+        )}
+      </div>
+    </li>
   );
 }
 
@@ -108,12 +166,18 @@ function Month({ month, today }: { month: string; today: string }) {
 
   return (
     <>
-      {error && <p role="alert">{error}</p>}
-      <p role="status">{message}</p>
-      {!page && !error && <p role="status">{text.loading}</p>}
+      {error && (
+        <p className="card-error" role="alert">
+          {error}
+        </p>
+      )}
+      <p className={styles.status} role="status">
+        {!page && !error ? text.loading : message}
+      </p>
       {!page && error && (
         <button
-          className={styles.action}
+          type="button"
+          className={styles.button}
           onClick={() => {
             setError("");
             setAttempt((value) => value + 1);
@@ -122,49 +186,40 @@ function Month({ month, today }: { month: string; today: string }) {
           {text.retry}
         </button>
       )}
-      {page?.items.length === 0 && <p>{text.empty}</p>}
-      {!!page?.items.length && (
-        <ul className="rows">
-          {page.items.map((item) => {
-            const income = item.kind === "income";
-            const label = income ? text.income : text.payout;
-            const status =
-              item.status === "paid" ? (income ? text.received : text.paid) : text[item.status];
-            return (
-              <li key={item.id}>
-                <div className={styles.itemDetails}>
-                  <strong>{item.description ?? label}</strong>
-                  <p>
-                    {label} · {currency.format(item.amount / 100)} ·{" "}
-                    <time dateTime={item.dueOn}>{date.format(new Date(item.dueOn))}</time>
-                  </p>
-                  <p>
-                    {item.status === "overdue" ? <strong>{status}</strong> : status}
-                    {item.paidOn && (
-                      <>
-                        {" "}
-                        · <time dateTime={item.paidOn}>{date.format(new Date(item.paidOn))}</time>
-                      </>
-                    )}
-                  </p>
-                </div>
-                {item.status !== "paid" && (
-                  <button
-                    className={styles.action}
-                    disabled={busy}
-                    onClick={() => void settle(item)}
-                  >
-                    {income ? text.receive : text.pay}
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+      {page?.items.length === 0 && (
+        <Card title={text.emptyTitle}>
+          <p>{text.empty}</p>
+        </Card>
       )}
+      <div className={styles.groups}>
+        {groups.map((status) => {
+          const items = page?.items.filter((item) => item.status === status) ?? [];
+          if (items.length === 0) return null;
+          return (
+            <section
+              key={status}
+              className={`card ${styles[status]}`}
+              aria-labelledby={`calendar-${status}`}
+            >
+              <h2 id={`calendar-${status}`}>{text.groups[status]}</h2>
+              <ul className={styles.items}>
+                {items.map((item) => (
+                  <Item
+                    key={item.id}
+                    item={item}
+                    busy={busy}
+                    onSettle={(row) => void settle(row)}
+                  />
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
       {page?.nextCursor && (
         <button
-          className={styles.action}
+          type="button"
+          className={styles.button}
           disabled={busy}
           onClick={() => void more(page.nextCursor!)}
         >

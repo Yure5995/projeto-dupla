@@ -1,19 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { parseCents } from "../cards/cards";
 import { Card, Money } from "../components";
+import { parseReais } from "../entries/money";
 import { netWorthClient, type NetWorthItem, type NetWorthView, type OwedLine } from "./client";
 import { netWorthCopy as text } from "./copy";
 
 // Patrimônio (M3-29): o que tem menos o que deve numa tela só (RF-PAT-01) e o cadastro de investimentos e
 // bens com valor (RF-PAT-02). O valor de um item muda por ajuste, que fica no histórico da conta.
-
-/** "R$ 45.000,00", "45000" ou "45.000,5" em centavos; `null` se não for um valor em reais. */
-function parseValue(input: string): number | null {
-  const amount = input.trim().replace(/^R\$\s*/, "");
-  return /^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(amount) ? parseCents(amount) : null;
-}
 
 function Line({ label, cents }: { label: string; cents: number }) {
   return (
@@ -60,7 +54,7 @@ function Items({
 
   async function save(event: FormEvent<HTMLFormElement>, item: NetWorthItem) {
     event.preventDefault();
-    const value = parseValue(String(new FormData(event.currentTarget).get("value") ?? ""));
+    const value = parseReais(String(new FormData(event.currentTarget).get("value") ?? ""));
     if (value === null) return setError(text.badValue);
     if (await onValue(item, value)) {
       setEditing(null);
@@ -142,7 +136,7 @@ export function NetWorth() {
     const form = event.currentTarget;
     const data = new FormData(form);
     const name = String(data.get("name") ?? "").trim();
-    const value = parseValue(String(data.get("value") ?? ""));
+    const value = parseReais(String(data.get("value") ?? ""));
     const kind = data.get("kind") === "asset" ? "asset" : "investment";
     if (!name) return setError(text.badName);
     if (value === null) return setError(text.badValue);

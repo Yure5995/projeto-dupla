@@ -7,6 +7,7 @@ import { Card } from "../components";
 import { legalVersions } from "../legal/content";
 import { authClient, type AuthFailure } from "./client";
 import { authCopy as text } from "./copy";
+import { clearLogin, readLogin, saveCodeSent, saveConsentStep } from "./login-draft";
 import { diagnosisCopy } from "../diagnosis/copy";
 import { clearDiagnosisDraft, hasOpenDiagnosis } from "../diagnosis/draft";
 import { clearOfflineData } from "../offline/clear";
@@ -49,6 +50,20 @@ export function Login() {
   const now = useClock(waitUntil);
   const wait = Math.max(0, Math.ceil((waitUntil - now) / 1000));
 
+  // Volta para a etapa em que a pessoa estava antes de abrir os termos ou recarregar.
+  useEffect(() => {
+    const saved = readLogin();
+    if (!saved) return;
+    const pending = { email: saved.email, remember: saved.remember };
+    if (saved.code) {
+      setView({ phase: "consent", code: saved.code, ...pending });
+      setStatus(text.consentRequired);
+    } else {
+      setView({ phase: "verify", locked: false, ...pending });
+      setStatus(text.codeAlreadySent(saved.email));
+    }
+  }, []);
+
   function show(next: View, announcement = "") {
     setError("");
     setStatus(announcement);
@@ -68,6 +83,7 @@ export function Login() {
     setBusy(false);
     if (!result.ok) return fail(result);
     setWaitUntil(Date.now() + result.resendInSeconds * 1000);
+    saveCodeSent(pending.email, pending.remember);
     show({ phase: "verify", locked: false, ...pending }, announcement);
   }
 
@@ -98,13 +114,16 @@ export function Login() {
     });
     setBusy(false);
     if (result.ok) {
+      clearLogin();
       const message = result.isNewUser ? text.accountCreated : text.signedIn;
       return show({ phase: "complete", isNewUser: result.isNewUser, ...pending }, message);
     }
     // Conta nova: o código não é gasto, e o mesmo verify volta com o aceite.
     if (result.code === "consent_required") {
+      saveConsentStep(code);
       return show({ phase: "consent", code, ...pending }, text.consentRequired);
     }
+    if (deadCode.has(result.code)) clearLogin();
     setView({ phase: "verify", locked: deadCode.has(result.code), ...pending });
     fail(result);
   }
@@ -136,6 +155,11 @@ export function Login() {
     if (!result.ok) return fail(result);
     clearDiagnosisDraft();
     show({ phase: "email" }, text.signedOut);
+  }
+
+  function changeEmail() {
+    clearLogin();
+    show({ phase: "email" });
   }
 
   const errorProps = error ? { "aria-describedby": "auth-error" } : {};
@@ -209,19 +233,13 @@ export function Login() {
             <p>{text.consentIntro}</p>
             <ul className="consent-links">
               <li>
-                <Link href="/termos" target="_blank" rel="noopener">
-                  {text.termsLink}
-                </Link>
+                <Link href="/termos">{text.termsLink}</Link>
               </li>
               <li>
-                <Link href="/privacidade" target="_blank" rel="noopener">
-                  {text.privacyLink}
-                </Link>
+                <Link href="/privacidade">{text.privacyLink}</Link>
               </li>
               <li>
-                <Link href="/meus-dados" target="_blank" rel="noopener">
-                  {text.dataLink}
-                </Link>
+                <Link href="/meus-dados">{text.dataLink}</Link>
               </li>
             </ul>
             <label className="auth-check">
@@ -257,7 +275,7 @@ export function Login() {
           </p>
         )}
         {(view.phase === "verify" || view.phase === "consent") && (
-          <button className="auth-back" type="button" onClick={() => show({ phase: "email" })}>
+          <button className="auth-back" type="button" onClick={changeEmail}>
             {text.back}
           </button>
         )}

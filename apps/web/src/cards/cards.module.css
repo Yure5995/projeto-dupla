@@ -1,0 +1,55 @@
+/* Cartões: confirmação de arquivar, arquivados e os campos de escolha da compra (#351 e #352). */
+.confirm {
+  flex-basis: 100%;
+  padding: 16px;
+  border: 2px solid var(--danger);
+  border-radius: 16px;
+}
+.confirm p {
+  margin: 0;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.confirm .danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  font-weight: 700;
+}
+.status:empty {
+  margin: 0;
+}
+.undo {
+  min-height: 48px;
+  margin-left: 8px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 750;
+  color: var(--blue);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.undo:focus-visible,
+.form select:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.form select {
+  min-height: 48px;
+  width: 100%;
+  border: 2px solid var(--muted);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font: inherit;
+  background: var(--paper);
+  color: var(--ink);
+}
