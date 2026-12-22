@@ -254,7 +254,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [x] **RF-ADM-02** Ver as métricas das hipóteses (seção 8 deste documento): diagnóstico concluído, mudança de caminho, uso na semana 4, encaminhamentos, cliques no Premium.
 - [x] **RF-ADM-03** Ver e atualizar os encaminhamentos a parceiros.
 - [x] **RF-ADM-04** Cadastrar parceiros, taxas e comissões.
-- [ ] **RF-ADM-05** ⏬ Revisar uma amostra de conversas da IA (sem mostrar dados que identifiquem a pessoa).
+- [x] **RF-ADM-05** ⏬ Revisar uma amostra de conversas da IA (sem mostrar dados que identifiquem a pessoa).
 
 ### 3.14 Ideias aprovadas em 2026-12-18
 As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do código é o mesmo número da ideia.

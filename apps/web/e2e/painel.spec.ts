@@ -127,6 +127,7 @@ test("layout próprio: sem as 5 abas, sem link no app, e sair volta para a entra
     "Encaminhamentos",
     "Parceiros",
     "Métricas",
+    "Conversas da IA",
   ]);
   await page.getByRole("button", { name: "Sair do painel" }).click();
   await expect(page.getByRole("status")).toHaveText("Você saiu do painel.");

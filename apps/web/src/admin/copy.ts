@@ -10,6 +10,7 @@ export const adminCopy = {
     { href: "/painel/encaminhamentos", label: "Encaminhamentos" },
     { href: "/painel/parceiros", label: "Parceiros" },
     { href: "/painel/metricas", label: "Métricas" },
+    { href: "/painel/conversas", label: "Conversas da IA" },
   ],
   logout: "Sair do painel",
   signedOut: "Você saiu do painel.",
