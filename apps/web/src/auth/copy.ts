@@ -1,6 +1,11 @@
 export const authCopy = {
   title: "Acessar minha conta",
   open: "Entrar",
+  signedOutNotice: {
+    title: "Entre para continuar",
+    heading: "Você não está na sua conta",
+    description: "Entre para ver seus dados. Depois você volta para esta tela.",
+  },
   label: "Entrar com código por e-mail",
   intro: "Digite seu e-mail. Enviamos um código de 6 números para você entrar ou criar a conta.",
   mockNotice:

@@ -1,4 +1,4 @@
-// Textos da tela de lembretes (M6-05, RF-LEM-03), para a pessoa ler.
+// Textos da tela de lembretes (M6-05, M6-06, RF-LEM-03), para a pessoa ler.
 export const reminderCopy = {
   title: "Lembretes",
   open: "Escolher lembretes",
@@ -25,6 +25,8 @@ export const reminderCopy = {
   hour: "A partir de",
   hourLabel: (hour: number) => `${String(hour).padStart(2, "0")}:00`,
   hourHint: "Horário de Brasília. O aviso chega até uma hora depois do horário escolhido.",
+  failure: (when: string) =>
+    `O último aviso, de ${when}, não foi enviado. Tentamos de novo a cada hora enquanto o lembrete estiver ligado.`,
   save: "Salvar",
   saving: "Salvando…",
   saved: (title: string) => `Lembrete "${title}" salvo.`,

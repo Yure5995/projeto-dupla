@@ -102,7 +102,7 @@ Todas funcionam em Mac, Windows e Linux. Conferir as versões atuais na hora de 
 - [ ] **RF-CON-02** Entrar e sair da conta; continuar logado no mesmo aparelho.
 - [x] **RF-CON-03** Recuperar o acesso se perder o código ou trocar de celular.
 - [ ] **RF-CON-05** Aceitar termos de uso e política de privacidade, com data e versão do texto registradas.
-- [ ] **RF-CON-06** Ver, em linguagem simples, quais dados o app guarda e para quê.
+- [x] **RF-CON-06** Ver, em linguagem simples, quais dados o app guarda e para quê.
 - [ ] **RF-CON-07** Baixar todos os seus dados (LGPD).
 - [ ] **RF-CON-08** Apagar a conta e todos os dados (LGPD), com confirmação.
 - [x] **RF-CON-09** Editar perfil: nome e cidade.
@@ -162,9 +162,9 @@ O controle financeiro é a aba principal e a parte mais completa do MVP. O plane
 - [x] **RF-CAT-03** Categorias de entrada separadas (salário, extra, reembolso, rendimento).
 
 **Contas a pagar e a receber**
-- [ ] **RF-CAL-01** Calendário do mês com o que vence e o que vai entrar.
-- [ ] **RF-CAL-02** Marcar como pago ou recebido em um toque, com a data.
-- [ ] **RF-CAL-03** Destacar contas atrasadas.
+- [x] **RF-CAL-01** Calendário do mês com o que vence e o que vai entrar.
+- [x] **RF-CAL-02** Marcar como pago ou recebido em um toque, com a data.
+- [x] **RF-CAL-03** Destacar contas atrasadas.
 
 **Assinaturas**
 - [x] **RF-ASS-01** Lista das assinaturas (streaming, academia, apps) com o total por mês e por ano.
@@ -240,18 +240,18 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 
 ### 3.10 Lembretes
 - [ ] **RF-LEM-01** Lembrete de conta a vencer.
-- [ ] **RF-LEM-02** Lembrete de aporte da meta.
-- [ ] **RF-LEM-03** A pessoa escolhe o canal e o horário, e pode desligar. Começa por e-mail; notificação no iPhone só funciona com o app instalado; WhatsApp 🟡.
+- [x] **RF-LEM-02** Lembrete de aporte da meta.
+- [x] **RF-LEM-03** A pessoa escolhe o canal e o horário, e pode desligar. Começa por e-mail; notificação no iPhone só funciona com o app instalado; WhatsApp 🟡.
 
 ### 3.11 Índice Rumo (simples)
 - [x] **RF-IND-01** Nota simples de organização + progresso da meta, com explicação de como melhorar.
 
 ### 3.12 Teste do Premium
-- [ ] **RF-PRE-01** Botão "Quero o Premium" com preço, sem cobrança; registra o clique e agradece.
+- [x] **RF-PRE-01** Botão "Quero o Premium" com preço, sem cobrança; registra o clique e agradece.
 
 ### 3.13 Painel interno (só para vocês dois)
 - [x] **RF-ADM-01** Login separado, só para administradores.
-- [ ] **RF-ADM-02** Ver as métricas das hipóteses (seção 8 deste documento): diagnóstico concluído, mudança de caminho, uso na semana 4, encaminhamentos, cliques no Premium.
+- [x] **RF-ADM-02** Ver as métricas das hipóteses (seção 8 deste documento): diagnóstico concluído, mudança de caminho, uso na semana 4, encaminhamentos, cliques no Premium.
 - [x] **RF-ADM-03** Ver e atualizar os encaminhamentos a parceiros.
 - [x] **RF-ADM-04** Cadastrar parceiros, taxas e comissões.
 - [ ] **RF-ADM-05** ⏬ Revisar uma amostra de conversas da IA (sem mostrar dados que identifiquem a pessoa).
@@ -389,7 +389,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 - [ ] **RNF-API-04** Entrada validada pelos schemas de `packages/tipos` (lista de campos permitidos, nada a mais); erros sempre no mesmo formato (código, mensagem simples, campo).
 - [ ] **RNF-API-05** Autenticação que funcione em web e mobile: token de acesso curto + token de renovação.
       Na web, guardado em cookie `httpOnly`; no React Native, no armazenamento seguro do aparelho.
-- [ ] **RNF-API-06** Nada na API depende de recurso exclusivo do navegador (o mesmo endpoint serve web, WhatsApp e mobile).
+- [x] **RNF-API-06** Nada na API depende de recurso exclusivo do navegador (o mesmo endpoint serve web, WhatsApp e mobile).
 - [ ] **RNF-API-07** Uma fonte só para os contratos: schemas em `packages/tipos`, usados para validar a API, gerar o Swagger e montar os formulários da web e do app.
 - [ ] **RNF-API-08** Listas paginadas; datas em ISO 8601 com fuso `America/Sao_Paulo` na exibição.
 - [ ] **RNF-API-09** Limite de requisições por usuário e por IP (proteção contra abuso).
@@ -397,7 +397,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 
 ### 4.2 Motor de cálculo
 - [ ] **RNF-MOT-01** Pacote TypeScript puro, sem NestJS nem React, usado pela API e pelo front.
-- [ ] **RNF-MOT-02** Dinheiro sempre em **centavos inteiros**, nunca em número quebrado (float); regra de arredondamento única e documentada.
+- [x] **RNF-MOT-02** Dinheiro sempre em **centavos inteiros**, nunca em número quebrado (float); regra de arredondamento única e documentada.
 - [ ] **RNF-MOT-03** Mesmo dado de entrada → mesmo resultado, sempre (sem data ou aleatório escondido).
 - [ ] **RNF-MOT-04** Testes com casos reais conferidos à mão (financiamento Price/SAC, consórcio com lance, juntar com rendimento).
 - [ ] **RNF-MOT-05** Cobertura de testes de 90% ou mais no motor.
@@ -408,7 +408,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 - [ ] **RNF-SEG-02** Banco e backups criptografados em disco. Criptografia na aplicação (AES-256-GCM, chave em cofre, com rotação) só em texto livre sensível, conversas da IA, e-mail e telefone; valores usados em somas e relatórios ficam protegidos pelo controle de acesso.
 - [ ] **RNF-SEG-03** Guardar só o necessário. 🟡 (D-17) Sem CPF no MVP; se um parceiro exigir, pedir só no momento do encaminhamento.
 - [ ] **RNF-SEG-04** Logs sem dados financeiros nem dados pessoais.
-- [ ] **RNF-SEG-05** Segredos só em variáveis de ambiente (nunca no git); `.env.example` com os nomes.
+- [x] **RNF-SEG-05** Segredos só em variáveis de ambiente (nunca no git); `.env.example` com os nomes.
 - [ ] **RNF-SEG-06** Consentimentos registrados com data, versão do texto e finalidade.
 - [ ] **RNF-SEG-07** Exportar e apagar dados funcionando de ponta a ponta. Combinado no M0: cada módulo novo já registra as suas tabelas na exportação e na exclusão.
 - [ ] **RNF-SEG-08** Encarregado de dados (DPO) nomeado e contato publicado.
@@ -468,7 +468,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 - [ ] **RNF-ACE-01** Seguir WCAG 2.2 nível AA.
 - [ ] **RNF-ACE-04** Funcionar com leitor de tela e com o zoom do celular.
 - [ ] **RNF-ACE-05** Sem tempo limite curto para preencher nada.
-- [ ] **RNF-ACE-06** Valores sempre em `R$ 1.234,56` (formato brasileiro).
+- [x] **RNF-ACE-06** Valores sempre em `R$ 1.234,56` (formato brasileiro).
 - [ ] **RNF-ACE-07** Textos das telas fora do código das telas (num arquivo de textos), para o 60+ e o Kids poderem ter linguagem própria depois.
 
 ### 4.5 Desempenho e disponibilidade
@@ -479,22 +479,22 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 
 ### 4.6 Qualidade e fluxo da dupla
 - [ ] **RNF-QUA-01** TypeScript em modo estrito em todos os pacotes.
-- [ ] **RNF-QUA-02** Lint e formatação iguais para os dois (mesma configuração, rodando no CI).
+- [x] **RNF-QUA-02** Lint e formatação iguais para os dois (mesma configuração, rodando no CI).
 - [x] **RNF-QUA-03** Testes de integração da API com banco de teste real, para todo endpoint que mexe em dinheiro ou em dados pessoais.
-- [ ] **RNF-QUA-04** Testes de ponta a ponta (Playwright): cadastro → conta → lançamento → saldo no Início; e, a partir do M4, diagnóstico → meta → comparador → parceiro.
+- [x] **RNF-QUA-04** Testes de ponta a ponta (Playwright): cadastro → conta → lançamento → saldo no Início; e, a partir do M4, diagnóstico → meta → comparador → parceiro.
 - [ ] **RNF-QUA-05** CI roda lint, verificação de tipos, testes e build em todo PR; PR só entra com tudo verde.
-- [ ] **RNF-QUA-06** Funciona em Mac, Windows e Linux (regras do `CLAUDE.md`).
-- [ ] **RNF-QUA-07** Versões de Node e do gerenciador de pacotes fixadas no projeto.
+- [x] **RNF-QUA-06** Funciona em Mac, Windows e Linux (regras do `CLAUDE.md`).
+- [x] **RNF-QUA-07** Versões de Node e do gerenciador de pacotes fixadas no projeto.
 - [x] **RNF-QUA-08** Teste automático de acessibilidade (axe) nas telas principais.
 - [ ] **RNF-QUA-09** Ambiente local que roda igual no Mac e no Windows (ex.: banco de desenvolvimento na nuvem, um por pessoa, em vez de Docker).
-- [ ] **RNF-QUA-10** O CI roda também no Windows.
+- [x] **RNF-QUA-10** O CI roda também no Windows.
 
 ### 4.7 Operação e custos
 - [ ] **RNF-OPE-01** Três ambientes: local, homologação e produção, com bancos separados.
 - [ ] **RNF-OPE-02** Deploy automático da homologação a cada merge na `main`.
 - [ ] **RNF-OPE-03** Monitoramento de erros (front e API) e rota de saúde (`/health`).
 - [ ] **RNF-OPE-04** Medir custo por usuário de IA e WhatsApp; limite diário por usuário.
-- [ ] **RNF-OPE-05** Eventos de uso para as métricas das hipóteses, sem dados pessoais.
+- [x] **RNF-OPE-05** Eventos de uso para as métricas das hipóteses, sem dados pessoais.
 
 ### 4.8 Regulatório e conteúdo
 - [ ] **RNF-REG-01** Textos do comparador, contrato com parceiros e forma de mostrar a comissão revisados por advogado antes do beta.
@@ -513,7 +513,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 - [x] **RNF-DAD-08** Recorrência guarda a regra e gera as ocorrências até alguns meses à frente; ao editar, a pessoa escolhe "só esta" ou "esta e as próximas".
 - [ ] **RNF-DAD-09** Edição simultânea em dois aparelhos: coluna de versão; quem salvou por último recebe aviso (409). Pagamento de fatura e conciliação numa transação só.
 - [x] **RNF-DAD-10** Lançamento apagado vai para uma lixeira (exclusão lógica), e mudanças em valores ficam registradas (quem, quando, valor antigo e novo).
-- [ ] **RNF-DAD-11** O motor no front só serve para pré-visualizar. O que é salvo (plano, orçamento sugerido) é recalculado na API com a versão do motor e as premissas.
+- [x] **RNF-DAD-11** O motor no front só serve para pré-visualizar. O que é salvo (plano, orçamento sugerido) é recalculado na API com a versão do motor e as premissas.
 - [ ] **RNF-DAD-12** Migrações: no máximo uma por PR; antes de subir, trazer a `main` e gerar a migração de novo se a `main` tiver outra; só para frente; schema do banco dividido em um arquivo por área.
 - [x] **RNF-DAD-13** Um agendador de tarefas único (recorrências, lembretes, avisos de orçamento, fechamento do mês), montado até o M2.
 
@@ -571,7 +571,7 @@ durante o M4, nomear o encarregado de dados (RNF-SEG-08), e a verificação da e
 - [x] **D-16** (2026-12-15) Metas de cada métrica para o novo foco: tabela da seção 8.
 - [ ] **D-17** (antes do M4) CPF: proposta é não coletar no MVP, e só pedir no encaminhamento se o parceiro exigir.
 - [ ] **D-18** (no fim, com o resto do MVP pronto; decidido em 2026-12-18) Provedor de IA e de transcrição (sem treino com os dados, retenção mínima, custo) e a lista do que pode e do que não pode ir para a IA (RNF-SEG-26, 27). Inclui: IA paga por uso ou servidor próprio, teto de gasto por pessoa e se foto de nota, boleto, contrato e proposta pode ir. Até lá, a RNF-SEG-26 vale como está. Tarefa M5-01.
-- [ ] **D-19** (antes do M6) Preço do Premium que o botão mostra e o que ele promete, só para medir o interesse, sem cobrança (RF-PRE-01, seção 8). Tarefa M6-01.
+- [x] **D-19** (2026-12-21) Preço do Premium que o botão mostra e o que ele promete, só para medir o interesse, sem cobrança (RF-PRE-01, seção 8). Tarefa M6-01.
 - [ ] **D-20** (antes do M7) Tabela de retenção com o prazo de cada dado, segundo fator do painel interno e encarregado de dados (DPO) com o contato publicado (RNF-SEG-08, 10, 34, 40). Tarefa M7-01.
 - [ ] **D-21** (antes das ideias com mais de uma pessoa) Quem vê o quê nos dados compartilhados (casal, pais e filhos, grupos) e como sair do grupo.
 - [ ] **D-22** (antes do RF-IDE-43) Meio de pagamento do Rumo Plus e o que é grátis. O preço é a D-19.
