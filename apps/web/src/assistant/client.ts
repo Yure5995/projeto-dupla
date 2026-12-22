@@ -1,4 +1,6 @@
+import { todayInSaoPaulo } from "@rumo/motor";
 import { fetchWithSession } from "../auth/session-fetch";
+import type { EntryProposal } from "../entry-proposals/client";
 import { assistantCopy as text } from "./copy";
 
 // Cliente da conversa com o assistente (M5-04, `/v1/assistant/conversations`). Como nas outras telas: em
@@ -28,6 +30,8 @@ export interface Conversation extends ConversationSummary {
 export interface Sent {
   userMessage: ChatMessage;
   assistantMessage: ChatMessage;
+  /** Gastos para a pessoa confirmar (M5-07). Só vêm aqui: a conversa guardada não os traz. */
+  proposals: EntryProposal[];
   messagesLeftToday: number;
 }
 
@@ -35,6 +39,8 @@ export interface Sent {
 export type Reply<T> = { ok: true; value: T } | { ok: false; message: string; code: string };
 
 export const UNAVAILABLE = "assistant_unavailable";
+/** Nome, em `sources`, da ferramenta que propõe um gasto (M5-07). */
+export const PROPOSE_ENTRY = "propor_lancamento";
 
 export interface AssistantClient {
   readonly mock: boolean;
@@ -45,16 +51,23 @@ export interface AssistantClient {
   remove(id: string): Promise<Reply<null>>;
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<Reply<T>> {
+/** Chamada às rotas `/v1/assistant`. */
+export async function assistantRequest<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  headers: Record<string, string> = {},
+): Promise<Reply<T>> {
   let response: Response;
   try {
-    response = await fetchWithSession(`/api/v1/assistant/conversations${path}`, {
+    response = await fetchWithSession(`/api/v1/assistant${path}`, {
       method,
       credentials: "include",
       headers: {
         // Contra CSRF: sem este cabeçalho a API responde 403.
         "X-Requested-With": "rumo",
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...headers,
       },
       body: body === undefined ? null : JSON.stringify(body),
     });
@@ -74,6 +87,9 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return { ok: true, value: data as T };
 }
 
+const request = <T>(method: string, path: string, body?: unknown) =>
+  assistantRequest<T>(method, `/conversations${path}`, body);
+
 const httpClient: AssistantClient = {
   mock: false,
   async list() {
@@ -86,7 +102,27 @@ const httpClient: AssistantClient = {
   remove: (id) => request("DELETE", `/${id}`),
 };
 
-function mockAnswer(message: string): { text: string; sources: string[] } {
+interface MockAnswer {
+  text: string;
+  sources: string[];
+  proposals?: EntryProposal[];
+}
+
+function mockAnswer(message: string): MockAnswer {
+  const spent = /gastei\s+(?:r\$\s*)?(\d{1,6})/i.exec(message);
+  if (spent)
+    return {
+      text: text.mock.proposal,
+      sources: [PROPOSE_ENTRY],
+      proposals: [
+        {
+          amount: Number(spent[1]) * 100,
+          date: todayInSaoPaulo(new Date()),
+          accountId: /conta corrente/i.test(message) ? "conta-1" : null,
+          categoryId: /mercado/i.test(message) ? "cat-mercado" : null,
+        },
+      ],
+    };
   if (/invest|aç(ão|ões)|bitcoin/i.test(message))
     return { text: text.mock.investment, sources: [] };
   if (/tenho|saldo/i.test(message)) return { text: text.mock.balances, sources: ["saldos"] };
@@ -146,7 +182,15 @@ function createMockClient(): AssistantClient {
       };
       conversations = [updated, ...conversations.filter((item) => item.id !== id)];
       left = Math.max(0, left - 1);
-      return { ok: true, value: { userMessage, assistantMessage, messagesLeftToday: left } };
+      return {
+        ok: true,
+        value: {
+          userMessage,
+          assistantMessage,
+          proposals: answer.proposals ?? [],
+          messagesLeftToday: left,
+        },
+      };
     },
     async remove(id) {
       conversations = conversations.filter((item) => item.id !== id);
