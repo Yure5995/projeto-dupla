@@ -247,7 +247,7 @@ A meta de compra e o comparador ficam numa aba própria e usam os números do co
 - [x] **RF-IND-01** Nota simples de organização + progresso da meta, com explicação de como melhorar.
 
 ### 3.12 Teste do Premium
-- [ ] **RF-PRE-01** Botão "Quero o Premium" com preço, sem cobrança; registra o clique e agradece.
+- [x] **RF-PRE-01** Botão "Quero o Premium" com preço, sem cobrança; registra o clique e agradece.
 
 ### 3.13 Painel interno (só para vocês dois)
 - [x] **RF-ADM-01** Login separado, só para administradores.
@@ -494,7 +494,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 - [ ] **RNF-OPE-02** Deploy automático da homologação a cada merge na `main`.
 - [ ] **RNF-OPE-03** Monitoramento de erros (front e API) e rota de saúde (`/health`).
 - [ ] **RNF-OPE-04** Medir custo por usuário de IA e WhatsApp; limite diário por usuário.
-- [ ] **RNF-OPE-05** Eventos de uso para as métricas das hipóteses, sem dados pessoais.
+- [x] **RNF-OPE-05** Eventos de uso para as métricas das hipóteses, sem dados pessoais.
 
 ### 4.8 Regulatório e conteúdo
 - [ ] **RNF-REG-01** Textos do comparador, contrato com parceiros e forma de mostrar a comissão revisados por advogado antes do beta.
@@ -571,7 +571,7 @@ durante o M4, nomear o encarregado de dados (RNF-SEG-08), e a verificação da e
 - [x] **D-16** (2026-12-15) Metas de cada métrica para o novo foco: tabela da seção 8.
 - [ ] **D-17** (antes do M4) CPF: proposta é não coletar no MVP, e só pedir no encaminhamento se o parceiro exigir.
 - [ ] **D-18** (no fim, com o resto do MVP pronto; decidido em 2026-12-18) Provedor de IA e de transcrição (sem treino com os dados, retenção mínima, custo) e a lista do que pode e do que não pode ir para a IA (RNF-SEG-26, 27). Inclui: IA paga por uso ou servidor próprio, teto de gasto por pessoa e se foto de nota, boleto, contrato e proposta pode ir. Até lá, a RNF-SEG-26 vale como está. Tarefa M5-01.
-- [ ] **D-19** (antes do M6) Preço do Premium que o botão mostra e o que ele promete, só para medir o interesse, sem cobrança (RF-PRE-01, seção 8). Tarefa M6-01.
+- [x] **D-19** (2026-12-21) Preço do Premium que o botão mostra e o que ele promete, só para medir o interesse, sem cobrança (RF-PRE-01, seção 8). Tarefa M6-01.
 - [ ] **D-20** (antes do M7) Tabela de retenção com o prazo de cada dado, segundo fator do painel interno e encarregado de dados (DPO) com o contato publicado (RNF-SEG-08, 10, 34, 40). Tarefa M7-01.
 - [ ] **D-21** (antes das ideias com mais de uma pessoa) Quem vê o quê nos dados compartilhados (casal, pais e filhos, grupos) e como sair do grupo.
 - [ ] **D-22** (antes do RF-IDE-43) Meio de pagamento do Rumo Plus e o que é grátis. O preço é a D-19.
