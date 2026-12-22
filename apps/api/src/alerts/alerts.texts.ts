@@ -12,4 +12,12 @@ export const ALERT_TEXTS = {
     `${name} passou do limite do mês: ${formatBRL(spent)} de ${formatBRL(limit)}.`,
   budgetWarning: (name: string, used: number, spent: MoneyCents, limit: MoneyCents) =>
     `${name} chegou a ${percent(used)} do limite do mês: ${formatBRL(spent)} de ${formatBRL(limit)}.`,
+  unusualBill: (
+    name: string | null,
+    above: number,
+    amount: MoneyCents,
+    average: MoneyCents,
+    bills: number,
+  ) =>
+    `${name ?? "Uma conta do mês"} veio ${percent(above)} acima do normal: ${formatBRL(amount)}. A média das últimas ${bills} contas é ${formatBRL(average)}.`,
 } as const;
