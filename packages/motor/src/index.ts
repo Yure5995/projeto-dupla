@@ -43,6 +43,7 @@ export * from "./cash-flow-what-if.js";
 export * from "./budget.js";
 export * from "./debt-overview.js";
 export * from "./consortium.js";
+export * from "./cash-or-installments.js";
 export * from "./comparator.js";
 export * from "./monthly-surplus.js";
 export * from "./goal-progress.js";
