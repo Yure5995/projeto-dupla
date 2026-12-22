@@ -494,7 +494,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 - [ ] **RNF-OPE-02** Deploy automático da homologação a cada merge na `main`.
 - [ ] **RNF-OPE-03** Monitoramento de erros (front e API) e rota de saúde (`/health`).
 - [ ] **RNF-OPE-04** Medir custo por usuário de IA e WhatsApp; limite diário por usuário.
-- [ ] **RNF-OPE-05** Eventos de uso para as métricas das hipóteses, sem dados pessoais.
+- [x] **RNF-OPE-05** Eventos de uso para as métricas das hipóteses, sem dados pessoais.
 
 ### 4.8 Regulatório e conteúdo
 - [ ] **RNF-REG-01** Textos do comparador, contrato com parceiros e forma de mostrar a comissão revisados por advogado antes do beta.

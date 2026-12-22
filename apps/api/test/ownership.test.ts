@@ -1249,6 +1249,7 @@ const cases: Record<string, Case> = {
   "POST /v1/admin/second-factor/confirm": adminOnly("post", "/v1/admin/second-factor/confirm", {
     code: "123456",
   }),
+  "GET /v1/admin/metrics": adminOnly("get", "/v1/admin/metrics"),
   "GET /v1/admin/partner-leads": adminOnly("get", "/v1/admin/partner-leads"),
   "PATCH /v1/admin/partner-leads/:id": async (ana, bia) => {
     const { leadId } = await anaLead(ana);
