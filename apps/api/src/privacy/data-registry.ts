@@ -81,6 +81,11 @@ export const DATA_REGISTRY: Record<Prisma.ModelName, TablePolicy> = {
   PartnerConsent: { export: "user", erase: "user" },
   PartnerLead: { export: "user", erase: "user" },
   AiUserSpendDay: { export: "user", erase: "user" },
+  // As conversas com o assistente são da pessoa, não do espaço; o texto sai decifrado.
+  AiConversation: { export: "user", erase: "user" },
+  AiMessage: { export: "user", erase: "user" },
+  AiMessageDay: { export: "user", erase: "user" },
+  PremiumInterest: { export: "user", erase: "user" },
   AiSpendDay: {
     export: "none",
     erase: "kept",
