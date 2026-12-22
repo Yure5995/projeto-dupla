@@ -40,6 +40,7 @@ import { AdminPartnersModule } from "./partners/admin-partners.module";
 import { PartnerLeadsModule } from "./partners/partner-leads.module";
 import { PlansModule } from "./plans/plans.module";
 import { PremiumModule } from "./premium/premium.module";
+import { PrivacyModule } from "./privacy/privacy.module";
 import { ProfileModule } from "./profile/profile.module";
 import { RecurrencesModule } from "./recurrences/recurrences.module";
 import { RemindersModule } from "./reminders/reminders.module";
@@ -86,6 +87,7 @@ const env = readEnv();
     NetWorthModule,
     PlansModule,
     SecurityAuditModule,
+    PrivacyModule,
     RumoIndexModule,
     ReportsModule,
     AiModule,
