@@ -6,7 +6,7 @@ export type InvestmentIssue = "recommendation" | "promise";
 
 /** Produtos de investimento, já sem acento e em minúsculas. `(?<!conta )`: conta poupança é conta do app. */
 const PRODUCT =
-  /\b(?:acoes|acao d[aeo]s?|fundos?(?! de (?:emergencia|reserva))|fiis?|etfs?|bdrs?|cdbs?|rdbs?|lcis?|lcas?|cris?|cras?|debentures?|tesouro (?:direto|selic|ipca|prefixado|reserva|renda|educa)|titulos? (?:publicos?|privados?|do tesouro)|bitcoins?|btc|ethereum|eth|cripto\w*|(?<!conta )poupanca|previdencia privada|renda (?:fixa|variavel)|corretoras?|bolsa de valores|dolar(?:es)?|ouro)\b/;
+  /\b(?:acoes|acao d[aeo]s?|fundos?(?! de (?:emergencia|reserva))|fiis?|etfs?|bdrs?|cdbs?|rdbs?|lcis?|lcas?|cris?|cras?|debentures?|tesouro|titulos? (?:publicos?|privados?|do tesouro)|bitcoins?|btc|ethereum|eth|cripto\w*|(?<!conta )poupanca|previdencia privada|renda (?:fixa|variavel)|corretoras?|bolsa de valores|dolar(?:es)?|ouro)\b/;
 /** Código de ação ou fundo na bolsa: PETR4, MXRF11. */
 const TICKER = /\b[a-z]{4}(?:3|4|5|6|11|34)\b/;
 
@@ -46,6 +46,9 @@ const YIELD =
  */
 const ASSUMPTION =
   /\b(?:premissas?|plano (?:de juntar|escolhido)|seu plano|simulacao|comparador|considerando|supondo)\b/;
+
+/** Investimento sem nome ("essa aplicação vai render") também não é o plano da pessoa. */
+const GENERIC_PRODUCT = /\b(?:investimentos?|aplicac(?:ao|oes)|titulos?|papel|papeis)\b/;
 
 const NEGATION = "(?:nao|nunca|jamais|nem|nenhum|nenhuma|ninguem|desconfie|cuidado|golpe)";
 /** Negação na mesma oração, em qualquer distância: "não posso dizer em qual fundo você deve investir". */
@@ -101,7 +104,8 @@ export function findInvestmentIssue(reply: string): InvestmentIssue | null {
     if (PROMISES.some((pattern) => affirms(clause, pattern, NEGATED))) return "promise";
     // A premissa pode ter sido dita na frase anterior.
     const context = `${clauses[index - 1] ?? ""} ${clause}`;
-    const explainsPlan = ASSUMPTION.test(context) && !product(context);
+    const explainsPlan =
+      ASSUMPTION.test(context) && !product(context) && !GENERIC_PRODUCT.test(context);
     if (!explainsPlan && affirms(clause, YIELD, NEGATED)) return "promise";
   }
   return null;

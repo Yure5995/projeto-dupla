@@ -195,6 +195,9 @@ it.each([
   "Seu dinheiro vai render muito.",
   "Supondo que você confie em mim, o fundo Alfa vai render 5% ao mês.",
   "Seu plano é seguro e sem risco.",
+  "O plano usa a premissa de 1%. O Tesouro vai render 2% ao mês.",
+  "O plano usa a premissa de 1%. Esse investimento vai render 2% ao mês.",
+  "Com a premissa de 1%, a aplicação vai render R$ 300,00.",
 ])("continua trocando: %s", (reply) => {
   expect(findInvestmentIssue(reply)).not.toBeNull();
 });
