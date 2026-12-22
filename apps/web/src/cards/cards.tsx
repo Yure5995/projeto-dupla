@@ -4,24 +4,12 @@ import { formatBRL, invoiceForPurchase, todayInSaoPaulo } from "@rumo/motor";
 import { moneyCentsSchema } from "@rumo/tipos";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Card, Money } from "../components";
+import { parseReais } from "../entries/money";
 import { cardsClient, type CardView } from "./client";
 import { cardCopy as text } from "./copy";
 import { Invoices } from "./invoices";
 
 // Cadastro e lista de cartões (M2-08, RF-CAR-01). As faturas e o limite disponível abrem por cartão (M2-10).
-
-/** "1.200,50" ou "1200,5" em centavos; `null` se não for um valor em reais. */
-export function parseCents(input: string): number | null {
-  const plain = input.trim().replace(/\./g, "");
-  if (!/^\d{1,10}(,\d{1,2})?$/.test(plain)) return null;
-  const [whole = "0", fraction = ""] = plain.split(",");
-  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
-}
-
-function parseCreditLimit(input: string): number | null {
-  const amount = input.trim().replace(/^R\$\s*/, "");
-  return /^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(amount) ? parseCents(amount) : null;
-}
 
 const brDate = (date: string) => date.split("-").reverse().join("/");
 
@@ -73,7 +61,7 @@ export function Cards({ openCard = null }: { openCard?: string | null }) {
     const form = event.currentTarget;
     const data = new FormData(form);
     const name = String(data.get("name") ?? "").trim();
-    const creditLimit = parseCreditLimit(String(data.get("limit") ?? ""));
+    const creditLimit = parseReais(String(data.get("limit") ?? ""));
     const closingDay = parseDay(data.get("closingDay"));
     const dueDay = parseDay(data.get("dueDay"));
     if (!name) return setError(text.badName);
@@ -157,7 +145,7 @@ export function Cards({ openCard = null }: { openCard?: string | null }) {
                 inputMode="decimal"
                 placeholder={text.limitPlaceholder}
                 onBlur={({ currentTarget }) => {
-                  const cents = parseCreditLimit(currentTarget.value);
+                  const cents = parseReais(currentTarget.value);
                   if (cents !== null)
                     currentTarget.value = formatBRL(moneyCentsSchema.parse(cents));
                 }}

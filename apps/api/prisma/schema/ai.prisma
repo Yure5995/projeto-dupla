@@ -1,4 +1,4 @@
-// Área: assistente (M5). Só o gasto do dia com a IA, para o teto (M5-02). Nada da pessoa.
+// Área: assistente (M5). O gasto do dia com a IA, para o teto (M5-02), e as conversas (M5-04).
 
 /// Quanto o dia (São Paulo) já gastou e tem reservado com a IA, em milionésimos de real.
 model AiSpendDay {
@@ -8,6 +8,67 @@ model AiSpendDay {
   spentMicros    BigInt   @default(0) @map("spent_micros")
 
   @@map("ai_spend_days")
+}
+
+// Conversa com o assistente (M5-04, RF-IA-01). É da pessoa, não do espaço: o espaço dividido não vê.
+
+/// Uma conversa. `messageCount` dá a ordem das mensagens e o limite por conversa; `sendingUntil`
+/// deixa só um envio por vez.
+model AiConversation {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  messageCount Int       @default(0) @map("message_count")
+  /// Até quando um envio está em andamento: a segunda mensagem ao mesmo tempo é recusada (409).
+  sendingUntil DateTime? @map("sending_until") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages AiMessage[]
+
+  @@index([userId, updatedAt])
+  @@map("ai_conversations")
+}
+
+enum AiMessageRole {
+  user
+  assistant
+
+  @@map("ai_message_role")
+}
+
+/// Uma mensagem da pessoa ou do assistente. O texto fica cifrado (RNF-SEG-02, M7-13), preso à pessoa.
+/// O resultado das ferramentas não é guardado: só o nome de cada uma que a resposta usou (`sources`).
+model AiMessage {
+  id                String        @id @default(uuid(7)) @db.Uuid
+  conversationId    String        @map("conversation_id") @db.Uuid
+  userId            String        @map("user_id") @db.Uuid
+  /// Posição na conversa, a partir de 1.
+  position          Int
+  role              AiMessageRole
+  contentCiphertext Bytes         @map("content_ciphertext")
+  sources           String[]      @default([])
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, position])
+  @@index([userId])
+  @@map("ai_messages")
+}
+
+/// Quantas mensagens a pessoa mandou ao assistente no dia (São Paulo), para o limite diário
+/// (RNF-SEG-42, D-18). Fica de pé mesmo quando a conversa é apagada.
+model AiMessageDay {
+  userId String   @map("user_id") @db.Uuid
+  day    DateTime @db.Date
+  count  Int      @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@map("ai_message_days")
 }
 
 /// Quanto cada pessoa gastou e tem reservado com a IA no dia (São Paulo), em milionésimos de real (M7-14,
