@@ -137,6 +137,7 @@ export class AccountExporter {
     }));
     tables.AiMessageDay = (await db.aiMessageDay.findMany({ where: { userId } })).map(plain);
     tables.PremiumInterest = (await db.premiumInterest.findMany({ where: { userId } })).map(plain);
+    tables.ActivityMark = (await db.activityMark.findMany({ where: { userId } })).map(plain);
     tables.MonthClosing = (await db.monthClosing.findMany({ where: inSpace })).map(plain);
 
     return {
