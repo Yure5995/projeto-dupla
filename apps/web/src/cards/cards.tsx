@@ -32,13 +32,14 @@ function NextInvoice({ card }: { card: CardView }) {
   return <small>{text.invoice(brDate(invoice.closesOn), brDate(invoice.dueOn))}</small>;
 }
 
-export function Cards() {
+/** `openCard`: o cartão que já abre com as faturas à vista. */
+export function Cards({ openCard = null }: { openCard?: string | null }) {
   const client = useMemo(() => cardsClient(), []);
   const [cards, setCards] = useState<CardView[]>([]);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(openCard);
   const open = cards.find((card) => card.id === openId) ?? null;
 
   useEffect(() => {
@@ -47,6 +48,12 @@ export function Cards() {
       else setError(result.message);
     });
   }, [client]);
+
+  // Quem veio de um lançamento cai direto nas faturas, que ficam abaixo da lista de cartões.
+  const arrived = openCard !== null && cards.some((card) => card.id === openCard);
+  useEffect(() => {
+    if (arrived) document.getElementById("faturas")?.focus();
+  }, [arrived]);
 
   async function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -114,7 +121,11 @@ export function Cards() {
             </ul>
           )}
         </Card>
-        {open && <Invoices key={open.id} card={open} client={client} />}
+        {open && (
+          <div id="faturas" className="full" tabIndex={-1}>
+            <Invoices key={open.id} card={open} client={client} />
+          </div>
+        )}
         <Card title={text.add} variant="full">
           <form
             className="auth-form card-form"
