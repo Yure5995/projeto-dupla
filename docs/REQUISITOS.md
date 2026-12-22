@@ -558,10 +558,10 @@ durante o M4, nomear o encarregado de dados (RNF-SEG-08), e a verificação da e
 - [x] **D-11** (2026-12-15) O controle financeiro completo é o centro do app (aba principal); o planejamento de compra vira a aba "Planejar".
 
 **Pendentes (fechar antes do marco indicado)**
-- [ ] **D-04** (antes do M5) WhatsApp entra no MVP? Se sim, abrir já a verificação da empresa na Meta.
+- [x] **D-04** (2026-12-22) O WhatsApp entra no MVP. Falta abrir a verificação da empresa na Meta.
 - [ ] **D-05** (antes do M0) Login por código (sem senha) ou com senha.
 - [ ] **D-06** (antes do M0) Banco e hospedagem: ex. Postgres no Supabase ou Neon; web na Vercel; API no Railway, Render ou Fly.
-- [ ] **D-07** (antes do M4) Percentual de comissão de consórcio e financiamento (sai das conversas com parceiros).
+- [ ] **D-07** (antes do lançamento) Percentual de comissão de consórcio e financiamento (sai das conversas com parceiros). Até lá, o desenvolvimento usa parceiros e comissões de exemplo, que não vão para o público (2026-12-22).
 - [ ] **D-08** (antes do M4) A Fase 0 (teste manual com 30 pessoas) vai acontecer antes, junto ou não vai acontecer? Atenção: ela foi pensada para o produto antigo (WhatsApp + comparador) e não valida um app centrado em controle.
 - [ ] **D-09** (antes do M0) Quem é A e quem é B (seção 5 e `docs/TAREFAS.md`).
 - [ ] **D-12** (antes do M0) Ferramentas do monorepo (proposta na seção 2.1).
