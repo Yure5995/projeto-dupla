@@ -342,7 +342,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 - [ ] **RF-IDE-59** 🟡 Soma no corredor · A pessoa fala os preços e ele avisa perto do limite. (D-18)
 
 **Comportamento**
-- [ ] **RF-IDE-60** Preço em horas de trabalho · "Esse tênis custa 3 dias seus".
+- [x] **RF-IDE-60** Preço em horas de trabalho · "Esse tênis custa 3 dias seus".
 - [ ] **RF-IDE-61** Espera 24 horas · Guarda o desejo e pergunta no dia seguinte.
 - [ ] **RF-IDE-62** Seu padrão · "Você gasta o dobro nas sextas".
 - [ ] **RF-IDE-63** Valeu a pena? · A pessoa avalia a compra e vê o que aprendeu.

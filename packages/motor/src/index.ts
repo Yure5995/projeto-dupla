@@ -50,5 +50,6 @@ export * from "./subscriptions.js";
 export * from "./reports.js";
 export * from "./subscription-detection.js";
 export * from "./version.js";
+export * from "./work-price.js";
 export * from "./rumo-index.js";
 export { rumoIndexCopy } from "./rumo-index-copy.js";
