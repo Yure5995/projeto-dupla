@@ -39,3 +39,10 @@ allowBuilds:
   prisma: false # só confere versões do Node
   "@prisma/engines": false # baixa o motor de migração; o CLI baixa sozinho quando precisa
   lefthook: false # os hooks são instalados pelo `prepare` da raiz
+
+# Correções de segurança em dependências de dependências (ver docs/DECISOES.md).
+# Cada linha só troca as versões com falha; quando o pacote de cima passar a
+# trazer a versão corrigida, a linha deixa de valer e pode sair.
+overrides:
+  "effect@<3.22.1": "3.22.6" # GHSA-7589-6fvf-x4pw, vem do @prisma/config 7.10.1
+  "mysql2@<3.25.0": "3.25.0" # GHSA-f763-mv98-7rv9, vem do prisma 7.10.1 (o Rumo não usa MySQL)
