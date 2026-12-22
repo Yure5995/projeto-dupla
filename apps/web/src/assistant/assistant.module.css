@@ -1,0 +1,133 @@
+/* Tela do assistente (M5-06). */
+.notice {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--pale);
+}
+.notice p {
+  margin: 4px 0 0;
+}
+.log {
+  margin-top: 12px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.log:focus-visible,
+.field:focus-visible,
+.actions button:focus-visible,
+.saved :is(summary, button):focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.messages {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.messages li {
+  max-width: 85%;
+  padding: 12px 16px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.messages .mine {
+  justify-self: end;
+  background: var(--pale);
+}
+.text {
+  white-space: pre-wrap;
+}
+.sources {
+  font-size: 0.88rem;
+}
+.sources a {
+  display: inline-block;
+  padding: 4px 0;
+  margin-right: 12px;
+  color: var(--blue);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.form {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.form label {
+  font-weight: 700;
+}
+.field {
+  width: 100%;
+  min-height: 84px;
+  border: 2px solid var(--muted);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  resize: vertical;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.actions button,
+.saved button {
+  min-height: 48px;
+  border: 2px solid var(--blue);
+  border-radius: 16px;
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: 750;
+  background: var(--paper);
+  color: var(--blue);
+  cursor: pointer;
+}
+.actions button[type="submit"] {
+  background: var(--blue);
+  color: var(--on-primary);
+}
+.actions button:disabled,
+.saved button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.down {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 2px solid var(--danger);
+  border-radius: 16px;
+}
+.error {
+  color: var(--danger);
+  font-weight: 700;
+}
+.status:empty {
+  margin: 0;
+}
+.saved {
+  margin-top: 16px;
+}
+.saved summary {
+  min-height: 48px;
+  padding: 12px 0;
+  font-weight: 750;
+  cursor: pointer;
+}
+.saved ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.saved button[aria-current] {
+  background: var(--pale);
+}
