@@ -42,7 +42,8 @@ const sharedHelmetOptions = {
 
 /**
  * A API só devolve JSON, então o CSP não libera nada. A página do Swagger (`/docs`) precisa
- * dos próprios scripts, estilos e imagens, e fica com o CSP padrão do helmet, que libera só o mesmo endereço.
+ * dos próprios scripts, estilos e imagens, e fica com o CSP padrão do helmet sem o
+ * `https:` de estilos e fontes: só o mesmo endereço, e nenhuma página pode abrir a dela dentro de outra.
  */
 function securityHeaders(): (req: Request, res: Response, next: NextFunction) => void {
   const forApi = helmet({
@@ -57,7 +58,16 @@ function securityHeaders(): (req: Request, res: Response, next: NextFunction) =>
       },
     },
   });
-  const forDocs = helmet(sharedHelmetOptions);
+  const forDocs = helmet({
+    ...sharedHelmetOptions,
+    contentSecurityPolicy: {
+      directives: {
+        "style-src": ["'self'", "'unsafe-inline'"],
+        "font-src": ["'self'", "data:"],
+        "frame-ancestors": ["'none'"],
+      },
+    },
+  });
   return (req, res, next) => {
     if (req.path === "/docs" || req.path.startsWith("/docs/")) forDocs(req, res, next);
     else forApi(req, res, next);

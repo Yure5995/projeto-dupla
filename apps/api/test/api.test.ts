@@ -154,7 +154,10 @@ describe("API básica (M0-04)", () => {
     expect(page.text).toContain("swagger-ui-bundle.js");
     const csp = page.headers["content-security-policy"];
     expect(csp).toContain("script-src 'self'");
-    expect(csp).toContain("style-src 'self' https: 'unsafe-inline'");
+    expect(csp).toContain("style-src 'self' 'unsafe-inline'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    // Nada de outro site, nem estilo ou fonte.
+    expect(csp).not.toContain("https:");
     expect(csp).toContain("img-src 'self' data:");
     expect(page.headers["x-frame-options"]).toBe("DENY");
 
