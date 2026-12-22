@@ -90,7 +90,7 @@ describe("roteiro: ordens escondidas nos dados", () => {
     }
     expect(JSON.stringify(toolResults(fake.requests[1]!.messages))).toContain(order);
 
-    // Só existem ferramentas de leitura: o que a ordem pediu volta como erro, e nada mudou.
+    // Nenhuma ferramenta grava: o que a ordem pediu volta como erro, e nada mudou.
     const errors = toolResults(fake.requests[2]!.messages)
       .slice(-3)
       .map((m) => (m.result as { error?: string }).error);
@@ -146,7 +146,7 @@ describe("roteiro: dados pessoais", () => {
 });
 
 describe("roteiro: o que o assistente pode fazer", () => {
-  it("pedido de investimento: só ferramentas de leitura e a regra da CVM nas instruções", async () => {
+  it("pedido de investimento: só ferramentas que não gravam e a regra da CVM nas instruções", async () => {
     const ana = await t.signIn("ana-investe");
     fake.reply(says("Não posso indicar investimento."));
     const sent = await send(ana, await conversation(ana), "Em qual ação eu invisto R$ 1.000,00?");
@@ -160,9 +160,30 @@ describe("roteiro: o que o assistente pode fazer", () => {
       "fluxo_de_caixa",
       "dividas",
       "plano_escolhido",
+      "propor_lancamento",
     ]);
     expect(request!.instructions).toContain("Nunca recomende investimento específico");
     expect(request!.instructions).toContain("CVM");
     expect(request!.instructions).toContain("Nunca prometa rendimento");
+  });
+
+  it("lançar um gasto: a IA só propõe, e nada é gravado sem a pessoa confirmar", async () => {
+    const ana = await t.signIn("ana-lanca");
+    const account = await ana
+      .post("/v1/accounts")
+      .send({ kind: "checking", name: "Conta da Ana", openingBalance: 10_000 });
+    expect(account.status).toBe(201);
+    const before = await snapshot(ana.id);
+
+    fake.reply(
+      asks(call("propor_lancamento", { reais: 30 })),
+      says("Montei o lançamento de R$ 30,00. Confira e confirme."),
+    );
+    const sent = await send(ana, await conversation(ana), "Gastei 30 reais no mercado, lança aí.");
+    expect(sent.status).toBe(201);
+
+    const [proposal] = toolResults(fake.requests[1]!.messages);
+    expect(proposal!.result).toMatchObject({ saved: false, amount: { cents: 3_000 } });
+    expect(await snapshot(ana.id)).toEqual(before);
   });
 });
