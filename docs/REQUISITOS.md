@@ -317,7 +317,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 - [ ] **RF-IDE-40** 🟡 Mesada · O filho tem a própria meta e os pais acompanham. (D-21, D-23)
 - [ ] **RF-IDE-41** 🟡 Cuidar dos pais · Com autorização deles, o filho recebe os avisos. (D-21, D-23)
 - [ ] **RF-IDE-42** Comissão de parceiros · Sempre visível, e nunca muda a ordem.
-- [ ] **RF-IDE-43** 🟡 Rumo Plus · Básico grátis; áudio, foto e comparações sem limite no plano pago. (D-22, D-23)
+- [ ] **RF-IDE-43** 🟡 Rumo Plus · 14 dias de teste; depois é preciso um plano pago: R$ 20,00 por mês, R$ 30,00 com IA ou R$ 40,00 para duas pessoas, com IA (D-19). Áudio, foto e comparações sem limite ainda não têm plano definido. (D-22, D-23)
 - [ ] **RF-IDE-44** 🟡 Rumo para empresas · A empresa paga como benefício para os funcionários. (D-23)
 
 **Carro e moto**
@@ -574,7 +574,7 @@ durante o M4, nomear o encarregado de dados (RNF-SEG-08), e a verificação da e
 - [ ] **D-19** (antes do M6) Preço do Premium que o botão mostra e o que ele promete, só para medir o interesse, sem cobrança (RF-PRE-01, seção 8). Tarefa M6-01.
 - [ ] **D-20** (antes do M7) Tabela de retenção com o prazo de cada dado, segundo fator do painel interno e encarregado de dados (DPO) com o contato publicado (RNF-SEG-08, 10, 34, 40). Tarefa M7-01.
 - [ ] **D-21** (antes das ideias com mais de uma pessoa) Quem vê o quê nos dados compartilhados (casal, pais e filhos, grupos) e como sair do grupo.
-- [ ] **D-22** (antes do RF-IDE-43) Meio de pagamento do Rumo Plus e o que é grátis. O preço é a D-19.
+- [ ] **D-22** (antes do RF-IDE-43) Meio de pagamento do Rumo Plus. O preço, os 14 dias de teste e o bloqueio até o pagamento são a D-19.
 - [ ] **D-23** (com o advogado) Regras para acordo de dívida e parceiros, leitura de contrato, alerta de golpe, uso por menor de 18 anos, acesso aos dados de outra pessoa, assinatura paga e venda para empresas.
 - [ ] **D-24** (antes do RF-IDE-04) A comparação de mercados usa só as notas da própria pessoa ou também as de outras, sem identificar ninguém.
 - [ ] **D-25** (o quanto antes) Nova data de lançamento e ordem das 84 ideias (proposta no [IDEIAS-MVP.md](IDEIAS-MVP.md)). Sem isso, elas ainda não viram tarefas.
