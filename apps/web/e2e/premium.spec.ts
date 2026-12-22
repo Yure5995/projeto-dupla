@@ -18,9 +18,9 @@ test("mostra os três planos; escolher um agradece, sem pedir cartão", async ({
     await expect(plan.getByText(price)).toBeVisible();
     await expect(plan.getByRole("button", { name: button, exact: true })).toBeVisible();
   }
-  await expect(card.getByText("Estes planos ainda não existem", { exact: false })).toContainText(
-    "Nada é cobrado e não pedimos cartão",
-  );
+  const notice = card.getByText("Estes planos ainda não existem", { exact: false });
+  await expect(notice).toContainText("Nada é cobrado e não pedimos cartão");
+  await expect(notice).toContainText("Quando existirem, terão 14 dias de teste.");
 
   await card.getByRole("button", { name: "Quero o plano com IA", exact: true }).click();
 

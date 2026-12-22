@@ -7,5 +7,6 @@ import { DebtsService } from "./debts.service";
   imports: [SpacesModule],
   controllers: [DebtsController],
   providers: [DebtsService],
+  exports: [DebtsService],
 })
 export class DebtsModule {}
