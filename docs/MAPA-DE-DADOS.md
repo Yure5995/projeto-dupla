@@ -121,7 +121,7 @@ Os aceites de termos, privacidade e maioridade da tabela `consents` **não** sã
 ## 6. Pendências que saem deste mapa
 
 - **Limpeza automática (RNF-SEG-34):** códigos de login, sessões encerradas, trocas de e-mail concluídas, chaves de idempotência vencidas, lembretes de conta e de aporte já enviados, histórico de mudanças e métricas ainda não têm prazo nem tarefa no agendador.
-- **Exportar e apagar a conta (RF-CON-07/08, RNF-SEG-35/36):** a API existe (M7-11) e segue o registro `DATA_REGISTRY` (`apps/api/src/privacy/data-registry.ts`), que não compila sem todas as tabelas. Faltam as telas (M7-12), apagar as cópias na IA (quando o M5 existir) e avisar os parceiros que receberam dados (`partner_leads`).
+- **Exportar e apagar a conta (RF-CON-07/08, RNF-SEG-35/36):** a API existe (M7-11) e segue o registro `DATA_REGISTRY` (`apps/api/src/privacy/data-registry.ts`), que não compila sem todas as tabelas. As telas ficam em `/direitos` (M7-12). Falta apagar as cópias na IA (quando o M5 existir) e avisar os parceiros que receberam dados (`partner_leads`).
 - **Regiões dos fornecedores** da seção 4 e contratos de dados (M4-14).
 - **Encarregado de dados** (RNF-SEG-08) e revisão do advogado (RNF-REG-01).
 - **IA na política de privacidade (M5-14):** a política só fala da IA quando ela estiver ligada (pedido de Oman na D-18). O texto abaixo entra no `apps/web/src/legal/content.ts` no mesmo PR que ligar o provedor de verdade, com a versão da política trocada. Na seção "Com quem compartilhamos":

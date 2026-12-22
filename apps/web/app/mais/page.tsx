@@ -10,6 +10,7 @@ import { netWorthCopy } from "../../src/net-worth/copy";
 import { PremiumCard } from "../../src/premium/premium";
 import { profileCopy } from "../../src/profile/copy";
 import { reminderCopy } from "../../src/reminders/copy";
+import { rightsCopy } from "../../src/rights/copy";
 import { securityCopy } from "../../src/security/copy";
 import { pageMetadata } from "../../src/page-metadata";
 import { ThemePicker } from "../../src/theme";
@@ -43,6 +44,11 @@ export default async function Page() {
         <Card title={debtCopy.title}>
           <Link className="auth-link" href="/dividas">
             {debtCopy.title}
+          </Link>
+        </Card>
+        <Card title={rightsCopy.card}>
+          <Link className="auth-link" href="/direitos">
+            {rightsCopy.open}
           </Link>
         </Card>
         <Card title={netWorthCopy.title}>

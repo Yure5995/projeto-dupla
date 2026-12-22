@@ -23,6 +23,7 @@ const pages = [
   { path: "/mais", name: "Mais" },
   { path: "/patrimonio", name: "Patrimônio" },
   { path: "/perfil", name: "Perfil" },
+  { path: "/direitos", name: "Direitos do titular" },
   { path: "/lembretes", name: "Lembretes" },
   { path: "/seguranca", name: "Segurança" },
   { path: "/entrar", name: "Entrar" },
