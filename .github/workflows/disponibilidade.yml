@@ -20,9 +20,9 @@ jobs:
   conferir:
     if: github.ref == 'refs/heads/main' && vars.MONITOR_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
-      # Endereços separados por espaço, ex.: "https://rumo-api-homolog.onrender.com/health https://rumo-homolog.vercel.app/entrar"
+      # Endereços separados por espaço, ex.: "https://<endereço da API na homologação>/health https://<endereço da web na homologação>/entrar"
       MONITOR_URLS: ${{ vars.MONITOR_URLS }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -51,8 +51,9 @@ jobs:
           FORA: ${{ steps.conferir.outputs.fora }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          aberta=$(gh issue list --state open --search "in:title \"$TITULO\"" --json number,title \
-            --jq "map(select(.title == \"$TITULO\")) | .[0].number // empty")
+          # Só vale a issue aberta pela própria rotina: o repositório é público e qualquer pessoa abre issue.
+          aberta=$(gh issue list --state open --search "author:app/github-actions in:title \"$TITULO\"" \
+            --json number,title --jq "map(select(.title == \"$TITULO\")) | .[0].number // empty")
           agora=$(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M')
           if [ -n "$FORA" ]; then
             corpo=$(printf 'Às %s (horário de Brasília) não responderam:\n\n%s\n\nRodada: %s' \

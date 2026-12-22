@@ -5,7 +5,7 @@ import { defineConfig } from "@playwright/test";
 // playwright.config.ts porque mede a web já compilada para produção, não a de desenvolvimento.
 //
 //   pnpm --filter @rumo/web medir                                       (compila e mede aqui)
-//   MEDIR_WEB_URL=https://rumo-homolog.vercel.app pnpm --filter @rumo/web medir   (mede a homologação)
+//   MEDIR_WEB_URL=https://<endereço da web na homologação> pnpm --filter @rumo/web medir   (mede a homologação)
 const port = 3220;
 const remote = process.env.MEDIR_WEB_URL?.replace(/\/+$/, "");
 const webDir = path.resolve(__dirname, "../..");

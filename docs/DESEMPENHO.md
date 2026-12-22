@@ -20,7 +20,7 @@ O teste abre a página num celular de 390×844, com o "4G lento" do Lighthouse: 
 ```bash
 # Contra a homologação (o jeito que vale para a meta):
 cd apps/web
-MEDIR_WEB_URL=https://rumo-homolog.vercel.app pnpm medir
+MEDIR_WEB_URL=https://<endereço da web na homologação> pnpm medir
 
 # Sem endereço, ele faz o build e sobe a web na sua máquina (porta 3220):
 pnpm medir
@@ -38,29 +38,30 @@ sem uso e leva até ~1 min para acordar. Esse tempo não conta no p95, mas está
 
 ```bash
 # Só o /health:
-node apps/api/scripts/medir-api.mjs --url https://rumo-api-homolog.onrender.com
+node apps/api/scripts/medir-api.mjs --url https://<endereço da API na homologação>
 
 # Com as telas que mais abrem (início, contas, lançamentos do mês, orçamento, categorias, perfil):
 RUMO_TOKEN=<token de uma conta de teste> node apps/api/scripts/medir-api.mjs \
-  --url https://rumo-api-homolog.onrender.com --vezes 50 --juntas 4
+  --url https://<endereço da API na homologação> --vezes 50 --juntas 4
 ```
 
 O token é o `accessToken` que o `POST /v1/auth/verify` devolve com `x-client: mobile`, de uma conta **de teste** na
-homologação. Ele não aparece na saída. `--vezes` é quantas chamadas por rota (padrão 30) e `--juntas` quantas ao mesmo
-tempo (padrão 3).
+homologação. Ele não aparece na saída. Confira o endereço antes de rodar: o token vai junto em cada chamada. `--vezes` é quantas chamadas por rota (padrão 30) e `--juntas` quantas ao mesmo
+tempo (padrão 3, de 1 a 20).
 
 ## 3. Aviso quando o app cai (RNF-DES-04)
 
 A rotina `App no ar` roda de 15 em 15 minutos na `main`. Ela chama cada endereço até 3 vezes, com folga para o Render
 acordar. Se algum não responder, abre a issue **"App fora do ar"** com os endereços e a hora; o GitHub avisa quem
 acompanha o repositório (e-mail e app). Quando tudo volta, ela comenta a hora e fecha a mesma issue. Enquanto estiver
-fora, não abre outra.
+fora, não abre outra. Ela só olha as issues que ela mesma abriu: uma issue com o mesmo título aberta por outra pessoa
+não esconde o aviso verdadeiro.
 
 Como ligar (em **Settings → Secrets and variables → Actions → Variables**):
 
 | Variável | Valor |
 |---|---|
-| `MONITOR_URLS` | `https://rumo-api-homolog.onrender.com/health https://rumo-homolog.vercel.app/entrar` (separados por espaço) |
+| `MONITOR_URLS` | `https://<endereço da API na homologação>/health https://<endereço da web na homologação>/entrar` (separados por espaço) |
 | `MONITOR_ENABLED` | `true` |
 
 Para receber o aviso, cada um deixa o repositório em **Watch → All activity** (ou pelo menos Issues). Dá para rodar na

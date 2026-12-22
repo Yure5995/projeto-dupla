@@ -1,7 +1,7 @@
 // Mede o tempo de resposta da API (M7-18, RNF-DES-03): 95% das respostas em até 500 ms, fora a IA.
 // Roda no computador de quem mede, contra a homologação ou a produção. Não grava nada: só faz GET.
 //
-//   node apps/api/scripts/medir-api.mjs --url https://rumo-api-homolog.onrender.com
+//   node apps/api/scripts/medir-api.mjs --url https://<endereço da API na homologação>
 //   RUMO_TOKEN=<token de acesso> node apps/api/scripts/medir-api.mjs --url ... --vezes 50
 //
 // Sem RUMO_TOKEN, mede só o /health. O token de acesso é o da sessão de uma conta de teste com dados
@@ -25,6 +25,10 @@ if (
   !base.startsWith("http://localhost")
 ) {
   console.error("Diga o endereço da API: --url https://... (ou http://127.0.0.1:porta).");
+  process.exit(2);
+}
+if (!Number.isInteger(together) || together < 1 || together > 20) {
+  console.error("--juntas vai de 1 a 20.");
   process.exit(2);
 }
 if (!Number.isInteger(times) || times < 5 || times > 500) {
