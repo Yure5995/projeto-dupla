@@ -4,10 +4,13 @@ import { expect, test, type Page } from "@playwright/test";
 // Tags (M3-19, RF-LAN-09) e divisão em várias categorias (M3-22, RF-LAN-10) na tela de lançamentos.
 
 async function open(page: Page) {
-  await page.goto("/lancamentos");
+  await page.goto("/lancamentos/novo");
   await expect(page.getByText("Carregando…")).toHaveCount(0);
   return page.locator("form");
 }
+
+/** Do lançamento rápido para a lista, sem recarregar: o dado de exemplo mora na página. */
+const toList = (page: Page) => page.getByRole("link", { name: "Ver lançamentos" }).click();
 
 const item = (page: Page, name: string) =>
   page.getByRole("listitem").filter({ hasText: name }).first();
@@ -25,6 +28,7 @@ test("criar uma tag no lançamento, filtrar por ela e tirar", async ({ page }) =
   await form.getByRole("button", { name: "Salvar" }).click();
 
   await expect(page.getByText("Lançamento salvo.")).toBeVisible();
+  await toList(page);
   await expect(item(page, "Pedágio")).toContainText("Tags: casa, viagem praia");
 
   const filter = page.getByLabel("Mostrar só a tag");
@@ -33,7 +37,8 @@ test("criar uma tag no lançamento, filtrar por ela e tirar", async ({ page }) =
   await expect(page.getByText("Aluguel")).toHaveCount(0);
 
   // Tirar a tag do filtro mostra o mês inteiro de novo, em vez de sumir com o lançamento.
-  await page.getByRole("button", { name: "Editar: Pedágio" }).click();
+  await page.getByRole("button", { name: "Pedágio" }).click();
+  await page.getByRole("button", { name: "Editar" }).click();
   await form.getByRole("button", { name: "Tirar a tag viagem praia" }).click();
   await form.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Lançamento atualizado.")).toBeVisible();
@@ -77,11 +82,13 @@ test("dividir em duas categorias, conferir a soma e voltar para uma só", async 
 
   await form.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Lançamento salvo.")).toBeVisible();
+  await toList(page);
   await expect(item(page, "Compra grande")).toContainText(
     /Mercado R\$\s79,90 \+ Moradia R\$\s20,10/,
   );
 
-  await page.getByRole("button", { name: "Editar: Compra grande" }).click();
+  await page.getByRole("button", { name: "Compra grande" }).click();
+  await page.getByRole("button", { name: "Editar" }).click();
   await expect(second.getByLabel("Valor (R$)")).toHaveValue("20,10");
   await form.getByRole("button", { name: "Usar uma categoria só" }).click();
   await form.getByRole("button", { name: "Salvar" }).click();

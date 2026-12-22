@@ -1,6 +1,8 @@
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 
+import type { EntryProposal } from "../entry-proposals/entry-proposals.schemas";
+
 /** Tamanho máximo de uma mensagem da pessoa. */
 export const MAX_MESSAGE_LENGTH = 2_000;
 
@@ -41,6 +43,8 @@ export interface ConversationView extends ConversationSummary {
 export interface SendMessageResult {
   userMessage: MessageView;
   assistantMessage: MessageView;
+  /** Gastos que a IA propôs nesta resposta (M5-07), ainda não salvos: a tela mostra um cartão para cada. */
+  proposals: EntryProposal[];
   /** Quantas mensagens a pessoa ainda pode mandar hoje. */
   messagesLeftToday: number;
 }

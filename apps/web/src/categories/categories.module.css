@@ -36,7 +36,7 @@
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  padding: 8px 12px;
+  padding: 4px 12px;
   border: 1px solid var(--line);
   border-left: 6px solid var(--line);
   border-radius: 14px;
@@ -53,6 +53,25 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  flex: 1 1 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rowName:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.chevron {
+  margin-left: auto;
+  color: var(--blue);
+  font-size: 1.3rem;
+  font-weight: 800;
 }
 .rowActions {
   display: flex;

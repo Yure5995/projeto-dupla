@@ -10,6 +10,9 @@ import { profileCopy } from "../../src/profile/copy";
 import { reminderCopy } from "../../src/reminders/copy";
 import { rightsCopy } from "../../src/rights/copy";
 import { securityCopy } from "../../src/security/copy";
+import { pageMetadata } from "../../src/page-metadata";
+
+export const metadata = pageMetadata(copy.sections.mais.title);
 
 export default function Page() {
   const text = copy.sections.mais;

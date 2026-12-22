@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BackToSignup } from "./back-to-signup";
 import { legalCopy, type LegalDocument } from "./content";
 
 export function LegalFrame({
@@ -25,7 +26,9 @@ export function LegalFrame({
         {legalCopy.draft}
       </p>
       <p>{summary}</p>
+      <BackToSignup />
       {children}
+      <BackToSignup />
       <nav className="legal-links" aria-label={legalCopy.related}>
         {legalCopy.links.map(({ href, label }) => (
           <Link key={href} href={href}>

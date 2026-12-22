@@ -3,6 +3,7 @@
 import { formatBRL, invoiceForPurchase, todayInSaoPaulo } from "@rumo/motor";
 import { moneyCentsSchema } from "@rumo/tipos";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useReady } from "../ready";
 import { Card, Money } from "../components";
 import { parseReais } from "../entries/money";
 import { cardsClient, type CardView } from "./client";
@@ -47,6 +48,7 @@ export function Cards({ openCard = null }: { openCard?: string | null }) {
   const [busy, setBusy] = useState(false);
   const [openId, setOpenId] = useState<string | null>(openCard);
   const open = cards.find((card) => card.id === openId) ?? null;
+  const ready = useReady();
 
   useEffect(() => {
     void client.list(true).then((result) => {
@@ -294,7 +296,7 @@ export function Cards({ openCard = null }: { openCard?: string | null }) {
                 {error}
               </p>
             )}
-            <button type="submit" className="auth-link" disabled={busy}>
+            <button type="submit" className="auth-link" disabled={!ready || busy}>
               {busy ? text.saving : text.add}
             </button>
             <p className="auth-status" role="status">

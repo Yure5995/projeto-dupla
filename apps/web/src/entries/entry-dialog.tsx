@@ -4,10 +4,11 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import styles from "./entries.module.css";
 
 /**
- * Janela de edição (#340): abre por cima da lista com o foco no título. Ao fechar (salvar, cancelar ou
- * Esc), o foco volta para o botão que abriu; se o item saiu da lista, vai para o título da página.
+ * Janela de um lançamento (#340 e #353): abre por cima da lista com o foco no título. Ao fechar, o foco
+ * volta para a linha que abriu; se ela saiu da lista, vai para o título da página, a não ser que outra
+ * coisa já tenha pedido o foco (o "Desfazer").
  */
-export function EditDialog({
+export function EntryDialog({
   title,
   returnTo,
   onClose,
@@ -31,10 +32,12 @@ export function EditDialog({
       element.close();
       // Depois de a lista se redesenhar: o item salvo pode ter ido para outro mês.
       requestAnimationFrame(() => {
-        const target = document.getElementById(returnTo) ?? document.querySelector("h1");
-        if (!target) return;
-        if (target.tagName === "H1") target.tabIndex = -1;
-        target.focus();
+        const row = document.getElementById(returnTo);
+        if (row) return row.focus();
+        const title = document.querySelector("h1");
+        if (!title || document.activeElement !== document.body) return;
+        title.tabIndex = -1;
+        title.focus();
       });
     };
   }, [returnTo]);

@@ -27,7 +27,6 @@ export const copy = {
       count === 1
         ? "1 dívida está sem o valor que falta, e por isso não entrou em Quanto deve."
         : `${count} dívidas estão sem o valor que falta, e por isso não entraram em Quanto deve.`,
-    signIn: "Entrar",
     summary: "Retrato do mês",
     income: "Entrou",
     expense: "Saiu",
@@ -45,10 +44,25 @@ export const copy = {
     noDescription: "Sem descrição",
     viewEntries: "Ver lançamentos",
     alerts: "Alertas",
+    alertLevels: { danger: "Urgente:", warning: "Atenção:" },
+    viewCashFlow: "Ver fluxo de caixa",
     noAlerts: "Tudo em ordem por aqui.",
   },
   control: {
     title: "Controle",
+  },
+  notFound: {
+    title: "Página não encontrada",
+    heading: "Este endereço não existe no Rumo",
+    description: "O endereço pode ter mudado ou ter sido digitado errado.",
+    home: "Ir para o Início",
+  },
+  failure: {
+    title: "Algo deu errado",
+    heading: "Não foi possível mostrar esta tela",
+    description: "Tente de novo. Se continuar, volte ao Início.",
+    again: "Tentar de novo",
+    home: "Ir para o Início",
   },
   sections: {
     planejar: {
