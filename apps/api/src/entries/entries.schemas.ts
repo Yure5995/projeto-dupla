@@ -27,7 +27,7 @@ const oneCategoryField = {
 };
 
 /** Registrar gasto ou entrada à mão (RF-LAN-01), pago ou a pagar com vencimento (RF-LAN-07). */
-const CreateEntryFields = z.strictObject({
+export const CreateEntryFields = z.strictObject({
   kind: z.enum(["income", "expense"]),
   amount: Amount,
   /** Data de competência (`AAAA-MM-DD`). */
