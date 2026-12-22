@@ -86,6 +86,7 @@ export const DATA_REGISTRY: Record<Prisma.ModelName, TablePolicy> = {
   AiMessage: { export: "user", erase: "user" },
   AiMessageDay: { export: "user", erase: "user" },
   PremiumInterest: { export: "user", erase: "user" },
+  ActivityMark: { export: "user", erase: "user" },
   AiSpendDay: {
     export: "none",
     erase: "kept",

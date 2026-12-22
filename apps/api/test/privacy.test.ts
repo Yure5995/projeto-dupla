@@ -128,6 +128,7 @@ async function withNewerTables(user: TestUser, entryId: string) {
   await t.prisma.premiumInterest.create({
     data: { userId: user.id, month: new Date("2026-12-01") },
   });
+  await t.prisma.activityMark.create({ data: { userId: user.id, mark: "path_change" } });
   return { spaceId, goalId: goal.id };
 }
 
@@ -216,6 +217,9 @@ describe("exportar os dados (RNF-SEG-36)", () => {
     });
     expect(file.text).not.toContain("contato@parceiro.test");
     expect(file.text).not.toContain(`Nome de ${bia.id}`);
+    expect(tables.ActivityMark).toContainEqual(
+      expect.objectContaining({ userId: ana.id, mark: "path_change" }),
+    );
     // A conversa com o assistente sai com o texto aberto, só a da pessoa.
     expect(tables.AiMessage![0]).toMatchObject({ content: `Pergunta de ${ana.id}`, role: "user" });
     expect(file.text).not.toContain(`Pergunta de ${bia.id}`);
