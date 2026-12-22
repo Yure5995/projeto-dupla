@@ -58,7 +58,9 @@ jobs:
           auditar() {
             for tentativa in 1 2; do
               (cd "$1" && pnpm audit --json > "$2" 2> "$2.erro")
-              if jq -e '.metadata.vulnerabilities' "$2" > /dev/null 2>&1; then
+              # Sem a lista de falhas, a resposta não vale como "nenhuma falha".
+              if jq -e '(.advisories | type == "object") and (.metadata.vulnerabilities | type == "object")' \
+                "$2" > /dev/null 2>&1; then
                 return 0
               fi
               sleep 15
@@ -74,6 +76,7 @@ jobs:
           # Código do alerta: o GHSA; sem ele, o número no registro do npm. Dois alertas sem GHSA nunca se confundem.
           codigo='def codigo: if (.github_advisory_id // "") != "" then .github_advisory_id
             else "npm-\(.id // .url // "\(.module_name): \(.title)")" end;'
+          # A mesma falha noutro pacote também é nova: a comparação com a main usa o código e o pacote.
 
           auditar . "$tmp/atual.json"
 
@@ -86,7 +89,7 @@ jobs:
               exit 1
             fi
             auditar "$tmp/base" "$tmp/base.json"
-            jq -r "$codigo .advisories[] | codigo" "$tmp/base.json" > "$tmp/antigas.txt"
+            jq -r "$codigo"' .advisories[] | "\(codigo) \(.module_name)"' "$tmp/base.json" > "$tmp/antigas.txt"
           fi
 
           {
@@ -98,6 +101,13 @@ jobs:
             echo
           } >> "$GITHUB_STEP_SUMMARY"
 
+          # Falha ignorada na configuração (`auditConfig`) sai da lista, mas continua na contagem: fica à vista.
+          if jq -e '(.metadata.vulnerabilities | .high + .critical > 0)
+            and (any(.advisories[]; .severity == "high" or .severity == "critical") | not)' \
+            "$tmp/atual.json" > /dev/null; then
+            echo "::warning::A contagem tem falha alta ou crítica que não está na lista. Confira as exceções do pnpm audit."
+          fi
+
           if [ "$(jq '.advisories | length' "$tmp/atual.json")" -eq 0 ]; then
             echo "Nenhuma falha conhecida." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -107,11 +117,13 @@ jobs:
           echo "|---|---|---|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
 
           falhou=0
+          lidas=0
           while IFS=$'\t' read -r id gravidade pacote afetadas corrigida titulo url; do
+            lidas=$((lidas + 1))
             situacao="na main"
             if [ "$EVENTO" = "pull_request" ]; then
               situacao="nova neste PR"
-              if grep -qxF "$id" "$tmp/antigas.txt"; then situacao="já estava na main"; fi
+              if grep -qxF -- "$id $pacote" "$tmp/antigas.txt"; then situacao="já estava na main"; fi
             fi
 
             texto="$(printf '%s: %s %s (corrigida em %s). %s %s' \
@@ -132,6 +144,12 @@ jobs:
                .patched_versions, .title, .url]
             | map(tostring | gsub("[\t\r\n|]"; " "))
             | @tsv' "$tmp/atual.json")
+
+          # Se a lista não foi lida até o fim, o resultado não vale.
+          if [ "$lidas" -ne "$(jq '.advisories | length' "$tmp/atual.json")" ]; then
+            echo "::error::Não consegui ler todas as falhas da resposta do registro do npm."
+            exit 1
+          fi
 
           echo
           if [ "$falhou" -eq 1 ]; then
