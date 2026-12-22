@@ -4,24 +4,13 @@ import { formatBRL, invoiceForPurchase, todayInSaoPaulo } from "@rumo/motor";
 import { moneyCentsSchema } from "@rumo/tipos";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Card, Money } from "../components";
+import { parseReais } from "../entries/money";
 import { cardsClient, type CardView } from "./client";
 import { cardCopy as text } from "./copy";
 import { Invoices } from "./invoices";
+import styles from "./cards.module.css";
 
 // Cadastro e lista de cartões (M2-08, RF-CAR-01). As faturas e o limite disponível abrem por cartão (M2-10).
-
-/** "1.200,50" ou "1200,5" em centavos; `null` se não for um valor em reais. */
-export function parseCents(input: string): number | null {
-  const plain = input.trim().replace(/\./g, "");
-  if (!/^\d{1,10}(,\d{1,2})?$/.test(plain)) return null;
-  const [whole = "0", fraction = ""] = plain.split(",");
-  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
-}
-
-function parseCreditLimit(input: string): number | null {
-  const amount = input.trim().replace(/^R\$\s*/, "");
-  return /^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(amount) ? parseCents(amount) : null;
-}
 
 const brDate = (date: string) => date.split("-").reverse().join("/");
 
@@ -49,15 +38,20 @@ export function Cards({ openCard = null }: { openCard?: string | null }) {
   const client = useMemo(() => cardsClient(), []);
   const [cards, setCards] = useState<CardView[]>([]);
   const [error, setError] = useState("");
+  const [listError, setListError] = useState("");
+  const [listStatus, setListStatus] = useState("");
+  const [undoId, setUndoId] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [openId, setOpenId] = useState<string | null>(openCard);
   const open = cards.find((card) => card.id === openId) ?? null;
 
   useEffect(() => {
-    void client.list().then((result) => {
+    void client.list(true).then((result) => {
       if (result.ok) setCards(result.value);
-      else setError(result.message);
+      else setListError(result.message);
     });
   }, [client]);
 
@@ -73,7 +67,7 @@ export function Cards({ openCard = null }: { openCard?: string | null }) {
     const form = event.currentTarget;
     const data = new FormData(form);
     const name = String(data.get("name") ?? "").trim();
-    const creditLimit = parseCreditLimit(String(data.get("limit") ?? ""));
+    const creditLimit = parseReais(String(data.get("limit") ?? ""));
     const closingDay = parseDay(data.get("closingDay"));
     const dueDay = parseDay(data.get("dueDay"));
     if (!name) return setError(text.badName);
@@ -89,30 +83,88 @@ export function Cards({ openCard = null }: { openCard?: string | null }) {
     form.reset();
   }
 
-  async function archive(card: CardView) {
+  async function setArchived(card: CardView, archived: boolean) {
+    setListError("");
+    setListStatus("");
+    setUndoId(null);
     setBusy(true);
-    const result = await client.archive(card);
+    const result = await client.setArchived(card, archived);
     setBusy(false);
-    if (!result.ok) return setError(result.message);
-    setCards((current) => current.filter((item) => item.id !== card.id));
-    setStatus(text.archived(card.name));
+    if (!result.ok) {
+      setListError(result.message);
+      // Mudou em outro aparelho: traz a versão nova para a pessoa tentar de novo.
+      const fresh = await client.list(true);
+      if (fresh.ok) setCards(fresh.value);
+      return;
+    }
+    setConfirmingId(null);
+    // Fora da lista, as faturas dele também saem da tela.
+    if (archived && !showArchived && openId === card.id) setOpenId(null);
+    setCards((current) => current.map((item) => (item.id === card.id ? result.value : item)));
+    setListStatus(archived ? text.archived(card.name) : text.unarchived(card.name));
+    setUndoId(archived ? card.id : null);
   }
+
+  function cancelArchive(card: CardView) {
+    setConfirmingId(null);
+    document.getElementById(`arquivar-${card.id}`)?.focus();
+  }
+
+  const archivedCount = cards.filter((card) => card.archived).length;
+  const visible = cards.filter((card) => showArchived || !card.archived);
+  const undoCard = cards.find((card) => card.id === undoId && card.archived);
 
   return (
     <>
       {client.mock && <p className="muted">{text.mockNotice}</p>}
       <div className="grid cards-grid">
         <Card title={text.list} variant="full">
-          {cards.length === 0 ? (
-            <p>{text.empty}</p>
+          {listError && (
+            <p className="card-error" role="alert">
+              {listError}
+            </p>
+          )}
+          <p className={styles.status} role="status">
+            {listStatus}
+            {undoCard && (
+              <button
+                type="button"
+                className={styles.undo}
+                disabled={busy}
+                autoFocus
+                onClick={() => void setArchived(undoCard, false)}
+              >
+                {text.undo}
+              </button>
+            )}
+          </p>
+          {archivedCount > 0 && (
+            <label className={styles.check}>
+              <input
+                type="checkbox"
+                checked={showArchived}
+                onChange={(event) => {
+                  setShowArchived(event.target.checked);
+                  if (!event.target.checked && open?.archived) setOpenId(null);
+                }}
+              />
+              {text.showArchived(archivedCount)}
+            </label>
+          )}
+          {visible.length === 0 ? (
+            <p>{archivedCount > 0 ? text.onlyArchived : text.empty}</p>
           ) : (
             <ul className="card-list">
-              {cards.map((card) => (
+              {visible.map((card) => (
                 <li key={card.id}>
                   <div>
                     <strong>{card.name}</strong>
                     <small>{text.dates(card.closingDay, card.dueDay)}</small>
-                    <NextInvoice card={card} />
+                    {card.archived ? (
+                      <small>{text.archivedTag}</small>
+                    ) : (
+                      <NextInvoice card={card} />
+                    )}
                   </div>
                   <div className="card-list-side">
                     <span className="muted">{text.creditLimit}</span>
@@ -124,10 +176,50 @@ export function Cards({ openCard = null }: { openCard?: string | null }) {
                     >
                       {openId === card.id ? text.hideInvoices : text.showInvoices}
                     </button>
-                    <button type="button" disabled={busy} onClick={() => void archive(card)}>
-                      {text.archive}
+                    <button
+                      type="button"
+                      id={`arquivar-${card.id}`}
+                      disabled={busy}
+                      aria-label={
+                        card.archived
+                          ? text.unarchiveLabel(card.name)
+                          : text.archiveLabel(card.name)
+                      }
+                      onClick={() =>
+                        card.archived ? void setArchived(card, false) : setConfirmingId(card.id)
+                      }
+                    >
+                      {card.archived ? text.unarchive : text.archive}
                     </button>
                   </div>
+                  {confirmingId === card.id && !card.archived && (
+                    <div
+                      className={styles.confirm}
+                      role="group"
+                      aria-label={text.archiveQuestion(card.name)}
+                    >
+                      <strong>{text.archiveQuestion(card.name)}</strong>
+                      <p>{text.archiveHint}</p>
+                      <div className={styles.actions}>
+                        <button
+                          type="button"
+                          className={styles.danger}
+                          disabled={busy}
+                          onClick={() => void setArchived(card, true)}
+                        >
+                          {text.archiveConfirm}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          autoFocus
+                          onClick={() => cancelArchive(card)}
+                        >
+                          {text.cancel}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -157,7 +249,7 @@ export function Cards({ openCard = null }: { openCard?: string | null }) {
                 inputMode="decimal"
                 placeholder={text.limitPlaceholder}
                 onBlur={({ currentTarget }) => {
-                  const cents = parseCreditLimit(currentTarget.value);
+                  const cents = parseReais(currentTarget.value);
                   if (cents !== null)
                     currentTarget.value = formatBRL(moneyCentsSchema.parse(cents));
                 }}

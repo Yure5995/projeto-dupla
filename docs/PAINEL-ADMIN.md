@@ -31,6 +31,7 @@ Regras do papel de admin e contrato das rotas para a tela (M7-04). Texto para a 
 | `GET /v1/admin/me` | — | `200 { email, sessionExpiresAt }`, e-mail mascarado | — |
 | `POST /v1/admin/me/email/reveal` | nenhum | `200 { email }`, sem máscara; cada chamada grava na auditoria | — |
 | `POST /v1/admin/logout` | nenhum | `204` | nenhum |
+| `GET /v1/admin/metrics?cohorts=8&months=6` | — | `200` com as métricas das hipóteses (veja abaixo) | `400` se `cohorts` sair de 1 a 26 ou `months` de 1 a 12 |
 
 Qualquer rota do painel pode responder `401` (`unauthenticated`, `session_expired`, `session_revoked`: voltar ao
 login) ou `403 second_factor_required`. Não existe renovação: venceu, entra de novo.
@@ -66,6 +67,28 @@ quem já entrou, o menu com a tela pedida.
 2. Passe todo erro da API pelo `closedBy` do `useAdmin()`: se a sessão acabou, ele volta para a entrada.
 3. Para dado pessoal, use o `MaskedValue`. Ele precisa de uma rota `POST` própria na API que chame o `RevealService`.
    O dado se esconde de novo depois de 1 minuto.
+
+**Encaminhamentos e parceiros (M7-08):** `/painel/encaminhamentos` e `/painel/parceiros`, com o cliente em
+`apps/web/src/admin/partners/` e os textos em `partners/copy.ts`. Chamam as rotas do M7-07; fora de produção, sem
+`NEXT_PUBLIC_AUTH_API=1`, usam dados de exemplo no mesmo formato. A tela mostra taxa em % e valor em R$ e converte
+para pontos-base e centavos antes de enviar. Os formulários não são controlados: se a API recusar, o que foi digitado
+fica na tela. O e-mail de contato do parceiro aparece mascarado e não tem "Mostrar", porque a API não tem rota para
+revelar esse campo.
+
+## Métricas das hipóteses (M7-05)
+
+`GET /v1/admin/metrics` devolve só números somados, sem quem. Turma é a semana do cadastro (`cohort`, a segunda-feira,
+em São Paulo); a lista vem da turma mais nova para a mais antiga, e os meses do atual para o mais antigo. Toda taxa
+vem com `count`, `rate` (fração de 0 a 1) e `target` (a meta da D-16). `rate` é `null` quando a base tem menos de 30
+pessoas (`minPeople`). `final: false` quer dizer que o número ainda pode subir (turma nova ou mês corrente).
+
+- **Por turma:** `signups`; `diagnosisIn7Days` (concluiu o diagnóstico em até 7 dias depois do cadastro);
+  `activeInWeek4` (fez uma ação nos dias 21 a 27 depois do cadastro); `pathChange` (de quem escolheu um plano,
+  `planners`, quantos já trocaram de caminho).
+- **Por mês:** `active` (fez pelo menos uma ação no app); `premiumClicks` (escolheu um dos planos do Premium, qualquer um; sobre os ativos); `leadsSent`; `contracts`;
+  `contractsPerPlan` (sobre os primeiros planos escolhidos no mês, `plans`); `contractsPerActive`.
+
+Os nomes das métricas na tela ficam com a web (M7-06).
 
 ## Dar, refazer e retirar o papel
 

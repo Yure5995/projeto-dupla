@@ -56,6 +56,7 @@ export const entriesCopy = {
   quick: "Lançamento rápido",
   listLink: "Ver lançamentos",
   basicKinds: "Gasto ou entrada",
+  cardPurchase: "Compra no cartão",
   twoAccounts: "Cadastre duas contas para fazer uma transferência.",
   distinctAccounts: "Escolha duas contas diferentes.",
   fromAccount: "Conta de origem",

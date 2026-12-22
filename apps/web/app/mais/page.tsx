@@ -5,7 +5,9 @@ import { Card } from "../../src/components";
 import { debtCopy } from "../../src/debts/copy";
 import { legalCopy } from "../../src/legal/content";
 import { netWorthCopy } from "../../src/net-worth/copy";
+import { PremiumCard } from "../../src/premium/premium";
 import { profileCopy } from "../../src/profile/copy";
+import { reminderCopy } from "../../src/reminders/copy";
 import { securityCopy } from "../../src/security/copy";
 
 export default function Page() {
@@ -18,6 +20,11 @@ export default function Page() {
         <Card title={profileCopy.title}>
           <Link className="auth-link" href="/perfil">
             {profileCopy.open}
+          </Link>
+        </Card>
+        <Card title={reminderCopy.title}>
+          <Link className="auth-link" href="/lembretes">
+            {reminderCopy.open}
           </Link>
         </Card>
         <Card title={securityCopy.title}>
@@ -35,6 +42,7 @@ export default function Page() {
             {netWorthCopy.open}
           </Link>
         </Card>
+        <PremiumCard />
         <Card title={text.privacy}>
           <ul className="rows">
             {legalCopy.links.map(({ href, label }) => (
