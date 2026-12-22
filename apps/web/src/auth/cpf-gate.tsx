@@ -29,7 +29,7 @@ export function CpfGate({ children }: { children: ReactNode }) {
     if (open) return setState("unknown");
     if (state !== "unknown") return;
     let active = true;
-    void client.get().then((result) => {
+    void client.get({ quiet: true }).then((result) => {
       if (active && result.ok) setState(result.value.maskedCpf ? "present" : "missing");
     });
     return () => {

@@ -185,3 +185,109 @@
 .current {
   font-weight: 750;
 }
+
+/* Tela de métricas (M7-06). */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 8px 0 16px;
+}
+.choice {
+  display: grid;
+  gap: 4px;
+}
+.choice label {
+  font-weight: 700;
+}
+.choice select {
+  min-height: 44px;
+  min-width: 120px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 6px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.choice select:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.metrics {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+.metrics h2 {
+  margin: 0;
+}
+.metric h3 {
+  margin: 0;
+}
+.target {
+  margin: 4px 0 12px;
+  font-weight: 700;
+}
+.chart {
+  display: block;
+  width: 100%;
+  height: 160px;
+}
+.metBar {
+  fill: var(--green);
+}
+.belowBar {
+  fill: var(--blue);
+}
+/* Número que ainda pode subir: mais claro, e a tabela diz "até agora". */
+.partialBar {
+  fill-opacity: 0.45;
+}
+.targetLine {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+}
+.baseLine {
+  stroke: var(--line);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.axis {
+  position: relative;
+  height: 22px;
+  margin-top: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.axis span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+.axisStart {
+  left: 0;
+}
+.axisEnd {
+  right: 0;
+}
+.metricsTableWrap {
+  overflow-x: auto;
+}
+.metricsTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+.metricsTable th,
+.metricsTable td {
+  padding: 8px;
+  text-align: right;
+  border-bottom: 2px solid var(--line);
+  white-space: nowrap;
+}
+.metricsTable th:first-child,
+.metricsTable td:last-child {
+  text-align: left;
+}

@@ -22,7 +22,8 @@ export interface ProfileChanges {
 
 export interface ProfileClient {
   readonly mock: boolean;
-  get(): Promise<Result<ProfileView>>;
+  /** `quiet`: sem sessão, não troca a tela aberta pelo aviso de entrar. */
+  get(options?: { quiet?: boolean }): Promise<Result<ProfileView>>;
   update(changes: ProfileChanges): Promise<Result<ProfileView>>;
   /** CPF de conta antiga (M2-24), só os números. */
   setCpf(cpf: string): Promise<Result<ProfileView>>;
@@ -30,7 +31,7 @@ export interface ProfileClient {
 
 export const httpProfileClient: ProfileClient = {
   mock: false,
-  get: () => call<ProfileView>("GET", "/me/profile"),
+  get: (options) => call<ProfileView>("GET", "/me/profile", undefined, options),
   update: (changes) => call<ProfileView>("PATCH", "/me/profile", changes),
   setCpf: (cpf) => call<ProfileView>("POST", "/me/profile/cpf", { cpf }),
 };

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Post } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Header, HttpCode, Param, Post } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 
@@ -16,6 +16,7 @@ export class ConversationsController {
 
   /** Conversas da pessoa, a mais recente primeiro. */
   @Get()
+  @Header("Cache-Control", "no-store")
   list(@CurrentAuth() auth: AuthContext) {
     return this.conversations.list(auth.userId);
   }
@@ -26,7 +27,9 @@ export class ConversationsController {
     return this.conversations.create(auth.userId);
   }
 
+  /** `no-store`: a cópia para abrir sem internet (M7-19) não guarda conversa, senão apagar deixaria uma no aparelho. */
   @Get(":id")
+  @Header("Cache-Control", "no-store")
   get(@CurrentAuth() auth: AuthContext, @Param() params: ConversationIdDto) {
     return this.conversations.get(auth.userId, params.id);
   }

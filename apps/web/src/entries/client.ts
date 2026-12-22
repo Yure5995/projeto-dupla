@@ -21,6 +21,9 @@ export interface EntryView {
   accountId: string;
   toAccountId: string | null;
   recurrenceId: string | null;
+  /** Parcela da compra no cartão. Podem faltar: a API publicada antes da web ainda não manda. */
+  installmentNumber?: number | null;
+  installmentCount?: number | null;
   /** A primeira linha da divisão (a única, quando não está dividido). */
   categoryId: string | null;
   /** Categorias com o valor de cada uma, que somam `amount` (RF-LAN-10). Vazia sem categoria. */
@@ -149,7 +152,12 @@ export interface EntriesClient {
 
 const unexpected = "Não deu para falar com o servidor. Tente de novo em instantes.";
 
-export async function call<T>(method: string, path: string, body?: unknown): Promise<Result<T>> {
+export async function call<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  { quiet = false } = {},
+): Promise<Result<T>> {
   let response: Response;
   try {
     response = await fetchWithSession(`/api/v1${path}`, {
@@ -161,6 +169,7 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
       },
       body: body === undefined ? null : JSON.stringify(body),
+      quiet,
     });
   } catch {
     return { ok: false, message: unexpected };

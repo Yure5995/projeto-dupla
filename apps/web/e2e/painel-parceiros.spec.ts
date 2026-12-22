@@ -40,7 +40,7 @@ test("menu do painel leva às duas telas novas", async ({ page }) => {
   await enter(page, "Encaminhamentos");
   await expect(
     page.getByRole("navigation", { name: "Menu do painel" }).getByRole("link"),
-  ).toHaveText(["Início", "Encaminhamentos", "Parceiros"]);
+  ).toHaveText(["Início", "Encaminhamentos", "Parceiros", "Métricas"]);
   await expect(page.getByRole("link", { name: "Encaminhamentos" })).toHaveAttribute(
     "aria-current",
     "page",

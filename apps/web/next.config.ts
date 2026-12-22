@@ -8,6 +8,9 @@ const config: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false },
   poweredByHeader: false,
+  // O botão do Next no `pnpm dev` cobre a aba Início na barra de baixo, e o role="status" dele confunde os
+  // testes de ponta a ponta. Os erros continuam aparecendo na tela.
+  devIndicators: false,
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${apiOrigin}/:path*` }];
   },

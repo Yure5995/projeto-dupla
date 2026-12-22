@@ -66,7 +66,11 @@ test("compra no cartão mostra o nome dele e leva para a fatura, sem Editar", as
     route.fulfill({
       json: {
         items: [
-          entry("e1", "Farmácia", "2026-12-10", { accountId: cardId }),
+          entry("e1", "Farmácia", "2026-12-10", {
+            accountId: cardId,
+            installmentNumber: 2,
+            installmentCount: 10,
+          }),
           entry("e2", "Padaria", "2026-12-09"),
         ],
         nextCursor: null,
@@ -74,12 +78,19 @@ test("compra no cartão mostra o nome dele e leva para a fatura, sem Editar", as
     }),
   );
   await page.goto("/lancamentos");
-  await expect(item(page, "Farmácia")).toContainText("Cartão azul");
+  await expect(item(page, "Farmácia")).toContainText("Cartão azul · parcela 2 de 10");
   await expect(item(page, "Padaria")).toContainText("Conta corrente");
-  await expect(page.getByRole("button", { name: "Editar: Farmácia" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Editar: Padaria" })).toBeVisible();
+  await expect(item(page, "Padaria")).not.toContainText("parcela");
 
-  await page.getByRole("link", { name: "Ver na fatura: Farmácia" }).click();
+  await item(page, "Padaria").getByRole("button").click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Editar" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await item(page, "Farmácia").getByRole("button").click();
+  const actions = page.getByRole("dialog", { name: "Farmácia" });
+  await expect(actions).toContainText("parcela 2 de 10");
+  await expect(actions.getByRole("button", { name: "Editar" })).toHaveCount(0);
+  await actions.getByRole("link", { name: "Ver na fatura" }).click();
   await expect(page.getByRole("heading", { name: "Faturas do Cartão azul" })).toBeInViewport();
   await expect(page.locator("#faturas")).toBeFocused();
 });
@@ -98,8 +109,12 @@ test("editar abre na tela com o foco no título e devolve o foco ao item", async
     return route.fulfill({ json: { items: [saved, ...rest], nextCursor: null } });
   });
   await page.goto("/lancamentos");
-  const edit = page.getByRole("button", { name: "Editar: Compra 0" });
-  await edit.click();
+  const row = item(page, "Compra 0").getByRole("button");
+  const edit = async () => {
+    await row.click();
+    await page.getByRole("dialog").getByRole("button", { name: "Editar" }).click();
+  };
+  await edit();
 
   const dialog = page.getByRole("dialog", { name: "Editar lançamento" });
   const title = dialog.getByRole("heading", { name: "Editar lançamento" });
@@ -112,19 +127,19 @@ test("editar abre na tela com o foco no título e devolve o foco ao item", async
 
   await dialog.getByRole("button", { name: "Cancelar" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(edit).toBeFocused();
+  await expect(row).toBeFocused();
 
-  await edit.click();
+  await edit();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
-  await expect(edit).toBeFocused();
+  await expect(row).toBeFocused();
 
-  await edit.click();
+  await edit();
   await dialog.getByLabel("Valor (R$)").fill("50");
   await dialog.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Lançamento atualizado.")).toBeVisible();
   await expect(item(page, "Compra 0")).toContainText("50,00");
-  await expect(edit).toBeFocused();
+  await expect(row).toBeFocused();
 });
 
 test("o erro some quando a carga seguinte dá certo", async ({ page }) => {

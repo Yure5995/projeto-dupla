@@ -108,7 +108,8 @@ async function ana(): Promise<{ user: TestUser; accountId: string; groceriesId: 
 
 describe("lista das ferramentas", () => {
   it("as 6 de leitura, com argumentos fechados em JSON Schema", () => {
-    const tools = toolbox.definitions();
+    // O "propor lançamento" (M5-07) entra depois delas e tem os testes dele em ai-entry-proposals.test.ts.
+    const tools = toolbox.definitions().filter((tool) => tool.name !== "propor_lancamento");
     expect(tools.map((tool) => tool.name)).toEqual([
       "retrato_do_mes",
       "saldos",

@@ -124,11 +124,14 @@ const include = {
   movements: { select: { accountId: true, amount: true, cashDate: true }, orderBy: { id: "asc" } },
   categories: { select: { categoryId: true, amount: true }, orderBy: { id: "asc" } },
   tags: { select: { tagId: true }, orderBy: { tagId: "asc" } },
+  installmentPurchase: { select: { installmentCount: true } },
 } as const;
 
 type EntryRow = {
   id: string;
   recurrenceId: string | null;
+  installmentNumber: number | null;
+  installmentPurchase: { installmentCount: number } | null;
   kind: EntryKind;
   date: Date;
   description: string | null;
@@ -324,10 +327,16 @@ export class EntriesService {
   }
 
   /**
-   * Evento de uso do lançamento feito à mão (seção 8: "tempo até o 1º lançamento" e "lança em 3 semanas").
-   * Conta o quê, nunca quem: no primeiro, vai só quantos dias depois do cadastro.
+   * Evento de uso do lançamento que a pessoa fez ou confirmou (seção 8: "tempo até o 1º lançamento" e "lança em 3 semanas").
+   * Conta o quê, nunca quem: no primeiro, vai só quantos dias depois do cadastro. `assistant` é o gasto
+   * proposto na conversa e confirmado pela pessoa (M5-07).
    */
-  async trackCreated(userId: string, spaceId: string, entry: EntryView): Promise<void> {
+  async trackCreated(
+    userId: string,
+    spaceId: string,
+    entry: EntryView,
+    source: "manual" | "assistant" = "manual",
+  ): Promise<void> {
     const count = await this.prisma.entry.count({
       where: { spaceId, kind: { in: ["income", "expense"] } },
     });
@@ -344,7 +353,7 @@ export class EntriesService {
       kind: entry.kind,
       paid: entry.paid,
       hasCategory: entry.categoryId !== null,
-      source: "manual",
+      source,
       isFirst,
       daysSinceSignup,
     });
@@ -934,6 +943,8 @@ export class EntriesService {
       accountId: first.accountId,
       toAccountId: destination?.accountId ?? null,
       recurrenceId: row.recurrenceId,
+      installmentNumber: row.installmentNumber,
+      installmentCount: row.installmentPurchase?.installmentCount ?? null,
       movements: row.movements.map((m) => ({ accountId: m.accountId, amount: toCents(m.amount) })),
       categoryId: row.categories[0]?.categoryId ?? null,
       categories: row.categories.map((l) => ({
