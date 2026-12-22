@@ -11,14 +11,11 @@ const routes = readdirSync(app, { recursive: true, encoding: "utf8" })
   .map((route) => (route === "/." ? "/" : route.replace("[licao]", "juros")))
   .sort();
 
-// O título destas entra junto com o trabalho em curso nas telas de lançamentos, cartões e categorias.
-const pending = ["/cartoes", "/categorias", "/lancamentos", "/lancamentos/novo"];
-
 test("cada página tem um título só dela", async ({ request }) => {
   // A primeira compilação de cada tela no Next demora.
   test.setTimeout(240_000);
   const seen = new Map<string, string>();
-  for (const route of routes.filter((item) => !pending.includes(item))) {
+  for (const route of routes) {
     const html = await (await request.get(route)).text();
     const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "";
     expect.soft(title, route).toMatch(/^.+ · Rumo$/);
