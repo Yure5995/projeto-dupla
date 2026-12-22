@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { AppModule } from "../src/app.module";
 import { AUTH_LIMITS, type AuthLimits } from "../src/auth/auth-limits";
@@ -15,7 +15,7 @@ import { FieldCipher } from "../src/common/crypto/field-cipher";
 import { readEnv } from "../src/config/env";
 import { PrismaService } from "../src/database/prisma.service";
 import { Prisma } from "../src/generated/prisma/client";
-import { Mailer, MemoryMailer } from "../src/mail/mailer";
+import { MailDeliveryError, Mailer, MemoryMailer } from "../src/mail/mailer";
 import { setupApp } from "../src/setup-app";
 import { freshCpf } from "./support/cpf";
 
@@ -343,6 +343,124 @@ describe("login por código (M0-07)", () => {
     for (let i = 0; i < 5; i++) await requestCode(freshEmail(), ip).expect(202);
     const r = await requestCode(freshEmail(), ip);
     expect(r.status).toBe(429);
+  });
+});
+
+describe("envio do código que falha (M1-13, RNF-SEG-17)", () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let mailer: MemoryMailer;
+
+  beforeAll(async () => {
+    ({ app, prisma, mailer } = await buildApp());
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+
+  const post = (path: string, body: object, ip = freshIp()) =>
+    request(app.getHttpServer())
+      .post(`/v1/auth/${path}`)
+      .set("X-Requested-With", "rumo")
+      .set("X-Forwarded-For", ip)
+      .send(body);
+  const enter = (email: string, code: string) =>
+    post("verify", { email, code, rememberDevice: true, consent: CONSENT });
+
+  /** O próximo envio falha. Devolve o código que não saiu. */
+  function failNextSend() {
+    const unsent = { code: "" };
+    vi.spyOn(mailer, "sendLoginCode").mockImplementationOnce(async (_to, code) => {
+      unsent.code = code;
+      throw new MailDeliveryError(403, "validation_error");
+    });
+    return unsent;
+  }
+
+  it("diz que o e-mail não saiu, deixa tentar na hora e mantém a espera depois do envio certo", async () => {
+    const email = freshEmail("falha");
+    failNextSend();
+    const failed = await post("code", { email });
+    expect(failed.status).toBe(502);
+    expect(failed.body.code).toBe("email_not_sent");
+    expect(failed.headers["retry-after"]).toBeUndefined();
+    expect(JSON.stringify(failed.body)).not.toContain(email);
+
+    await post("code", { email }).expect(202);
+    const again = await post("code", { email });
+    expect(again.status).toBe(429);
+    expect(Number(again.headers["retry-after"])).toBeGreaterThan(0);
+    await enter(email, mailer.lastCodeFor(email)!).expect(200);
+  });
+
+  it("o código que não saiu não serve para entrar", async () => {
+    const email = freshEmail("falha");
+    const unsent = failNextSend();
+    await post("code", { email }).expect(502);
+    expect(unsent.code).toMatch(/^\d{6}$/);
+    const r = await enter(email, unsent.code);
+    expect(r.status).toBe(400);
+    expect(r.body.code).toBe("invalid_code");
+  });
+
+  it("uma falha depois de um envio certo: o código que chegou continua valendo", async () => {
+    const email = freshEmail("falha");
+    await post("code", { email }).expect(202);
+    const arrived = mailer.lastCodeFor(email)!;
+    // Passa a espera de 60 s, sem vencer o código.
+    await prisma.loginCode.updateMany({ data: { createdAt: new Date(Date.now() - 120_000) } });
+    const unsent = failNextSend();
+    await post("code", { email }).expect(502);
+    if (unsent.code !== arrived)
+      expect((await enter(email, unsent.code)).body.code).toBe("invalid_code");
+    await enter(email, arrived).expect(200);
+  });
+
+  it("responde igual exista a conta ou não", async () => {
+    const existing = freshEmail("falha");
+    await post("code", { email: existing }).expect(202);
+    await enter(existing, mailer.lastCodeFor(existing)!).expect(200);
+    await prisma.loginCode.updateMany({ data: { createdAt: new Date(Date.now() - 120_000) } });
+
+    failNextSend();
+    const a = await post("code", { email: existing });
+    failNextSend();
+    const b = await post("code", { email: freshEmail("falha") });
+    expect(a.status).toBe(502);
+    expect(b.status).toBe(502);
+    expect(a.body).toEqual(b.body);
+  });
+
+  it("as falhas contam nos limites por e-mail, por IP e no teto do dia", async () => {
+    const total = await prisma.loginCode.count();
+    const cases: { limits: Partial<AuthLimits>; sameEmail: boolean; sameIp: boolean }[] = [
+      { limits: { perEmailPerDay: 2 }, sameEmail: true, sameIp: false },
+      { limits: { perIpPerDay: 2 }, sameEmail: false, sameIp: true },
+      // Os dois casos de cima já gravaram 4 linhas.
+      { limits: { perDayTotal: total + 6 }, sameEmail: false, sameIp: false },
+    ];
+    for (const { limits, sameEmail, sameIp } of cases) {
+      const limited = await buildApp(limits);
+      try {
+        vi.spyOn(limited.mailer, "sendLoginCode").mockRejectedValue(
+          new MailDeliveryError(null, "TimeoutError"),
+        );
+        const email = freshEmail("falha");
+        const ip = freshIp();
+        const statuses: number[] = [];
+        for (let i = 0; i < 3; i++) {
+          const r = await request(limited.app.getHttpServer())
+            .post("/v1/auth/code")
+            .set("X-Requested-With", "rumo")
+            .set("X-Forwarded-For", sameIp ? ip : freshIp())
+            .send({ email: sameEmail ? email : freshEmail("falha") });
+          statuses.push(r.status);
+        }
+        expect(statuses, JSON.stringify(limits)).toEqual([502, 502, 429]);
+      } finally {
+        await limited.app.close();
+      }
+    }
   });
 });
 
