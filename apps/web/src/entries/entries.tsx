@@ -195,6 +195,12 @@ export function Entries() {
       .join(" + ");
   }
 
+  /** " · parcela 2 de 10" na compra parcelada; vazio nas outras. */
+  const installmentText = ({ installmentNumber, installmentCount }: EntryView) =>
+    installmentNumber && installmentCount
+      ? ` · ${text.installment(installmentNumber, installmentCount)}`
+      : "";
+
   const tagNames = (entry: EntryView) =>
     tags.filter((tag) => entry.tagIds.includes(tag.id)).map((tag) => tag.name);
 
@@ -245,6 +251,7 @@ export function Entries() {
         <p>
           <Money cents={signedCents(entry)} className={entry.kind === "income" ? "positive" : ""} />{" "}
           · {brDate(entry.date)} · {accountNames.get(entry.accountId) ?? text.account}
+          {installmentText(entry)}
           {editable(entry) && ` · ${categoryText(entry)}`}
         </p>
         {!entry.paid && <p className={styles.pending}>{dueText(entry)}</p>}
@@ -429,6 +436,7 @@ export function Entries() {
                           <strong>{describe(entry)}</strong>
                           <small>
                             {accountNames.get(entry.accountId) ?? text.account}
+                            {installmentText(entry)}
                             {editable(entry) && ` · ${categoryText(entry)}`}
                             {tagNames(entry).length > 0 && ` · ${text.tagsOf(tagNames(entry))}`}
                           </small>

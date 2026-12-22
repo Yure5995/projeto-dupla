@@ -43,6 +43,7 @@ export const entriesCopy = {
   emptySearch: "Nenhum lançamento encontrado para essa busca.",
   edit: "Editar",
   seeInvoice: "Ver na fatura",
+  installment: (number: number, count: number) => `parcela ${number} de ${count}`,
   markPaid: "Marcar como pago",
   markReceived: "Marcar como recebido",
   remove: "Apagar",
