@@ -33,6 +33,7 @@ model User {
   admin            Admin?
   aiSpendDays      AiUserSpendDay[]
   premiumInterests PremiumInterest[]
+  activityMarks    ActivityMark[]
 
   @@map("users")
 }

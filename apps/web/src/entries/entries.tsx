@@ -2,6 +2,7 @@
 
 import { formatBRL, todayInSaoPaulo } from "@rumo/motor";
 import { moneyCentsSchema } from "@rumo/tipos";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Card, Money } from "../components";
 import {
@@ -14,12 +15,22 @@ import {
   type TagOption,
 } from "./client";
 import { entriesCopy as text } from "./copy";
+import { EntryDialog } from "./entry-dialog";
 import { EntryForm } from "./entry-form";
 import styles from "./entries.module.css";
-import { addMonths, brDate, monthBounds, monthLabel, parseSearch } from "./money";
+import {
+  addMonths,
+  brDate,
+  dayLabel,
+  monthBounds,
+  monthLabel,
+  parseSearch,
+  previousDay,
+} from "./money";
 
 // Tela de lançamentos (M2-05, RF-LAN-01, 02, 07): os lançamentos do mês, do mais novo para o mais
-// antigo, com formulário para registrar, editar, marcar como pago e apagar (vai para a lixeira).
+// antigo e juntos por dia. Tocar na linha abre as ações: editar, marcar como pago e apagar (lixeira).
+// Registrar é no lançamento rápido, o + (#353).
 // A busca (M3-26, RF-BUS-01) troca o mês por todos os meses, pelo texto ou pelo valor digitado.
 
 function flatten(categories: CategoryOption[]): Map<string, string> {
@@ -39,6 +50,7 @@ export function Entries() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [accounts, setAccounts] = useState<AccountOption[]>([]);
+  const [cards, setCards] = useState<AccountOption[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [tags, setTags] = useState<TagOption[]>([]);
   const [tagFilter, setTagFilter] = useState("");
@@ -46,24 +58,37 @@ export function Entries() {
   /** Busca ativa: o termo como a pessoa digitou e o filtro que vai para a API. */
   const [search, setSearch] = useState<{ term: string; filter: EntrySearch } | null>(null);
   const lastLoad = useRef(0);
-  const [editing, setEditing] = useState<EntryView | null>(null);
+  /** O que a pessoa pediu para ver. A lista e o erro só aparecem na visão de que são. */
+  const view = JSON.stringify([month, tagFilter, search]);
+  const [shownView, setShownView] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<{ view: string; message: string } | null>(null);
+  const [optionsError, setOptionsError] = useState("");
+  /** O lançamento aberto na janela: primeiro as ações, depois o formulário. */
+  const [opened, setOpened] = useState<{ entry: EntryView; editing: boolean } | null>(null);
+  const close = () => setOpened(null);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [undoId, setUndoId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const accountNames = useMemo(() => new Map(accounts.map((a) => [a.id, a.name])), [accounts]);
+  const accountNames = useMemo(
+    () => new Map([...accounts, ...cards].map((a) => [a.id, a.name])),
+    [accounts, cards],
+  );
+  const cardIds = useMemo(() => new Set(cards.map((card) => card.id)), [cards]);
   const categoryNames = useMemo(() => flatten(categories), [categories]);
 
   useEffect(() => {
-    void Promise.all([client.accounts(), client.categories(), client.tags()]).then(
-      ([acc, cat, tag]) => {
+    void Promise.all([client.accounts(), client.categories(), client.tags(), client.cards()]).then(
+      ([acc, cat, tag, card]) => {
         if (acc.ok) setAccounts(acc.value);
-        else setError(acc.message);
+        else setOptionsError(acc.message);
         if (cat.ok) setCategories(cat.value);
-        else setError(cat.message);
+        else setOptionsError(cat.message);
         if (tag.ok) setTags(tag.value);
-        else setError(tag.message);
+        else setOptionsError(tag.message);
+        if (card.ok) setCards(card.value);
+        else setOptionsError(card.message);
       },
     );
   }, [client]);
@@ -80,11 +105,13 @@ export function Entries() {
       // Trocou o mês, a tag ou a busca antes da resposta: só vale a última.
       if (thisLoad !== lastLoad.current) return;
       setLoading(false);
-      if (!result.ok) return setError(result.message);
+      if (!result.ok) return setLoadError({ view, message: result.message });
+      setLoadError(null);
+      setShownView(view);
       setEntries((current) => (more ? [...current, ...result.value.items] : result.value.items));
       setCursor(result.value.nextCursor);
     },
-    [client, month, tagFilter, search],
+    [client, month, tagFilter, search, view],
   );
 
   useEffect(() => {
@@ -92,7 +119,7 @@ export function Entries() {
   }, [load]);
 
   function saved(entry: EntryView, message: string) {
-    setEditing(null);
+    close();
     setUndoId(null);
     setStatus(message);
     // Sem a tag do filtro, o lançamento salvo ficaria escondido.
@@ -117,9 +144,11 @@ export function Entries() {
   }
 
   async function markPaid(entry: EntryView) {
+    setError("");
     setBusy(true);
     const result = await client.update(entry.id, { version: entry.version, paid: true });
     setBusy(false);
+    close();
     if (!result.ok) return setError(result.message);
     setEntries((current) => current.map((e) => (e.id === entry.id ? result.value : e)));
     setUndoId(null);
@@ -127,11 +156,12 @@ export function Entries() {
   }
 
   async function remove(entry: EntryView) {
+    setError("");
     setBusy(true);
     const result = await client.remove(entry.id);
     setBusy(false);
+    close();
     if (!result.ok) return setError(result.message);
-    if (editing?.id === entry.id) setEditing(null);
     setEntries((current) => current.filter((e) => e.id !== entry.id));
     setUndoId(entry.id);
     setStatus(text.removed);
@@ -139,6 +169,7 @@ export function Entries() {
 
   async function undo() {
     if (!undoId) return;
+    setError("");
     setBusy(true);
     const result = await client.restore(undoId);
     setBusy(false);
@@ -163,6 +194,12 @@ export function Entries() {
       .map((line) => `${name(line.categoryId)} ${formatBRL(moneyCentsSchema.parse(line.amount))}`)
       .join(" + ");
   }
+
+  /** " · parcela 2 de 10" na compra parcelada; vazio nas outras. */
+  const installmentText = ({ installmentNumber, installmentCount }: EntryView) =>
+    installmentNumber && installmentCount
+      ? ` · ${text.installment(installmentNumber, installmentCount)}`
+      : "";
 
   const tagNames = (entry: EntryView) =>
     tags.filter((tag) => entry.tagIds.includes(tag.id)).map((tag) => tag.name);
@@ -190,18 +227,104 @@ export function Entries() {
 
   const editable = (entry: EntryView) => entry.kind === "expense" || entry.kind === "income";
 
+  const rowId = (entry: EntryView) => `lancamento-${entry.id}`;
+
+  const dueText = (entry: EntryView, dueOn = entry.dueOn) =>
+    (entry.kind === "income" ? text.toReceive : text.toPay)(dueOn && brDate(dueOn));
+
+  const yesterday = previousDay(today);
+  const dayTitle = (date: string) =>
+    date === today ? text.today : date === yesterday ? text.yesterday : dayLabel(date, today);
+
+  // A lista já vem do mais novo para o mais antigo: o dia muda quando a data muda.
+  const days: { date: string; items: EntryView[] }[] = [];
+  for (const entry of entries) {
+    const last = days.at(-1);
+    if (last?.date === entry.date) last.items.push(entry);
+    else days.push({ date: entry.date, items: [entry] });
+  }
+
+  /** Detalhe e ações de um lançamento, na janela que abre ao tocar na linha (#353). */
+  function detail(entry: EntryView) {
+    return (
+      <>
+        <p>
+          <Money cents={signedCents(entry)} className={entry.kind === "income" ? "positive" : ""} />{" "}
+          · {brDate(entry.date)} · {accountNames.get(entry.accountId) ?? text.account}
+          {installmentText(entry)}
+          {editable(entry) && ` · ${categoryText(entry)}`}
+        </p>
+        {!entry.paid && <p className={styles.pending}>{dueText(entry)}</p>}
+        {entry.recurrenceId && <p className="muted">{text.recurring}</p>}
+        {!editable(entry) && <p className="muted">{text.readOnly}</p>}
+        <div className={styles.menu}>
+          {editable(entry) && (
+            <>
+              {!entry.paid && (
+                <button
+                  type="button"
+                  className={styles.button}
+                  disabled={busy}
+                  onClick={() => void markPaid(entry)}
+                >
+                  {entry.kind === "income" ? text.markReceived : text.markPaid}
+                </button>
+              )}
+              {cardIds.has(entry.accountId) ? (
+                // A API não muda compra no cartão por aqui (`cardPurchaseNotEditable`).
+                <Link className={styles.button} href={`/cartoes?cartao=${entry.accountId}`}>
+                  {text.seeInvoice}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.button}
+                  disabled={busy}
+                  onClick={() => setOpened({ entry, editing: true })}
+                >
+                  {text.edit}
+                </button>
+              )}
+              <button
+                type="button"
+                className={styles.button}
+                disabled={busy}
+                onClick={() => void remove(entry)}
+              >
+                {text.remove}
+              </button>
+            </>
+          )}
+          <button type="button" className={styles.button} onClick={close}>
+            {text.close}
+          </button>
+        </div>
+      </>
+    );
+  }
+
+  const failed = loadError?.view === view && !loading ? loadError.message : "";
+  const shown = shownView === view;
+  const messages = [...new Set([error, optionsError, failed].filter(Boolean))];
+
   return (
     <>
       {client.mock && <p className="muted">{text.mockNotice}</p>}
-      {error && (
+      {messages.length > 0 && (
         <p className={styles.error} role="alert">
-          {error}
+          {messages.join(" ")}
         </p>
       )}
       <p className={styles.status} role="status">
         {status}
         {undoId && (
-          <button type="button" className={styles.link} disabled={busy} onClick={() => void undo()}>
+          <button
+            type="button"
+            className={styles.link}
+            disabled={busy}
+            autoFocus
+            onClick={() => void undo()}
+          >
             {text.undo}
           </button>
         )}
@@ -281,76 +404,61 @@ export function Entries() {
               </select>
             </label>
           )}
-          {loading && entries.length === 0 ? (
-            <p className="muted">{text.loading}</p>
+          {!shown ? (
+            failed ? (
+              <button type="button" className={styles.button} onClick={() => void load()}>
+                {text.retry}
+              </button>
+            ) : (
+              <p className="muted">{text.loading}</p>
+            )
           ) : entries.length === 0 ? (
             <p>{search ? text.emptySearch : tagFilter ? text.emptyTag : text.empty}</p>
           ) : (
-            <ul className={styles.list}>
-              {entries.map((entry) => (
-                <li key={entry.id}>
-                  <div className={styles.info}>
-                    <strong>{describe(entry)}</strong>
-                    <small>
-                      {brDate(entry.date)} · {accountNames.get(entry.accountId) ?? text.account}
-                      {editable(entry) && ` · ${categoryText(entry)}`}
-                    </small>
-                    {tagNames(entry).length > 0 && <small>{text.tagsOf(tagNames(entry))}</small>}
-                    {!entry.paid && (
-                      <small className={styles.pending}>
-                        {entry.kind === "income"
-                          ? text.toReceive(entry.dueOn && brDate(entry.dueOn))
-                          : text.toPay(entry.dueOn && brDate(entry.dueOn))}
-                      </small>
-                    )}
-                    {entry.recurrenceId && <small className="muted">{text.recurring}</small>}
-                  </div>
-                  <div className={styles.side}>
-                    <Money
-                      cents={signedCents(entry)}
-                      className={entry.kind === "income" ? "positive" : ""}
-                    />
-                    {editable(entry) && (
-                      <div className={styles.rowActions}>
-                        {!entry.paid && (
-                          <button
-                            type="button"
-                            className={styles.button}
-                            disabled={busy}
-                            onClick={() => void markPaid(entry)}
-                          >
-                            {entry.kind === "income" ? text.markReceived : text.markPaid}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className={styles.button}
-                          disabled={busy}
-                          aria-label={`${text.edit}: ${describe(entry)}`}
-                          onClick={() => {
-                            setStatus("");
-                            setEditing(entry);
-                          }}
-                        >
-                          {text.edit}
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.button}
-                          disabled={busy}
-                          aria-label={`${text.remove}: ${describe(entry)}`}
-                          onClick={() => void remove(entry)}
-                        >
-                          {text.remove}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
+            days.map(({ date, items }) => (
+              <section key={date} className={styles.day} aria-labelledby={`dia-${date}`}>
+                <h3 id={`dia-${date}`}>{dayTitle(date)}</h3>
+                <ul className={styles.list}>
+                  {items.map((entry) => (
+                    <li key={entry.id}>
+                      <button
+                        type="button"
+                        id={rowId(entry)}
+                        className={styles.row}
+                        aria-haspopup="dialog"
+                        onClick={() => {
+                          setStatus("");
+                          setError("");
+                          setOpened({ entry, editing: false });
+                        }}
+                      >
+                        <span className={styles.info}>
+                          <strong>{describe(entry)}</strong>
+                          <small>
+                            {accountNames.get(entry.accountId) ?? text.account}
+                            {installmentText(entry)}
+                            {editable(entry) && ` · ${categoryText(entry)}`}
+                            {tagNames(entry).length > 0 && ` · ${text.tagsOf(tagNames(entry))}`}
+                          </small>
+                          {!entry.paid && (
+                            <small className={styles.pending}>
+                              {/* A data igual à do título do dia não se repete. */}
+                              {dueText(entry, entry.dueOn === entry.date ? null : entry.dueOn)}
+                            </small>
+                          )}
+                        </span>
+                        <Money
+                          cents={signedCents(entry)}
+                          className={entry.kind === "income" ? "positive" : ""}
+                        />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))
           )}
-          {cursor && (
+          {shown && cursor && (
             <button
               type="button"
               className={styles.button}
@@ -361,21 +469,31 @@ export function Entries() {
             </button>
           )}
         </Card>
-        <Card title={editing ? text.editing : text.add} variant="full">
-          <EntryForm
-            key={editing ? `${editing.id}-${editing.version}` : "new"}
-            client={client}
-            accounts={accounts}
-            categories={categories}
-            tags={tags}
-            today={today}
-            onTagCreated={(tag) => setTags((current) => [...current, tag])}
-            editing={editing}
-            onSaved={saved}
-            onCancel={() => setEditing(null)}
-          />
-        </Card>
       </div>
+      {opened && (
+        <EntryDialog
+          key={`${opened.entry.id}-${opened.editing}`}
+          title={opened.editing ? text.editing : describe(opened.entry)}
+          returnTo={rowId(opened.entry)}
+          onClose={close}
+        >
+          {opened.editing ? (
+            <EntryForm
+              client={client}
+              accounts={accounts}
+              categories={categories}
+              tags={tags}
+              today={today}
+              onTagCreated={(tag) => setTags((current) => [...current, tag])}
+              editing={opened.entry}
+              onSaved={saved}
+              onCancel={close}
+            />
+          ) : (
+            detail(opened.entry)
+          )}
+        </EntryDialog>
+      )}
     </>
   );
 }

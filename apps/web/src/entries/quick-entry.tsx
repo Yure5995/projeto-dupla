@@ -3,6 +3,7 @@
 import { todayInSaoPaulo } from "@rumo/motor";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { QuickPurchase } from "../cards/quick-purchase";
 import { Card } from "../components";
 import { entriesClient, type AccountOption, type CategoryOption, type TagOption } from "./client";
 import { entriesCopy as text } from "./copy";
@@ -10,13 +11,21 @@ import { EntryForm } from "./entry-form";
 import styles from "./entries.module.css";
 import { parseCents } from "./money";
 
+type Mode = "basic" | "transfer" | "card";
+
+const modes: { mode: Mode; label: string }[] = [
+  { mode: "basic", label: text.basicKinds },
+  { mode: "transfer", label: text.kinds.transfer },
+  { mode: "card", label: text.cardPurchase },
+];
+
 export function QuickEntry() {
   const [today] = useState(() => todayInSaoPaulo(new Date()));
   const [client] = useState(() => entriesClient(today));
   const [accounts, setAccounts] = useState<AccountOption[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [tags, setTags] = useState<TagOption[]>([]);
-  const [transfer, setTransfer] = useState(false);
+  const [mode, setMode] = useState<Mode>("basic");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -68,19 +77,27 @@ export function QuickEntry() {
       {loadError && <p role="alert">{loadError}</p>}
       {!loading && !loadError && (
         <>
-          <button
-            type="button"
-            className={styles.button}
-            disabled={busy}
-            onClick={() => {
-              setTransfer(!transfer);
-              setError("");
-              setStatus("");
-            }}
-          >
-            {transfer ? text.basicKinds : text.kinds.transfer}
-          </button>
-          {transfer ? (
+          <div className={styles.actions}>
+            {modes.map((option) => (
+              <button
+                key={option.mode}
+                type="button"
+                className={option.mode === mode ? styles.primary : styles.button}
+                aria-pressed={option.mode === mode}
+                disabled={busy}
+                onClick={() => {
+                  setMode(option.mode);
+                  setError("");
+                  setStatus("");
+                }}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          {mode === "card" ? (
+            <QuickPurchase />
+          ) : mode === "transfer" ? (
             accounts.length < 2 ? (
               <p>{text.twoAccounts}</p>
             ) : (

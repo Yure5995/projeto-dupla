@@ -22,5 +22,7 @@ Na aba **Mais**, a seção **Privacidade e termos** abre os Termos de uso, a Pol
 
 O **painel interno** (M7-04) fica em `/painel`, fora das abas e sem link no app. Sem a API, use o código `000000` para o e-mail, `123456` para o app autenticador e `TESTE` para o cadastro; um e-mail que começa com `novo` simula o primeiro acesso. Com a API, veja como dar o papel de admin em [PAINEL-ADMIN.md](../../docs/PAINEL-ADMIN.md).
 
+As **métricas das hipóteses** (M7-06) ficam em `/painel/metricas`. Sem a API, mostram números de exemplo.
+
 O manifesto e os ícones definem a base do PWA. O cache para uso sem internet fica para a etapa posterior prevista nos requisitos.
 

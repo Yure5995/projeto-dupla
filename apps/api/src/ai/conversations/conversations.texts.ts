@@ -11,4 +11,6 @@ export const CONVERSATION_TEXTS = {
     "Você chegou ao limite de mensagens do assistente por hoje. Amanhã dá para continuar.",
   /** Quando a IA não devolve texto, ou fica pedindo ferramentas sem responder. */
   noAnswer: "Não consegui responder a isso agora. Tente perguntar de outro jeito.",
+  /** Quando a IA propõe um gasto e não escreve nada junto (M5-07). */
+  proposalReady: "Confira o gasto e confirme para salvar.",
 } as const;

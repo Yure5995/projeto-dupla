@@ -3,11 +3,13 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { OutsideAdmin } from "../src/admin/outside-admin";
+import { ScreenSessionBoundary } from "../src/auth/session-boundary";
 import { Brand, Navigation } from "../src/navigation";
 import { OfflineSupport } from "../src/offline/offline-support";
 import { copy } from "../src/copy";
 import { entriesCopy } from "../src/entries/copy";
 import { nunito } from "../src/fonts";
+import { isPreview } from "../src/preview";
 import { themeCookie, themeFrom } from "../src/theme-value";
 import "./globals.css";
 import "./theme.css";
@@ -27,7 +29,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <div className="top">
             <Brand />
             <OutsideAdmin>
-              <span className="label">{copy.preview}</span>
+              {isPreview && <span className="label">{copy.preview}</span>}
               <Link className="quick-entry" href="/lancamentos/novo" aria-label={entriesCopy.quick}>
                 <span aria-hidden="true">+</span>
               </Link>
@@ -40,7 +42,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </OutsideAdmin>
           <main>
             <OfflineSupport />
-            {children}
+            <ScreenSessionBoundary>{children}</ScreenSessionBoundary>
           </main>
         </div>
       </body>

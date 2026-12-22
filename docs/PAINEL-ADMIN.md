@@ -31,6 +31,7 @@ Regras do papel de admin e contrato das rotas para a tela (M7-04). Texto para a 
 | `GET /v1/admin/me` | — | `200 { email, sessionExpiresAt }`, e-mail mascarado | — |
 | `POST /v1/admin/me/email/reveal` | nenhum | `200 { email }`, sem máscara; cada chamada grava na auditoria | — |
 | `POST /v1/admin/logout` | nenhum | `204` | nenhum |
+| `GET /v1/admin/metrics?cohorts=8&months=6` | — | `200` com as métricas das hipóteses (veja abaixo) | `400` se `cohorts` sair de 1 a 26 ou `months` de 1 a 12 |
 
 Qualquer rota do painel pode responder `401` (`unauthenticated`, `session_expired`, `session_revoked`: voltar ao
 login) ou `403 second_factor_required`. Não existe renovação: venceu, entra de novo.
@@ -74,6 +75,21 @@ para pontos-base e centavos antes de enviar. Os formulários não são controlad
 fica na tela. O e-mail de contato do parceiro aparece mascarado e não tem "Mostrar", porque a API não tem rota para
 revelar esse campo.
 
+## Métricas das hipóteses (M7-05)
+
+`GET /v1/admin/metrics` devolve só números somados, sem quem. Turma é a semana do cadastro (`cohort`, a segunda-feira,
+em São Paulo); a lista vem da turma mais nova para a mais antiga, e os meses do atual para o mais antigo. Toda taxa
+vem com `count`, `rate` (fração de 0 a 1) e `target` (a meta da D-16). `rate` é `null` quando a base tem menos de 30
+pessoas (`minPeople`). `final: false` quer dizer que o número ainda pode subir (turma nova ou mês corrente).
+
+- **Por turma:** `signups`; `diagnosisIn7Days` (concluiu o diagnóstico em até 7 dias depois do cadastro);
+  `activeInWeek4` (fez uma ação nos dias 21 a 27 depois do cadastro); `pathChange` (de quem escolheu um plano,
+  `planners`, quantos já trocaram de caminho).
+- **Por mês:** `active` (fez pelo menos uma ação no app); `premiumClicks` (escolheu um dos planos do Premium, qualquer um; sobre os ativos); `leadsSent`; `contracts`;
+  `contractsPerPlan` (sobre os primeiros planos escolhidos no mês, `plans`); `contractsPerActive`.
+
+Os nomes das métricas na tela ficam com a web (M7-06).
+
 ## Dar, refazer e retirar o papel
 
 Não existe rota para isso. É um script, rodado por quem tem a senha do **dono do banco**: o usuário da API não tem
@@ -104,6 +120,16 @@ permissão para criar admin, mesmo que alguém invada a API.
 **Perdeu o celular?** Não há código reserva, pergunta secreta nem e-mail que pule o segundo fator. Depois do
 `redefinir`, a conta não abre nada no painel até cadastrar outro celular. Antes de rodar, confirme por ligação ou ao
 vivo que é mesmo a pessoa.
+
+## Tela de métricas (M7-06)
+
+Fica em `/painel/metricas`, no menu do painel, e lê `GET /v1/admin/metrics` (M7-05). Cada métrica da seção 8 do
+`REQUISITOS.md` aparece num cartão com a meta da D-16, um gráfico de barras por período (a linha tracejada é a meta) e
+uma tabela com o período, a taxa, o número, a base e a situação. A tabela é a alternativa em texto do gráfico, e o
+gráfico tem um resumo para leitor de tela. Taxa `null` aparece como "—" e "Menos de 30 pessoas"; número com
+`final: false` aparece mais claro e com "até agora". Dá para escolher de 4 a 26 turmas e de 3 a 12 meses. Os nomes
+das métricas ficam em `apps/web/src/admin/copy.ts`. Sem a API, a tela usa números de exemplo no mesmo formato
+(`apps/web/src/admin/metrics-data.ts`).
 
 ## Ao publicar
 

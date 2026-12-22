@@ -10,8 +10,11 @@ import { PremiumCard } from "../../src/premium/premium";
 import { profileCopy } from "../../src/profile/copy";
 import { reminderCopy } from "../../src/reminders/copy";
 import { securityCopy } from "../../src/security/copy";
+import { pageMetadata } from "../../src/page-metadata";
 import { ThemePicker } from "../../src/theme";
 import { themeCookie, themeFrom } from "../../src/theme-value";
+
+export const metadata = pageMetadata(copy.sections.mais.title);
 
 export default async function Page() {
   const text = copy.sections.mais;
