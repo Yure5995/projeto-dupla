@@ -73,6 +73,8 @@ const schema = z
     AI_USER_DAILY_BUDGET_CENTS: z.coerce.number().int().min(0).max(100_000_000).default(50),
     // Tempo máximo de uma resposta da IA, em milissegundos.
     AI_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(120_000).default(30_000),
+    // Mensagens que cada pessoa pode mandar ao assistente por dia, em São Paulo (RNF-SEG-42, D-18).
+    AI_MESSAGES_PER_USER_PER_DAY: z.coerce.number().int().min(1).max(1_000).default(30),
   })
   .refine(
     (env) => env.NODE_ENV !== "production" || !["console", "memory"].includes(env.MAIL_TRANSPORT),
