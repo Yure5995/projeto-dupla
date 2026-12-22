@@ -9,3 +9,18 @@ model UsageEvent {
   @@index([name, occurredAt])
   @@map("usage_events")
 }
+
+/// Marca que a pessoa já passou por um marco das métricas (M7-05): ativa numa semana desde o cadastro, ativa
+/// num mês, primeiro diagnóstico, primeiro plano, primeira troca de caminho. Serve só para o evento de uso sair
+/// **uma vez por pessoa**; o evento continua sem quem. Some junto com a conta.
+model ActivityMark {
+  userId    String   @map("user_id") @db.Uuid
+  /// `week:1` a `week:8`, `month:AAAA-MM`, `diagnosis`, `plan` ou `path_change`.
+  mark      String   @db.VarChar(16)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, mark])
+  @@map("activity_marks")
+}

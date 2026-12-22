@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { debtCopy } from "../debts/copy";
 import type { AccountOption, CategoryOption } from "../entries/client";
-import { parseCents } from "../entries/money";
+import { parseCents, parseReais } from "../entries/money";
 import {
   emptyAnswers,
   limits,
@@ -269,7 +269,7 @@ export function MoneySteps({
     const name = String(data.get("accountName") ?? "").trim();
     const typed = String(data.get("accountBalance") ?? "").trim();
     if (!name) return setError(text.badAccountName);
-    const balance = /^(R\$\s*)?0+(,0{1,2})?$/.test(typed) || !typed ? 0 : parseCents(typed);
+    const balance = typed ? parseReais(typed) : 0;
     if (balance === null) return setError(text.badBalance);
     working.current = true;
     setBusy(true);
