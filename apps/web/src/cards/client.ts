@@ -29,6 +29,7 @@ export interface NewPurchase {
   amount: number;
   date: string;
   installments: number;
+  categoryId?: string;
   description?: string;
 }
 
@@ -68,9 +69,9 @@ export type CardResult<T> = { ok: true; value: T } | { ok: false; message: strin
 
 export interface CardsClient {
   readonly mock: boolean;
-  list(): Promise<CardResult<CardView[]>>;
+  list(includeArchived?: boolean): Promise<CardResult<CardView[]>>;
   create(input: NewCard): Promise<CardResult<CardView>>;
-  archive(card: CardView): Promise<CardResult<CardView>>;
+  setArchived(card: CardView, archived: boolean): Promise<CardResult<CardView>>;
   invoices(card: CardView, count: number): Promise<CardResult<InvoicesView>>;
   purchase(card: CardView, input: NewPurchase): Promise<CardResult<unknown>>;
   settle(
@@ -115,13 +116,16 @@ async function call<T>(
 
 export const httpCardsClient: CardsClient = {
   mock: false,
-  async list() {
-    const result = await call<{ items: CardView[] }>("GET", "/cards");
+  async list(includeArchived) {
+    const result = await call<{ items: CardView[] }>(
+      "GET",
+      `/cards${includeArchived ? "?includeArchived=true" : ""}`,
+    );
     return result.ok ? { ok: true, value: result.value.items } : result;
   },
   create: (input) => call<CardView>("POST", "/cards", input),
-  archive: (card) =>
-    call<CardView>("PATCH", `/cards/${card.id}`, { version: card.version, archived: true }),
+  setArchived: (card, archived) =>
+    call<CardView>("PATCH", `/cards/${card.id}`, { version: card.version, archived }),
   invoices: (card, count) => call<InvoicesView>("GET", `/cards/${card.id}/invoices?count=${count}`),
   settle: (card, month, input, key) =>
     call<unknown>("POST", `/cards/${card.id}/invoices/${month}/settlements`, input, {
@@ -146,8 +150,8 @@ export function createMockCardsClient(): CardsClient {
   let items: (InvoiceItem & { cardId: string; month: string })[] = [];
   return {
     mock: true,
-    async list() {
-      return { ok: true, value: cards.filter((card) => !card.archived) };
+    async list(includeArchived) {
+      return { ok: true, value: cards.filter((card) => includeArchived || !card.archived) };
     },
     async create(input) {
       const name = input.name.trim();
@@ -161,10 +165,10 @@ export function createMockCardsClient(): CardsClient {
       cards = [...cards, card];
       return { ok: true, value: card };
     },
-    async archive(card) {
-      const archived = { ...card, archived: true, version: card.version + 1 };
-      cards = cards.map((item) => (item.id === card.id ? archived : item));
-      return { ok: true, value: archived };
+    async setArchived(card, archived) {
+      const changed = { ...card, archived, version: card.version + 1 };
+      cards = cards.map((item) => (item.id === card.id ? changed : item));
+      return { ok: true, value: changed };
     },
     async invoices(card, count) {
       const billing = { closingDay: card.closingDay, dueDay: card.dueDay };
@@ -242,8 +246,12 @@ export function createMockCardsClient(): CardsClient {
   };
 }
 
+let browserMock: CardsClient | undefined;
+
 export function cardsClient(): CardsClient {
-  return process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_AUTH_API === "1"
-    ? httpCardsClient
-    : createMockCardsClient();
+  if (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_AUTH_API === "1")
+    return httpCardsClient;
+  if (typeof window === "undefined") return createMockCardsClient();
+  // Um só por página: o cartão cadastrado em /cartoes aparece no lançamento rápido.
+  return (browserMock ??= createMockCardsClient());
 }

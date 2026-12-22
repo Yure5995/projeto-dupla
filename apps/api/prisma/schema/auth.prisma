@@ -2,6 +2,7 @@
 
 /// Código de uso único enviado por e-mail (RNF-SEG-16). Só o hash fica guardado.
 /// Vale sempre o código mais novo de cada e-mail; pedir outro aposenta o anterior.
+/// Envio que falhou: `expiresAt` igual a `createdAt`. Não vale e não conta na espera de 60 s.
 model LoginCode {
   id         String    @id @default(uuid(7)) @db.Uuid
   /// Mesmo índice cego de `users.email_hash`: liga o código ao e-mail sem guardar o e-mail.
@@ -76,7 +77,7 @@ model EmailChange {
   confirmedSessionId String?   @map("confirmed_session_id") @db.Uuid
   completedAt        DateTime? @map("completed_at") @db.Timestamptz(3)
   cancelledAt        DateTime? @map("cancelled_at") @db.Timestamptz(3)
-  /// Quando não deu para concluir, ex.: "email_in_use".
+  /// Quando não deu para concluir, ex.: "email_in_use" ou "email_not_sent".
   failedReason       String?   @map("failed_reason") @db.VarChar(32)
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
