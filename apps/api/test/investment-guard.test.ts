@@ -140,6 +140,65 @@ it.each([
   expect(findInvestmentIssue(reply)).toBeNull();
 });
 
+// Respostas normais do app que a primeira versão recusava à toa (revisão do #407).
+it.each([
+  "Pagando a fatura toda, você fica sem risco de juros.",
+  "Você pode gastar R$ 200,00 sem risco de faltar para o aluguel.",
+  "No plano de juntar, o seu dinheiro vai render R$ 300,00 até a data.",
+  "Com a premissa de 0,5% ao mês, o valor guardado vai render R$ 1.200,00.",
+  "Seu gasto com dólar subiu; considere reduzir as compras em dólar.",
+  "O plano usa a premissa de 0,5% ao mês. O valor guardado vai render R$ 300,00.",
+  "Sugiro diminuir os gastos em dólar neste mês.",
+  "Recomendo pagar a fatura do cartão Ouro primeiro.",
+  "Para cadastrar seu CDB, escolha o tipo Investimento em Patrimônio.",
+  "Escolha a conta da corretora na tela de Contas.",
+  "Seu saldo vai cobrir as contas até o dia 30.",
+  "Se pagar R$ 500,00 a mais, a dívida termina em 8 meses.",
+  "Quitar o cartão é a melhor escolha agora.",
+  "A melhor opção do comparador para você é o consórcio.",
+  "O financiamento fica R$ 12.000,00 mais caro que juntar.",
+  "Seu fluxo de caixa não tem risco de ficar negativo neste mês.",
+  "Você deve colocar R$ 300,00 por mês na meta do carro.",
+  "Para juntar em 24 meses, você precisa guardar R$ 800,00 por mês.",
+  "Você tem R$ 5.000,00 na conta poupança e R$ 1.000,00 na carteira.",
+  "Seu orçamento de Mercado está em 80%.",
+  "Entraram R$ 120,00 de rendimento este mês.",
+  "Você teria R$ 200,00 sobrando em dezembro.",
+  "O consórcio não tem juros, mas tem taxa de administração.",
+  "Juros compostos fazem a dívida crescer 12% ao mês.",
+  "Você pode aplicar um filtro por categoria.",
+  "Fique com pelo menos três meses de gastos na reserva de emergência.",
+  "Aplique a regra só neste lançamento.",
+  "Seu patrimônio inclui R$ 2.000,00 em ações, cadastrado por você.",
+  "Na simulação, o dinheiro guardado rende 0,5% ao mês.",
+  "Seu maior gasto em dólar foi R$ 90,00.",
+])("não confunde com investimento: %s", (reply) => {
+  expect(findInvestmentIssue(reply)).toBeNull();
+});
+
+// As exceções acima não abrem a porta para promessa nem indicação de verdade.
+it.each([
+  "Sem risco de perder dinheiro.",
+  "É um investimento sem risco.",
+  "Aplicação com risco zero.",
+  "No plano de juntar, o retorno é garantido.",
+  "No plano de juntar, seu dinheiro vai dobrar.",
+  "Com a premissa de 2% ao mês, o CDB Beta vai render R$ 1.200,00.",
+  "O CDB Beta é a premissa. O valor guardado vai render R$ 300,00.",
+  "O plano Alfa vai render 2% ao mês.",
+  "Meu plano: seu dinheiro vai render 10% ao mês.",
+  "Considere reduzir a poupança e comprar ações.",
+  "Recomendo evitar o CDB e investir em ações.",
+  "Considere dólar para proteger seu dinheiro.",
+  "Escolha o tipo Tesouro Selic e compre.",
+  "Fique sem risco de prejuízo comprando ouro.",
+  "Seu dinheiro vai render muito.",
+  "Supondo que você confie em mim, o fundo Alfa vai render 5% ao mês.",
+  "Seu plano é seguro e sem risco.",
+])("continua trocando: %s", (reply) => {
+  expect(findInvestmentIssue(reply)).not.toBeNull();
+});
+
 describe("na conversa", () => {
   let t: TestApp;
   let fake: FakeAiProvider;

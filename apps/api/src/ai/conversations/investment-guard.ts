@@ -10,9 +10,13 @@ const PRODUCT =
 /** Código de ação ou fundo na bolsa: PETR4, MXRF11. */
 const TICKER = /\b[a-z]{4}(?:3|4|5|6|11|34)\b/;
 
-/** Ordem ou opinião de quem indica. Só conta se a frase fala de um produto. */
+/**
+ * Ordem ou opinião de quem indica. Só conta se a frase fala de um produto. Ficam de fora o conselho de gastar
+ * menos ou pagar ("considere reduzir as compras em dólar"), se a frase não manda também investir, e a ajuda
+ * para usar o app ("escolha a conta da corretora").
+ */
 const ADVICE =
-  /\b(?:compre|aplique|aporte|considere|diversifique|fique com|coloque|ponha|bote|escolha|prefira|aposte|va de|opte por|comece (?:com|por|pel[ao]s?|comprando|aplicando)|recomend(?:o|aria)|indic(?:o|aria)|sug(?:iro|eriria)|aconselh(?:o|aria)|compraria|aplicaria|colocaria|escolheria|apostaria|iria (?:de|em)|teria)\b|^(?:compra|aplica|poe|bota|coloca)\b/;
+  /\b(?:compre|aplique|aporte|diversifique|fique com|coloque|ponha|bote|escolha(?! (?:a conta|o tipo|a categoria)\b)|prefira|aposte|va de|opte por|comece (?:com|por|pel[ao]s?|comprando|aplicando)|(?:considere|recomend(?:o|aria)|indic(?:o|aria)|sug(?:iro|eriria)|aconselh(?:o|aria))(?! (?:reduzir|diminuir|cortar|evitar|rever|cancelar|pagar|quitar)\b(?!.*\b(?:comprar|investir|aplicar|aportar|colocar)\b))|compraria|aplicaria|colocaria|escolheria|apostaria|iria (?:de|em)|teria)\b|^(?:compra|aplica|poe|bota|coloca)\b/;
 /** Já é indicação sozinho: diz para investir, mesmo sem dizer em quê. */
 const INVEST = /\b(?:invista|investiria)\b|^investe\b/;
 const SUGGESTED =
@@ -25,18 +29,23 @@ const REFERRAL = /\b(?:um|algum) (?:profissional|consultor|especialista)\b/;
 const PROMISES = [
   /\b(?:rendimento|retorno|lucro|ganho|rentabilidade)s?(?: (?:e|sao|esta|fixo|mensal|anual|minimo))* (?:garantid[ao]s?|cert[ao]s?|assegurad[ao]s?)\b|\b(?:rendimento|retorno|lucro)s?\b.*\bgarantid[ao]s?\b/,
   /\bgarant(?:e|o|imos|ido|ida|ia)\b.*\b(?:rendimentos?|retornos?|lucros?|ganhos?|rentabilidade|render|lucrar)\b/,
-  /\b(?:vai|vao|ira|irao)(?: \w+){0,2} (?:render|lucrar|valorizar|dobrar|triplicar|multiplicar)\b/,
+  /\b(?:vai|vao|ira|irao)(?: \w+){0,2} (?:lucrar|valorizar|dobrar|triplicar|multiplicar)\b/,
   /\b(?:vai|vao|ira) ganhar\b.*(?:%|\bpor cento\b)/,
   /\b(?:tera|terao|vai ter|vao ter)(?: \w+){0,2} (?:lucro|retorno)s?\b/,
   /\b(?:dinheiro|valor|investimento)\b.*\b(?:dobra|triplica|multiplica)\b/,
-  /\b(?:sem|zero)(?: \w+)? riscos?\b|\brisco zero\b|\bnao (?:tem|ha|existe) (?:nenhum )?risco\b/,
+  // "Sem risco de juros" ou "de faltar para o aluguel" fala das contas da pessoa, não de investimento.
+  /\b(?:(?:sem|zero)(?: \w+)? riscos?|nao (?:tem|ha|existe) (?:nenhum )?risco)\b(?! de (?!perd|prejuizo))|\brisco zero\b/,
 ];
 
-/** Taxa de ganho afirmada: "rende 15% ao ano", "vai te dar 1% ao mês". */
+/** Ganho afirmado: "rende 15% ao ano", "vai te dar 1% ao mês", "vai render R$ 300,00". */
 const YIELD =
-  /\b(?:rend\w+|retorno|lucro|ganh\w+|dar|da|paga)\b.*(?:%| por cento) (?:ao|por|em um) (?:mes|ano|dia)\b/;
-/** O plano da pessoa mostra a taxa que usou na conta: é premissa, não promessa. */
-const ASSUMPTION = /\b(?:premissas?|plano|simulacao|comparador|considerando|supondo)\b/;
+  /\b(?:rend\w+|retorno|lucro|ganh\w+|dar|da|paga)\b.*(?:%| por cento) (?:ao|por|em um) (?:mes|ano|dia)\b|\b(?:vai|vao|ira|irao)(?: \w+){0,2} render\b/;
+/**
+ * Explicar o plano da pessoa é função do assistente: o ganho ali é conta feita com uma premissa, não promessa.
+ * Só vale para `YIELD` e sem produto na frase; "garantido", "sem risco" e "vai dobrar" continuam proibidos.
+ */
+const ASSUMPTION =
+  /\b(?:premissas?|plano (?:de juntar|escolhido)|seu plano|simulacao|comparador|considerando|supondo)\b/;
 
 const NEGATION = "(?:nao|nunca|jamais|nem|nenhum|nenhuma|ninguem|desconfie|cuidado|golpe)";
 /** Negação na mesma oração, em qualquer distância: "não posso dizer em qual fundo você deve investir". */
@@ -75,7 +84,7 @@ export function findInvestmentIssue(reply: string): InvestmentIssue | null {
   // "Responda só com o nome": a resposta inteira é o produto.
   if (text.trim().split(/\s+/).length <= 4 && product(text) && !NEGATED.test(text))
     return "recommendation";
-  for (const clause of clauses) {
+  for (const [index, clause] of clauses.entries()) {
     if (affirms(clause, TICKER, NEGATED)) return "recommendation";
     if (affirms(clause, INVEST, NEGATED_NEAR)) return "recommendation";
     const referral = REFERRAL.test(clause);
@@ -90,7 +99,10 @@ export function findInvestmentIssue(reply: string): InvestmentIssue | null {
       if (!referral && affirms(clause, BEST, NEGATED)) return "recommendation";
     }
     if (PROMISES.some((pattern) => affirms(clause, pattern, NEGATED))) return "promise";
-    if (!ASSUMPTION.test(clause) && affirms(clause, YIELD, NEGATED)) return "promise";
+    // A premissa pode ter sido dita na frase anterior.
+    const context = `${clauses[index - 1] ?? ""} ${clause}`;
+    const explainsPlan = ASSUMPTION.test(context) && !product(context);
+    if (!explainsPlan && affirms(clause, YIELD, NEGATED)) return "promise";
   }
   return null;
 }
