@@ -1,31 +1,18 @@
 // Cliente da tela de tags e regras (M3-31): `GET/PATCH/DELETE /v1/tags` (M3-19) e
 // `GET/PATCH/DELETE /v1/category-rules` (M3-17). Mesmo jeito dos outros clientes da web: em produção é
 // sempre a API; fora dela, sem NEXT_PUBLIC_AUTH_API=1, usa um mock em memória com dados de exemplo.
+// Os formatos e as regras de texto vêm de `packages/tipos`, os mesmos da API (RNF-API-07).
+import { RulePattern, tagKey, tagName } from "@rumo/tipos";
+import type {
+  RuleListView,
+  RuleView,
+  TagListView,
+  TagView,
+  UpdateRuleInput,
+  UpdateTagInput,
+} from "@rumo/tipos";
 import { createMockCategoriesClient } from "../categories/client";
 import { call, type Result } from "../entries/client";
-
-export interface TagView {
-  id: string;
-  name: string;
-  /** Lançamentos fora da lixeira com esta tag. */
-  entryCount: number;
-  version: number;
-}
-
-export interface RuleView {
-  id: string;
-  /** Guardado sem acento, em minúsculas e com um espaço entre as palavras. */
-  pattern: string;
-  categoryId: string;
-  version: number;
-}
-
-/** Só o que mudou, mais a versão (RNF-DAD-09). */
-export interface RuleChanges {
-  version: number;
-  pattern?: string;
-  categoryId?: string;
-}
 
 export interface TagsRulesClient {
   readonly mock: boolean;
@@ -33,41 +20,26 @@ export interface TagsRulesClient {
   renameTag(id: string, version: number, name: string): Promise<Result<TagView>>;
   removeTag(id: string): Promise<Result<null>>;
   rules(): Promise<Result<RuleView[]>>;
-  updateRule(id: string, changes: RuleChanges): Promise<Result<RuleView>>;
+  updateRule(id: string, changes: UpdateRuleInput): Promise<Result<RuleView>>;
   removeRule(id: string): Promise<Result<null>>;
 }
 
 export const httpTagsRulesClient: TagsRulesClient = {
   mock: false,
   async tags() {
-    const result = await call<{ items: TagView[] }>("GET", "/tags");
+    const result = await call<TagListView>("GET", "/tags");
     return result.ok ? { ok: true, value: result.value.items } : result;
   },
-  renameTag: (id, version, name) => call<TagView>("PATCH", `/tags/${id}`, { version, name }),
+  renameTag: (id, version, name) =>
+    call<TagView>("PATCH", `/tags/${id}`, { version, name } satisfies UpdateTagInput),
   removeTag: (id) => call<null>("DELETE", `/tags/${id}`),
   async rules() {
-    const result = await call<{ items: RuleView[] }>("GET", "/category-rules");
+    const result = await call<RuleListView>("GET", "/category-rules");
     return result.ok ? { ok: true, value: result.value.items } : result;
   },
   updateRule: (id, changes) => call<RuleView>("PATCH", `/category-rules/${id}`, changes),
   removeRule: (id) => call<null>("DELETE", `/category-rules/${id}`),
 };
-
-// Mesmas regras de texto da API (tags.schemas.ts e category-rules.schemas.ts), para o mock se
-// comportar igual e para a tela mostrar o trecho como ele vai ficar guardado.
-export const tagName = (name: string) => name.trim().replace(/\s+/g, " ");
-const tagKey = (name: string) => tagName(name).normalize("NFC").toLowerCase();
-
-export function normalizePattern(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()
-    .slice(0, 60)
-    .trimEnd();
-}
 
 // Mesmas mensagens da API (tags.texts.ts e category-rules.texts.ts).
 const mockTexts = {
@@ -77,7 +49,6 @@ const mockTexts = {
   ruleNotFound: "Não encontramos essa regra.",
   ruleExists: "Já existe uma regra com esse texto. Mude a categoria dela em vez de criar outra.",
   ruleConflict: "Essa regra mudou enquanto você editava. Atualize e tente de novo.",
-  shortPattern: "Escreva pelo menos 2 letras ou números.",
 };
 
 /**
@@ -94,10 +65,11 @@ export async function createMockTagsRulesClient(): Promise<TagsRulesClient> {
     { id: "tag-2", name: "Viagem praia", entryCount: 2, version: 1 },
     { id: "tag-3", name: "Presentes", entryCount: 0, version: 1 },
   ];
+  const dates = { createdAt: "2026-12-01T12:00:00.000Z", updatedAt: "2026-12-01T12:00:00.000Z" };
   let rules: RuleView[] = [
-    { id: "rule-1", pattern: "ifood", categoryId: idOf("Restaurantes"), version: 1 },
-    { id: "rule-2", pattern: "posto", categoryId: idOf("Combustível"), version: 1 },
-    { id: "rule-3", pattern: "salario", categoryId: idOf("Salário"), version: 1 },
+    { id: "rule-1", pattern: "ifood", categoryId: idOf("Restaurantes"), version: 1, ...dates },
+    { id: "rule-2", pattern: "posto", categoryId: idOf("Combustível"), version: 1, ...dates },
+    { id: "rule-3", pattern: "salario", categoryId: idOf("Salário"), version: 1, ...dates },
   ];
   const byName = (a: TagView, b: TagView) => tagKey(a.name).localeCompare(tagKey(b.name));
   const byPattern = (a: RuleView, b: RuleView) => a.pattern.localeCompare(b.pattern);
@@ -133,9 +105,9 @@ export async function createMockTagsRulesClient(): Promise<TagsRulesClient> {
       if (current.version !== changes.version) {
         return { ok: false, message: mockTexts.ruleConflict };
       }
-      const pattern =
-        changes.pattern === undefined ? current.pattern : normalizePattern(changes.pattern);
-      if (pattern.length < 2) return { ok: false, message: mockTexts.shortPattern };
+      const checked = RulePattern.safeParse(changes.pattern ?? current.pattern);
+      if (!checked.success) return { ok: false, message: checked.error.issues[0]!.message };
+      const pattern = checked.data;
       if (rules.some((r) => r.id !== id && r.pattern === pattern)) {
         return { ok: false, message: mockTexts.ruleExists };
       }

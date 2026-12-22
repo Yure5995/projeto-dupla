@@ -1,11 +1,11 @@
 import { Injectable } from "@nestjs/common";
+import { normalizeDescription } from "@rumo/tipos";
+import type { CreateRuleInput, RuleView, UpdateRuleInput } from "@rumo/tipos";
 
 import { PrismaService } from "../database/prisma.service";
 import { Prisma } from "../generated/prisma/client";
 import { SpacesService } from "../spaces/spaces.service";
 import { RuleErrors } from "./category-rules.errors";
-import { normalizeDescription } from "./category-rules.schemas";
-import type { CreateRuleInput, RuleView, UpdateRuleInput } from "./category-rules.schemas";
 
 /** Mais que isso já não é regra, é bagunça; e a sugestão confere todas para cada linha. */
 export const MAX_RULES = 500;

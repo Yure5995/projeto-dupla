@@ -1,11 +1,11 @@
 import { Injectable } from "@nestjs/common";
+import { tagKey } from "@rumo/tipos";
+import type { CreateTagInput, TagView, UpdateTagInput } from "@rumo/tipos";
 
 import { PrismaService } from "../database/prisma.service";
 import { Prisma } from "../generated/prisma/client";
 import { SpacesService } from "../spaces/spaces.service";
 import { TagErrors } from "./tags.errors";
-import { tagKey } from "./tags.schemas";
-import type { TagView } from "./tags.schemas";
 
 type Db = Pick<PrismaService, "tag">;
 
@@ -46,7 +46,7 @@ export class TagsService {
     return rows.map(toView);
   }
 
-  async create(userId: string, input: { name: string }): Promise<TagView> {
+  async create(userId: string, input: CreateTagInput): Promise<TagView> {
     const spaceId = await this.spaces.personalSpaceId(userId);
     const count = await this.prisma.tag.count({ where: { spaceId } });
     if (count >= MAX_TAGS_PER_SPACE) throw TagErrors.tooMany();
@@ -62,11 +62,7 @@ export class TagsService {
     }
   }
 
-  async rename(
-    userId: string,
-    id: string,
-    input: { version: number; name: string },
-  ): Promise<TagView> {
+  async rename(userId: string, id: string, input: UpdateTagInput): Promise<TagView> {
     const spaceId = await this.spaces.personalSpaceId(userId);
     const current = await this.prisma.tag.findFirst({
       where: { id, spaceId },

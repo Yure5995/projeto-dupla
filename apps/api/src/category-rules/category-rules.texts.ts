@@ -7,5 +7,4 @@ export const RULE_TEXTS = {
   ruleExists: "Já existe uma regra com esse texto. Mude a categoria dela em vez de criar outra.",
   tooMany: "Você chegou ao limite de regras. Apague alguma que não usa mais.",
   versionConflict: "Essa regra mudou enquanto você editava. Atualize e tente de novo.",
-  shortPattern: "Escreva pelo menos 2 letras ou números.",
 } as const;

@@ -1,6 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { normalizePattern } from "../src/tags-rules/client";
 
 // Tela de tags e regras de categoria (M3-31, RF-LAN-09 e 11) com os dados de exemplo da web.
 // As regras de verdade (nome repetido, versão, outro usuário) têm testes na API do M3-17 e do M3-19.
@@ -102,9 +101,4 @@ test("os formulários abertos não têm falha de acessibilidade", async ({ page 
   expect(await check()).toEqual([]);
   await page.getByRole("button", { name: "Editar a regra “posto”" }).click();
   expect(await check()).toEqual([]);
-});
-
-test("o texto da regra fica igual ao que a API guarda", () => {
-  expect(normalizePattern("  PAG*iFood  São Paulo ")).toBe("pag ifood sao paulo");
-  expect(normalizePattern("a".repeat(70))).toHaveLength(60);
 });

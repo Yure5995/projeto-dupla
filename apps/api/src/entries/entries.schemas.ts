@@ -1,7 +1,6 @@
+import { EntryTagIds } from "@rumo/tipos";
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
-
-import { EntryTagIds } from "../tags/tags.schemas";
 
 /** Centavos, sempre positivos aqui: o tipo (gasto ou entrada) diz o sinal do movimento. */
 const Amount = z.int().min(1, "O valor tem que ser maior que zero").max(999_999_999_999);

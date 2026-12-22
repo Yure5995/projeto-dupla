@@ -1,3 +1,5 @@
+import { TagList } from "@rumo/tipos";
+import type { TagView } from "@rumo/tipos";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { MAX_TAGS_PER_SPACE } from "../src/tags/tags.service";
@@ -6,12 +8,6 @@ import type { TestApp, TestUser } from "./support/test-app";
 
 // Tags livres no lançamento (M3-19, RF-LAN-09). "Outro usuário não acessa" fica no ownership.test.ts.
 
-interface Tag {
-  id: string;
-  name: string;
-  entryCount: number;
-  version: number;
-}
 interface Entry {
   id: string;
   tagIds: string[];
@@ -39,7 +35,7 @@ async function setup() {
 const newTag = async (user: TestUser, name: string) => {
   const res = await user.post("/v1/tags").send({ name });
   expect(res.status, JSON.stringify(res.body)).toBe(201);
-  return res.body as Tag;
+  return res.body as TagView;
 };
 
 const newEntry = async (user: TestUser, body: Record<string, unknown>) => {
@@ -48,7 +44,7 @@ const newEntry = async (user: TestUser, body: Record<string, unknown>) => {
   return res.body as Entry;
 };
 
-const tags = async (user: TestUser) => (await user.get("/v1/tags")).body.items as Tag[];
+const tags = async (user: TestUser) => (await user.get("/v1/tags")).body.items as TagView[];
 
 /** Ids que não existem no banco, no formato certo. */
 const fakeId = (i: number) => `0197f0a0-0000-7000-8000-${String(i).padStart(12, "0")}`;
@@ -61,6 +57,9 @@ describe("tags (RF-LAN-09)", () => {
     await newTag(user, "Reforma");
     expect(travel).toMatchObject({ name: "Viagem praia", entryCount: 0, version: 1 });
     expect((await tags(user)).map((x) => x.name)).toEqual(["Reforma", "Viagem praia"]);
+    // A resposta tem os campos do contrato, nem mais nem menos (RNF-API-07).
+    const { body } = await user.get("/v1/tags");
+    expect(TagList.parse(body)).toEqual(body);
   });
 
   it("não deixa duas tags com o mesmo nome, nem trocando maiúsculas", async () => {
