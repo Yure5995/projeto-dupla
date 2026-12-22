@@ -20,7 +20,7 @@ for (const path of ["/nao-existe", "/licoes/nao-existe"]) {
         page.getByRole("heading", { level: 1, name: "Página não encontrada" }),
       ).toBeVisible();
       await expectAccessible(page);
-      await page.getByRole("link", { name: "Ir para o Início" }).click();
+      await page.getByRole("link", { name: "Ir para o Início", exact: true }).click();
       await expect(page.getByRole("heading", { level: 1, name: "Meu mês" })).toBeVisible();
     });
   }
@@ -37,6 +37,8 @@ test("erro inesperado mostra Tentar de novo, e a tela volta", async ({ page }) =
     };
   });
   await page.goto("/mais");
+  // O cartão do Premium também mostra dinheiro: espera ele carregar, para a falha ser só da próxima tela.
+  await expect(page.getByRole("button", { name: "Quero o plano normal" })).toBeVisible();
   await page.evaluate(() => Object.assign(window, { failMoney: true }));
   await page.locator('main a[href="/patrimonio"]').click();
 
