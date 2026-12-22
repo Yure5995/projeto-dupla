@@ -4,24 +4,12 @@ import { formatBRL, invoiceForPurchase, todayInSaoPaulo } from "@rumo/motor";
 import { moneyCentsSchema } from "@rumo/tipos";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Card, Money } from "../components";
+import { parseReais } from "../entries/money";
 import { cardsClient, type CardView } from "./client";
 import { cardCopy as text } from "./copy";
 import { Invoices } from "./invoices";
 
 // Cadastro e lista de cartões (M2-08, RF-CAR-01). As faturas e o limite disponível abrem por cartão (M2-10).
-
-/** "1.200,50" ou "1200,5" em centavos; `null` se não for um valor em reais. */
-export function parseCents(input: string): number | null {
-  const plain = input.trim().replace(/\./g, "");
-  if (!/^\d{1,10}(,\d{1,2})?$/.test(plain)) return null;
-  const [whole = "0", fraction = ""] = plain.split(",");
-  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
-}
-
-function parseCreditLimit(input: string): number | null {
-  const amount = input.trim().replace(/^R\$\s*/, "");
-  return /^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(amount) ? parseCents(amount) : null;
-}
 
 const brDate = (date: string) => date.split("-").reverse().join("/");
 
@@ -44,13 +32,14 @@ function NextInvoice({ card }: { card: CardView }) {
   return <small>{text.invoice(brDate(invoice.closesOn), brDate(invoice.dueOn))}</small>;
 }
 
-export function Cards() {
+/** `openCard`: o cartão que já abre com as faturas à vista. */
+export function Cards({ openCard = null }: { openCard?: string | null }) {
   const client = useMemo(() => cardsClient(), []);
   const [cards, setCards] = useState<CardView[]>([]);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(openCard);
   const open = cards.find((card) => card.id === openId) ?? null;
 
   useEffect(() => {
@@ -60,13 +49,19 @@ export function Cards() {
     });
   }, [client]);
 
+  // Quem veio de um lançamento cai direto nas faturas, que ficam abaixo da lista de cartões.
+  const arrived = openCard !== null && cards.some((card) => card.id === openCard);
+  useEffect(() => {
+    if (arrived) document.getElementById("faturas")?.focus();
+  }, [arrived]);
+
   async function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus("");
     const form = event.currentTarget;
     const data = new FormData(form);
     const name = String(data.get("name") ?? "").trim();
-    const creditLimit = parseCreditLimit(String(data.get("limit") ?? ""));
+    const creditLimit = parseReais(String(data.get("limit") ?? ""));
     const closingDay = parseDay(data.get("closingDay"));
     const dueDay = parseDay(data.get("dueDay"));
     if (!name) return setError(text.badName);
@@ -126,7 +121,11 @@ export function Cards() {
             </ul>
           )}
         </Card>
-        {open && <Invoices key={open.id} card={open} client={client} />}
+        {open && (
+          <div id="faturas" className="full" tabIndex={-1}>
+            <Invoices key={open.id} card={open} client={client} />
+          </div>
+        )}
         <Card title={text.add} variant="full">
           <form
             className="auth-form card-form"
@@ -146,7 +145,7 @@ export function Cards() {
                 inputMode="decimal"
                 placeholder={text.limitPlaceholder}
                 onBlur={({ currentTarget }) => {
-                  const cents = parseCreditLimit(currentTarget.value);
+                  const cents = parseReais(currentTarget.value);
                   if (cents !== null)
                     currentTarget.value = formatBRL(moneyCentsSchema.parse(cents));
                 }}

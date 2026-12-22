@@ -45,7 +45,9 @@ describe("Premium", () => {
     expect(other.body).toEqual(first.body);
     expect((await user.get("/v1/premium")).body.interestedThisMonth).toBe(true);
 
-    expect(track.mock.calls).toEqual([["premium_interest", { plan: "ai", priceCents: 3000 }]]);
+    // Os eventos de pessoa ativa (M7-05) ficam de fora.
+    const calls = track.mock.calls.filter(([name]) => !name.startsWith("active_"));
+    expect(calls).toEqual([["premium_interest", { plan: "ai", priceCents: 3000 }]]);
   });
 
   it.each(plans)(
