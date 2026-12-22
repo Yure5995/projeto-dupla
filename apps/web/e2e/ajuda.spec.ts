@@ -50,7 +50,7 @@ test("os links das respostas abrem telas que existem", async ({ page, request })
 
 test("mostra o aviso de segurança e nenhum contato que não funciona", async ({ page }) => {
   await page.goto("/ajuda");
-  await expect(page.getByText("Nunca envie a ninguém a sua senha do banco")).toBeVisible();
+  await expect(page.getByText("Nunca envie a ninguém uma senha")).toBeVisible();
   await expect(page.getByText("O nosso e-mail de contato ainda não está pronto.")).toBeVisible();
   await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
 });

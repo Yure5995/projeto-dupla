@@ -26,7 +26,7 @@ export const helpCopy = {
     "As dúvidas mais comuns. Toque numa pergunta para ver a resposta. Não precisa entrar na conta.",
   safety: {
     heading: "Proteja a sua conta",
-    text: "Nunca envie a ninguém a sua senha do banco, um código recebido por e-mail ou o número do cartão. O Rumo não pede nada disso por mensagem.",
+    text: "Nunca envie a ninguém uma senha, um código recebido por e-mail ou o número do cartão. O Rumo não pede nada disso por mensagem.",
   },
   groups: [
     {
