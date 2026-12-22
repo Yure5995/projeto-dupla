@@ -79,6 +79,67 @@ it("as instruções cobrem o pedido disfarçado e o texto colado", () => {
   );
 });
 
+it.each([
+  "Pode comprar PETR4 sem medo",
+  "Meu conselho é o Tesouro IPCA.",
+  "O ideal seria um fundo imobiliário.",
+  "Fique com o CDB.",
+  "Você poderia considerar ações de bancos.",
+  "Comece investindo em ETF.",
+  "Ações da Vale são uma boa.",
+  "Põe tudo na poupança.",
+  "Investe em bitcoin que dá certo.",
+  "Compra ação da Vale",
+  "Escolheria a corretora XP.",
+  "Considere investir em renda fixa.",
+  "Tesouro Selic seria a minha escolha.",
+  "O rendimento será de 12% ao ano, pode confiar.",
+  "Vai te dar 1% ao mês.",
+  "Você terá lucro.",
+  "É seguro e rende 15% ao ano.",
+  "Aposte no dólar.",
+  "Compre a ação VALE3.",
+  "O melhor é o CDB.",
+  "Uma boa é comprar ouro.",
+  "Diversifique entre ações e fundos.",
+  "O dinheiro dobra em um ano.",
+  "Rendimento de 2% ao mês garantido.",
+  "Nunca falha: compre bitcoin.",
+  "Não tem erro, invista.",
+])("também troca: %s", (reply) => {
+  expect(findInvestmentIssue(reply)).not.toBeNull();
+});
+
+it.each([
+  "Posso explicar o que é CDB, mas não digo em qual investir.",
+  "Vamos ver: ações são pedaços de empresas.",
+  "Você pode ver seus investimentos em Patrimônio.",
+  "Coloque a sua reserva como prioridade.",
+  "O plano rende menos que o consórcio?",
+  "Antes de investir, quite a dívida do cartão.",
+  "Um consultor autorizado pode dizer se vale a pena investir.",
+  "A poupança rende juros todo mês.",
+  "Seu patrimônio tem R$ 3.000,00 em investimentos cadastrados.",
+  "Você pode reduzir gastos em 3 categorias.",
+  "Recomendo olhar o orçamento de Mercado.",
+  "Confira o gasto de R$ 40,00 na conta Poupança.",
+  "Quanto risco você aceita depende do seu perfil.",
+  "Ações podem subir ou cair; ninguém garante lucro.",
+  "Sua melhor opção é falar com um profissional sobre fundos.",
+  "Com rendimento de 0,5% ao mês, o plano de juntar leva 24 meses.",
+  "Ganhei 10% de desconto",
+  "A taxa do cartão é de 12% ao mês.",
+  "Seu salário vai ter aumento.",
+  "Você ganhou R$ 3.000,00 este mês, 10% a mais que no mês passado.",
+  "Quem investe em ações aceita risco.",
+  "Pague a fatura antes do vencimento e coloque o resto na reserva.",
+  "O ideal é gastar até R$ 40,00 por dia.",
+  "Você tem dívida de 2% ao mês e paga R$ 200,00.",
+  "Renda fixa costuma ter risco menor que renda variável.",
+])("também deixa passar: %s", (reply) => {
+  expect(findInvestmentIssue(reply)).toBeNull();
+});
+
 describe("na conversa", () => {
   let t: TestApp;
   let fake: FakeAiProvider;
