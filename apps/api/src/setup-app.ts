@@ -18,7 +18,8 @@ export function setupApp(app: INestApplication, env: Env): void {
   if (env.TRUST_PROXY > 0) express.set("trust proxy", env.TRUST_PROXY);
 
   // Cabeçalhos de segurança em toda resposta (RNF-SEG-22).
-  app.use(securityHeaders());
+  const docsOpen = env.NODE_ENV !== "production";
+  app.use(securityHeaders(docsOpen));
 
   // Tudo sob /v1, menos o /health (RNF-API-01).
   app.setGlobalPrefix("v1", { exclude: [{ path: "health", method: RequestMethod.GET }] });
@@ -26,12 +27,14 @@ export function setupApp(app: INestApplication, env: Env): void {
   // Só as origens da lista podem chamar a API (RNF-SEG-21).
   app.enableCors({ origin: env.CORS_ORIGINS, credentials: true });
 
-  // Documentação em /docs, gerada dos schemas (RNF-API-02).
-  const document = SwaggerModule.createDocument(
-    app,
-    new DocumentBuilder().setTitle("Rumo API").setVersion("1").build(),
-  );
-  SwaggerModule.setup("docs", app, cleanupOpenApiDoc(document));
+  // Documentação em /docs, /docs-json e /docs-yaml, gerada dos schemas. Só fora de produção (RNF-API-02).
+  if (docsOpen) {
+    const document = SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder().setTitle("Rumo API").setVersion("1").build(),
+    );
+    SwaggerModule.setup("docs", app, cleanupOpenApiDoc(document));
+  }
 }
 
 /** Mesmos valores da web (`apps/web/next.config.ts`): HSTS de um ano e nada de abrir a API dentro de outra página. */
@@ -45,7 +48,9 @@ const sharedHelmetOptions = {
  * dos próprios scripts, estilos e imagens, e fica com o CSP padrão do helmet sem o
  * `https:` de estilos e fontes: só o mesmo endereço, e nenhuma página pode abrir a dela dentro de outra.
  */
-function securityHeaders(): (req: Request, res: Response, next: NextFunction) => void {
+function securityHeaders(
+  docsOpen: boolean,
+): (req: Request, res: Response, next: NextFunction) => void {
   const forApi = helmet({
     ...sharedHelmetOptions,
     contentSecurityPolicy: {
@@ -69,7 +74,8 @@ function securityHeaders(): (req: Request, res: Response, next: NextFunction) =>
     },
   });
   return (req, res, next) => {
-    if (req.path === "/docs" || req.path.startsWith("/docs/")) forDocs(req, res, next);
+    const isDocs = docsOpen && (req.path === "/docs" || req.path.startsWith("/docs/"));
+    if (isDocs) forDocs(req, res, next);
     else forApi(req, res, next);
   };
 }

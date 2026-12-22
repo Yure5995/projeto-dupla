@@ -38,6 +38,15 @@ const MESSAGES: Record<number, string> = {
   500: "Algo deu errado do nosso lado. Tente de novo em instantes.",
 };
 
+// O arquivo enviado tem a frase de cima; aqui é o corpo comum de um pedido.
+const BODY_TOO_LARGE = "O que você enviou é grande demais.";
+
+/** O leitor do corpo (`body-parser`) recusa o pedido grande antes do Nest, com um erro que não é `HttpException`. */
+function isBodyTooLarge(error: unknown): boolean {
+  const type = error instanceof Error && "type" in error ? error.type : undefined;
+  return type === "entity.too.large" || type === "parameters.too.many";
+}
+
 /** Converte qualquer erro no formato `ErrorResponse`, sem vazar detalhes internos. */
 @Catch()
 export class AllErrorsFilter implements ExceptionFilter {
@@ -47,15 +56,21 @@ export class AllErrorsFilter implements ExceptionFilter {
 
   catch(error: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
-    const status =
-      error instanceof HttpException ? error.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
+    const bodyTooLarge = isBodyTooLarge(error);
+    const status = bodyTooLarge
+      ? HttpStatus.PAYLOAD_TOO_LARGE
+      : error instanceof HttpException
+        ? error.getStatus()
+        : HttpStatus.INTERNAL_SERVER_ERROR;
 
     const body: ErrorResponse = {
       code: CODES[status] ?? (status >= 500 ? "internal_error" : "error"),
       message: MESSAGES[status] ?? MESSAGES[500]!,
     };
 
-    if (error instanceof ApiError) {
+    if (bodyTooLarge) {
+      body.message = BODY_TOO_LARGE;
+    } else if (error instanceof ApiError) {
       body.code = error.code;
       body.message = error.userMessage;
       if (error.retryAfterSeconds !== undefined) {
