@@ -1,0 +1,53 @@
+/* Planos do Rumo Premium (M6-11). */
+.plans {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+.plan {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+}
+.plan :is(h3, p) {
+  margin: 0;
+}
+.price {
+  font-size: 1.5rem;
+}
+.button {
+  justify-self: start;
+  min-height: 48px;
+  border: 2px solid var(--blue);
+  border-radius: 16px;
+  padding: 8px 16px;
+  background: var(--blue);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.secondary {
+  background: var(--paper);
+  color: var(--blue);
+}
+.button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.button:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.error {
+  color: var(--danger, #b3361f);
+  font-weight: 700;
+}
+.thanks {
+  font-weight: 700;
+}

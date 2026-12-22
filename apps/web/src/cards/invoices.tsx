@@ -3,7 +3,7 @@
 import { todayInSaoPaulo } from "@rumo/motor";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Card, Money } from "../components";
-import { parseCents } from "./cards";
+import { parseCents } from "../entries/money";
 import type { CardView, CardsClient, InvoicesView } from "./client";
 import { InvoiceSettlement } from "./invoice-settlement";
 import { cardCopy as text } from "./copy";
