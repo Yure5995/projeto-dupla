@@ -104,3 +104,76 @@ test("usar outro e-mail apaga a etapa guardada", async ({ page }) => {
   await page.reload();
   await expect(page.getByRole("button", { name: "Receber código" })).toBeVisible();
 });
+
+test("corrigir o e-mail espera até 10 s; o mesmo e-mail continua com 60 s", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/entrar");
+  const email = page.getByLabel("E-mail");
+  const request = page.getByRole("button", { name: "Receber código" });
+  await email.fill("errado@exemplo.com");
+  await request.click();
+  await expect(page.getByRole("button", { name: /Pedir novo código em \d+ s/ })).toBeDisabled();
+  await page.getByRole("button", { name: "Usar outro e-mail" }).click();
+
+  // E-mail diferente: conta no máximo 10 s.
+  await email.fill("certo@exemplo.com");
+  await expect(
+    page.getByRole("button", { name: /^Tente de novo em ([1-9]|10) s$/ }),
+  ).toBeDisabled();
+  await page.clock.runFor(11_000);
+  await expect(request).toBeEnabled();
+
+  // O mesmo e-mail, mesmo com outra caixa: segue a espera de antes.
+  await email.fill("Errado@exemplo.com");
+  await expect(page.getByRole("button", { name: /^Tente de novo em [2-5]\d s$/ })).toBeDisabled();
+
+  await email.fill("certo@exemplo.com");
+  await request.click();
+  await expect(page.getByText("Enviamos um código para certo@exemplo.com.")).toBeVisible();
+
+  // Voltar ao primeiro não zera a espera dele; passados os 60 s, libera.
+  await page.getByRole("button", { name: "Usar outro e-mail" }).click();
+  await email.fill("errado@exemplo.com");
+  await expect(page.getByRole("button", { name: /^Tente de novo em [2-5]\d s$/ })).toBeDisabled();
+  await page.clock.runFor(60_000);
+  await expect(request).toBeEnabled();
+});
+
+test("com o JavaScript atrasado, o envio espera e o e-mail continua no campo", async ({ page }) => {
+  let release = () => {};
+  const slow = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/_next\/.*\.js/, async (route) => {
+    await slow;
+    await route.continue();
+  });
+  const posts: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && new URL(r.url()).pathname === "/entrar") posts.push(r.url());
+  });
+  await page.goto("/entrar", { waitUntil: "commit" });
+  const email = page.getByLabel("E-mail");
+  const request = page.getByRole("button", { name: "Receber código" });
+  await email.fill("ana@exemplo.com");
+  await expect(request).toBeDisabled();
+  await email.press("Enter");
+  await expect(email).toHaveValue("ana@exemplo.com");
+
+  release();
+  await expect(request).toBeEnabled();
+  await expect(email).toHaveValue("ana@exemplo.com");
+  await request.click();
+  await expect(page.getByText("Enviamos um código para ana@exemplo.com.")).toBeVisible();
+  expect(posts).toEqual([]);
+});
+
+test("login e cartões não aceitam envio antes de a tela ficar pronta", async ({ browser }) => {
+  // Sem JavaScript, a página é só o HTML do servidor.
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  for (const path of ["/entrar", "/cartoes"]) {
+    await page.goto(path);
+    const open = page.locator('form[method="post"] button[type="submit"]:not([disabled])');
+    await expect(open, path).toHaveCount(0);
+  }
+  await context.close();
+});

@@ -11,6 +11,7 @@ import { clearLogin, readLogin, saveCodeSent, saveConsentStep } from "./login-dr
 import { diagnosisCopy } from "../diagnosis/copy";
 import { clearDiagnosisDraft, hasOpenDiagnosis } from "../diagnosis/draft";
 import { clearOfflineData } from "../offline/clear";
+import { useReady } from "../ready";
 
 // Fluxo da D-05 e do docs/CONTRATO-LOGIN.md: e-mail → código → aceite (só conta nova) → dentro.
 type Pending = { email: string; remember: boolean };
@@ -25,6 +26,11 @@ const pendingOf = ({ email, remember }: Pending): Pending => ({ email, remember 
 
 // Erros em que o código não serve mais: a pessoa precisa pedir outro (contrato, seção 3).
 const deadCode = new Set(["code_expired", "too_many_attempts"]);
+
+/** Espera na tela para pedir o código com outro e-mail (#366). Para o mesmo, vale o tempo da API. */
+const OTHER_EMAIL_SECONDS = 10;
+
+const normalize = (email: string) => email.trim().toLowerCase();
 
 function useClock(deadline: number) {
   const [now, setNow] = useState(() => Date.now());
@@ -45,8 +51,16 @@ export function Login() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
-  // Momento a partir do qual dá para pedir código de novo (reenvio ou 429 com Retry-After).
-  const [waitUntil, setWaitUntil] = useState(0);
+  const ready = useReady();
+  // Momento a partir do qual dá para pedir código de novo (reenvio ou 429 com Retry-After): um por
+  // e-mail, e um curto para qualquer outro, para quem só corrigiu o endereço.
+  const [holds, setHolds] = useState<{ byEmail: Record<string, number>; other: number }>({
+    byEmail: {},
+    other: 0,
+  });
+  const [typedEmail, setTypedEmail] = useState("");
+  const waitEmail = view.phase === "email" ? normalize(typedEmail) : view.email;
+  const waitUntil = Math.max(holds.byEmail[waitEmail] ?? 0, holds.other);
   const now = useClock(waitUntil);
   const wait = Math.max(0, Math.ceil((waitUntil - now) / 1000));
 
@@ -70,10 +84,18 @@ export function Login() {
     setView(next);
   }
 
-  function fail(result: AuthFailure) {
+  function hold(email: string, seconds: number) {
+    const start = Date.now();
+    setHolds((current) => ({
+      byEmail: { ...current.byEmail, [email]: start + seconds * 1000 },
+      other: start + Math.min(seconds, OTHER_EMAIL_SECONDS) * 1000,
+    }));
+  }
+
+  function fail(result: AuthFailure, email?: string) {
     setStatus("");
     setError(result.message);
-    if (result.retryAfter) setWaitUntil(Date.now() + result.retryAfter * 1000);
+    if (result.retryAfter && email) hold(email, result.retryAfter);
   }
 
   async function sendCode(from: Pending, announcement: string) {
@@ -81,8 +103,8 @@ export function Login() {
     setBusy(true);
     const result = await client.requestCode(pending.email);
     setBusy(false);
-    if (!result.ok) return fail(result);
-    setWaitUntil(Date.now() + result.resendInSeconds * 1000);
+    if (!result.ok) return fail(result, pending.email);
+    hold(pending.email, result.resendInSeconds);
     saveCodeSent(pending.email, pending.remember);
     show({ phase: "verify", locked: false, ...pending }, announcement);
   }
@@ -90,7 +112,7 @@ export function Login() {
   function requestCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const email = form.querySelector<HTMLInputElement>("#login-email")?.value.trim().toLowerCase();
+    const email = normalize(form.querySelector<HTMLInputElement>("#login-email")?.value ?? "");
     const remember = form.querySelector<HTMLInputElement>("#remember-device")?.checked ?? false;
     if (!email) return;
     void sendCode({ email, remember }, text.codeSent(email));
@@ -125,7 +147,7 @@ export function Login() {
     }
     if (deadCode.has(result.code)) clearLogin();
     setView({ phase: "verify", locked: deadCode.has(result.code), ...pending });
-    fail(result);
+    fail(result, pending.email);
   }
 
   function submitCode(event: FormEvent<HTMLFormElement>, pending: Pending) {
@@ -154,11 +176,13 @@ export function Login() {
     setBusy(false);
     if (!result.ok) return fail(result);
     clearDiagnosisDraft();
+    setTypedEmail("");
     show({ phase: "email" }, text.signedOut);
   }
 
   function changeEmail() {
     clearLogin();
+    setTypedEmail("");
     show({ phase: "email" });
   }
 
@@ -183,6 +207,7 @@ export function Login() {
                 required
                 placeholder={text.emailPlaceholder}
                 maxLength={254}
+                onChange={(event) => setTypedEmail(event.target.value)}
                 {...errorProps}
               />
             </label>
@@ -190,7 +215,7 @@ export function Login() {
               <input type="checkbox" id="remember-device" />
               {text.keep}
             </label>
-            <button type="submit" disabled={busy || wait > 0}>
+            <button type="submit" disabled={!ready || busy || wait > 0}>
               {busy ? text.sending : wait > 0 ? text.retryIn(wait) : text.request}
             </button>
           </form>
