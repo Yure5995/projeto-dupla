@@ -44,6 +44,8 @@ export const copy = {
     noDescription: "Sem descrição",
     viewEntries: "Ver lançamentos",
     alerts: "Alertas",
+    alertLevels: { danger: "Urgente:", warning: "Atenção:" },
+    viewCashFlow: "Ver fluxo de caixa",
     noAlerts: "Tudo em ordem por aqui.",
   },
   control: {
