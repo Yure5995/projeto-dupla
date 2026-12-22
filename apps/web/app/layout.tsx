@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { OutsideAdmin } from "../src/admin/outside-admin";
+import { ScreenSessionBoundary } from "../src/auth/session-boundary";
 import { Navigation } from "../src/navigation";
 import { OfflineSupport } from "../src/offline/offline-support";
 import { copy } from "../src/copy";
@@ -40,7 +41,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <Navigation />
           </OutsideAdmin>
           <OfflineSupport />
-          {children}
+          <ScreenSessionBoundary>{children}</ScreenSessionBoundary>
         </main>
       </body>
     </html>

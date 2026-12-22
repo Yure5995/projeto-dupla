@@ -276,9 +276,7 @@ export function Dashboard() {
               )}
             </>
           ) : (
-            <Link className="auth-link" href="/entrar">
-              {text.signIn}
-            </Link>
+            <p role="alert">{summary.message}</p>
           )}
         </Card>
       </div>

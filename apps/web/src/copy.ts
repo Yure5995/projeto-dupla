@@ -27,7 +27,6 @@ export const copy = {
       count === 1
         ? "1 dívida está sem o valor que falta, e por isso não entrou em Quanto deve."
         : `${count} dívidas estão sem o valor que falta, e por isso não entraram em Quanto deve.`,
-    signIn: "Entrar",
     summary: "Retrato do mês",
     income: "Entrou",
     expense: "Saiu",
