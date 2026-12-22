@@ -37,6 +37,8 @@ test("erro inesperado mostra Tentar de novo, e a tela volta", async ({ page }) =
     };
   });
   await page.goto("/mais");
+  // O cartão do Premium também mostra dinheiro: espera ele carregar, para a falha ser só da próxima tela.
+  await expect(page.getByRole("button", { name: "Quero o plano normal" })).toBeVisible();
   await page.evaluate(() => Object.assign(window, { failMoney: true }));
   await page.locator('main a[href="/patrimonio"]').click();
 
