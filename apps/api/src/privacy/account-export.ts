@@ -1,7 +1,11 @@
 import { Injectable } from "@nestjs/common";
 
 import { EMAIL_CONTEXT } from "../auth/auth.constants";
-import { notesContext, partnerLeadContext } from "../common/crypto/encrypted-fields";
+import {
+  aiMessageContext,
+  notesContext,
+  partnerLeadContext,
+} from "../common/crypto/encrypted-fields";
 import { FieldCipher } from "../common/crypto/field-cipher";
 import { PrismaService } from "../database/prisma.service";
 import { textCell } from "../entries/entries-export";
@@ -121,6 +125,18 @@ export class AccountExporter {
       return { ...plain(lead), partnerName: partner.name, sentData: sent.data };
     });
     tables.AiUserSpendDay = (await db.aiUserSpendDay.findMany({ where: { userId } })).map(plain);
+    tables.AiConversation = (await db.aiConversation.findMany({ where: { userId } })).map(plain);
+    tables.AiMessage = (
+      await db.aiMessage.findMany({
+        where: { userId },
+        orderBy: [{ conversationId: "asc" }, { position: "asc" }],
+      })
+    ).map((m) => ({
+      ...plain(m),
+      content: this.cipher.decrypt(m.contentCiphertext, aiMessageContext(userId)),
+    }));
+    tables.AiMessageDay = (await db.aiMessageDay.findMany({ where: { userId } })).map(plain);
+    tables.PremiumInterest = (await db.premiumInterest.findMany({ where: { userId } })).map(plain);
     tables.MonthClosing = (await db.monthClosing.findMany({ where: inSpace })).map(plain);
 
     return {
