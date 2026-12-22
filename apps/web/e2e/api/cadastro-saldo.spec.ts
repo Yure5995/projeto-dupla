@@ -40,7 +40,7 @@ test("cadastro, conta, lançamento e saldo no Início", async ({ page, request }
   await page.getByRole("button", { name: "Cadastrar conta" }).click();
   await expect(page.getByText("Conta Banco do teste cadastrada.")).toBeVisible(slow);
 
-  await page.goto("/lancamentos");
+  await page.goto("/lancamentos/novo");
   await page.getByLabel("Valor (R$)").fill("40,50");
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Lançamento salvo.")).toBeVisible(slow);
