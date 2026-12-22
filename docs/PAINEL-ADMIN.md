@@ -137,6 +137,16 @@ permissão para criar admin, mesmo que alguém invada a API.
 `redefinir`, a conta não abre nada no painel até cadastrar outro celular. Antes de rodar, confirme por ligação ou ao
 vivo que é mesmo a pessoa.
 
+## Tela de métricas (M7-06)
+
+Fica em `/painel/metricas`, no menu do painel, e lê `GET /v1/admin/metrics` (M7-05). Cada métrica da seção 8 do
+`REQUISITOS.md` aparece num cartão com a meta da D-16, um gráfico de barras por período (a linha tracejada é a meta) e
+uma tabela com o período, a taxa, o número, a base e a situação. A tabela é a alternativa em texto do gráfico, e o
+gráfico tem um resumo para leitor de tela. Taxa `null` aparece como "—" e "Menos de 30 pessoas"; número com
+`final: false` aparece mais claro e com "até agora". Dá para escolher de 4 a 26 turmas e de 3 a 12 meses. Os nomes
+das métricas ficam em `apps/web/src/admin/copy.ts`. Sem a API, a tela usa números de exemplo no mesmo formato
+(`apps/web/src/admin/metrics-data.ts`).
+
 ## Ao publicar
 
 Depois de aplicar a migração, rode de novo o `apps/api/prisma/sql/app-role.sql` como dono do banco. É ele que tira da

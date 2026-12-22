@@ -5,6 +5,7 @@ import {
   type ConsentInput,
   type UserView,
 } from "@rumo/tipos";
+import { reportSignedIn } from "./session-events";
 
 // Cliente do login do docs/CONTRATO-LOGIN.md (M0-09).
 // A web chama a API de verdade pelo próprio endereço (/api/*), que o Next repassa para a API (ver next.config.ts).
@@ -172,5 +173,13 @@ export function createMockAuthClient(): AuthClient {
 
 export function authClient(): AuthClient {
   const usaApi = process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_AUTH_API === "1";
-  return usaApi ? httpAuthClient : createMockAuthClient();
+  const client = usaApi ? httpAuthClient : createMockAuthClient();
+  return {
+    ...client,
+    async verify(input) {
+      const result = await client.verify(input);
+      if (result.ok) reportSignedIn();
+      return result;
+    },
+  };
 }

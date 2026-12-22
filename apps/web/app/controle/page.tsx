@@ -10,6 +10,9 @@ import { entriesCopy } from "../../src/entries/copy";
 import { recurrencesCopy } from "../../src/recurrences/copy";
 import { reportsCopy } from "../../src/reports/copy";
 import styles from "./control.module.css";
+import { pageMetadata } from "../../src/page-metadata";
+
+export const metadata = pageMetadata(copy.control.title);
 
 const shortcuts = [
   { href: "/contas", label: accountsCopy.open },

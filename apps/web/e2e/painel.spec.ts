@@ -126,6 +126,7 @@ test("layout próprio: sem as 5 abas, sem link no app, e sair volta para a entra
     "Início",
     "Encaminhamentos",
     "Parceiros",
+    "Métricas",
     "Conversas da IA",
   ]);
   await page.getByRole("button", { name: "Sair do painel" }).click();

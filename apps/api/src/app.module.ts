@@ -9,6 +9,7 @@ import { AdminModule } from "./admin/admin.module";
 import { AiModule } from "./ai/ai.module";
 import { ConversationSampleModule } from "./ai/conversation-sample/conversation-sample.module";
 import { ConversationsModule } from "./ai/conversations/conversations.module";
+import { EntryProposalsModule } from "./ai/entry-proposals/entry-proposals.module";
 import { AiToolsModule } from "./ai/tools/ai-tools.module";
 import { AlertsModule } from "./alerts/alerts.module";
 import { AnalyticsModule } from "./analytics/analytics.module";
@@ -90,6 +91,7 @@ const env = readEnv();
     AiModule,
     AiToolsModule,
     ConversationsModule,
+    EntryProposalsModule,
     PartnerLeadsModule,
     AdminPartnersModule,
     ConversationSampleModule,

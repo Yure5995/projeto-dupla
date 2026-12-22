@@ -1,4 +1,4 @@
-// Textos do painel interno (M7-04).
+// Textos do painel interno (M7-04) e da tela de métricas (M7-06).
 export const adminCopy = {
   title: "Painel interno",
   tab: "Painel interno · Rumo",
@@ -9,6 +9,7 @@ export const adminCopy = {
     { href: "/painel", label: "Início" },
     { href: "/painel/encaminhamentos", label: "Encaminhamentos" },
     { href: "/painel/parceiros", label: "Parceiros" },
+    { href: "/painel/metricas", label: "Métricas" },
     { href: "/painel/conversas", label: "Conversas da IA" },
   ],
   logout: "Sair do painel",
@@ -57,5 +58,81 @@ export const adminCopy = {
     hide: "Esconder",
     hideLabel: (label: string) => `Esconder ${label}`,
     busy: "Registrando…",
+  },
+
+  metrics: {
+    title: "Métricas das hipóteses",
+    tab: "Métricas · Painel interno",
+    mockNotice: "Modo de teste, sem servidor: os números são de exemplo.",
+    intro: (minPeople: number) =>
+      `Só números somados, sem dizer quem. Turma é a semana do cadastro. A taxa só aparece quando a base tem ${minPeople} pessoas ou mais.`,
+    updated: (when: string) => `Números de ${when}.`,
+    cohortsLabel: "Turmas (semanas de cadastro)",
+    monthsLabel: "Meses",
+    cohortOptions: [4, 8, 12, 26],
+    monthOptions: [3, 6, 12],
+    byCohort: "Por turma",
+    byMonth: "Por mês",
+    target: (value: string, of: string) => `Meta (D-16): ${value} ${of}`,
+    targetLine: "A linha tracejada é a meta.",
+    period: "Período",
+    rate: "Taxa",
+    count: "Número",
+    base: "Base",
+    status: "Situação",
+    noRate: "—",
+    cohort: (date: string) => `Semana de ${date}`,
+    statusFew: (minPeople: number) => `Menos de ${minPeople} pessoas`,
+    statusMet: "Na meta",
+    statusMetSoFar: "Na meta até agora",
+    statusBelow: "Abaixo da meta",
+    statusBelowSoFar: "Abaixo da meta até agora",
+    chartSummary: (name: string, from: string, to: string, target: string, last: string) =>
+      `${name}, de ${from} a ${to}. Meta: ${target}. ${last} A tabela abaixo tem todos os números.`,
+    lastRate: (rate: string, period: string, status: string) =>
+      `Última taxa: ${rate} em ${period}, ${status.toLowerCase()}.`,
+    noLastRate: (minPeople: number) =>
+      `Nenhum período teve ${minPeople} pessoas ou mais na base, então ainda não há taxa.`,
+    empty: "Nenhum período para mostrar.",
+    items: {
+      diagnosisIn7Days: {
+        name: "Diagnóstico concluído em 7 dias",
+        of: "dos cadastrados da turma",
+        base: "cadastrados",
+      },
+      activeInWeek4: {
+        name: "Ativos na semana 4",
+        of: "da turma",
+        base: "cadastrados",
+      },
+      pathChange: {
+        name: "Mudança de caminho",
+        of: "de quem escolheu um plano",
+        base: "escolheram um plano",
+      },
+      premiumClicks: {
+        name: "Cliques no Premium",
+        of: "dos ativos no mês",
+        base: "ativos no mês",
+      },
+      contractsPerPlan: {
+        name: "Contratos por plano escolhido",
+        of: "dos planos escolhidos no mês",
+        base: "planos escolhidos",
+      },
+      contractsPerActive: {
+        name: "Contratos por ativo",
+        of: "dos ativos no mês",
+        base: "ativos no mês",
+      },
+    },
+    leads: {
+      title: "Encaminhamentos aos parceiros",
+      month: "Mês",
+      active: "Ativos no mês",
+      sent: "Pedidos enviados",
+      contracts: "Contratos",
+      partial: "(até agora)",
+    },
   },
 };
