@@ -186,7 +186,7 @@ test("parceiros: financiamento pede tarifas em R$ e a taxa nova entra com data",
     "Juros ao mês (%)": "1,9",
     "IOF (%)": "3",
     "Tarifas na contratação (R$)": "1.200,00",
-    "Tarifas por mês (R$)": "45",
+    "Tarifas por mês (R$)": "45.90",
   });
   await form.getByRole("button", { name: "Cadastrar taxa" }).click();
   await expect(form.getByRole("alert")).toContainText("Essa taxa já está valendo");
@@ -198,7 +198,7 @@ test("parceiros: financiamento pede tarifas em R$ e a taxa nova entra com data",
   const table = card.getByRole("table");
   await expect(
     table.getByRole("row", {
-      name: /Carro 01\/06\/2099 Ainda não vale 60 meses 1% 1,9% R\$\s1\.200,00 R\$\s45,00 3%/,
+      name: /Carro 01\/06\/2099 Ainda não vale 60 meses 1% 1,9% R\$\s1\.200,00 R\$\s45,90 3%/,
     }),
   ).toBeVisible();
 
@@ -265,6 +265,7 @@ test("taxas e valores no formato brasileiro", () => {
   expect(parseFee("R$ 1.000,00")).toBe(100_000);
   expect(parseFee("0")).toBe(0);
   expect(parseFee("45,9")).toBe(4590);
+  expect(parseFee("45.90")).toBe(4590);
   expect(parseFee("-1")).toBeNull();
 });
 

@@ -3,6 +3,7 @@ import { ApiHeader, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import type { Response } from "express";
 
+import { ActivityService } from "../analytics/activity.service";
 import { CurrentAuth } from "../auth/auth.guard";
 import type { AuthContext } from "../auth/sessions.service";
 import { IdempotencyService } from "../common/idempotency.service";
@@ -17,6 +18,7 @@ export class PlansController {
   constructor(
     private readonly plans: PlansService,
     private readonly idempotency: IdempotencyService,
+    private readonly activity: ActivityService,
   ) {}
 
   /**
@@ -54,7 +56,14 @@ export class PlansController {
       (tx) => this.plans.chooseInTx(tx, prepared),
     );
     if (!result.replayed) {
-      await this.plans.trackChoice(result.body.plan.path, result.body.previousPath);
+      const { path } = result.body.plan;
+      const { previousPath } = result.body;
+      await this.plans.trackChoice(path, previousPath);
+      // Métrica de mudança de caminho (M7-05): quem escolheu um plano e quem já trocou de caminho, uma vez cada.
+      await this.activity.markFirst(auth.userId, "plan");
+      if (previousPath !== null && previousPath !== path) {
+        await this.activity.markFirst(auth.userId, "path_change");
+      }
     }
     return respond(res, { ...result, body: result.body.plan });
   }
