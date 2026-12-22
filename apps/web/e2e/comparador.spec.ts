@@ -102,6 +102,8 @@ test("mudar o prazo e simular um lance refaz a conta na hora", async ({ page }) 
 
   await page.getByLabel("Mês em que quer ser contemplado").fill("6");
   await page.getByLabel("Lance com dinheiro seu (R$)").fill("5.000,00");
+  // Zero com ponto vale como os outros valores (#338).
+  await page.getByLabel("Lance embutido, tirado da carta (R$)").fill("0.00");
   await page.getByRole("button", { name: "Recalcular" }).click();
   const bid = option(page, "Consórcio com lance");
   await expect(bid.getByText("No mês 6, se o lance for o vencedor")).toBeVisible();
