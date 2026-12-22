@@ -50,6 +50,9 @@ async function mockApi(page: Page, entries: (route: Route, url: URL) => Promise<
     if (path.startsWith("/entries")) return entries(route, url);
     if (path === "/accounts")
       return route.fulfill({ json: { items: [{ id: accountId, name: "Conta corrente" }] } });
+    // Conta com CPF: sem ele, o aviso do M2-24 fica no lugar da lista.
+    if (path === "/me/profile")
+      return route.fulfill({ json: { name: null, city: null, maskedCpf: "***.982.247-**" } });
     if (path === "/cards") return route.fulfill({ json: { items: [card] } });
     if (path === `/cards/${cardId}/invoices`) return route.fulfill({ json: invoices });
     return route.fulfill({ json: { items: [] } });
