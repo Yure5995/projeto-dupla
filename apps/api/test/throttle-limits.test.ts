@@ -8,6 +8,7 @@ import { EmailChangeController } from "../src/auth/email-change.controller";
 import { DEFAULT_LIMIT, ROUTE_LIMITS } from "../src/common/throttle-limits";
 import { EntriesController } from "../src/entries/entries.controller";
 import { ImportsController } from "../src/imports/imports.controller";
+import { PrivacyController } from "../src/privacy/privacy.controller";
 
 // Rotas caras ou sensíveis com limite mais apertado que o padrão (RNF-SEG-42, M7-14). Rota cara nova
 // entra nesta lista no mesmo PR.
@@ -22,6 +23,9 @@ const ROUTES: [string, (...args: never[]) => unknown, Kind][] = [
   ["POST /v1/me/email-change/confirm", EmailChangeController.prototype.confirm, "verifyCode"],
   ["POST /v1/imports", ImportsController.prototype.upload, "upload"],
   ["GET /v1/entries/export", EntriesController.prototype.export, "export"],
+  ["POST /v1/me/identity-code", PrivacyController.prototype.requestCode, "sendCode"],
+  ["POST /v1/me/export", PrivacyController.prototype.exportData, "export"],
+  ["POST /v1/me/deletion", PrivacyController.prototype.confirmDeletion, "verifyCode"],
   ["POST /v1/assistant/conversations/:id/messages", ConversationsController.prototype.send, "ai"],
 ];
 
