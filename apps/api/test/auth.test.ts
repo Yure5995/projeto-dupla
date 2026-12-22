@@ -365,7 +365,7 @@ describe("envio do código que falha (M1-13, RNF-SEG-17)", () => {
       .set("X-Forwarded-For", ip)
       .send(body);
   const enter = (email: string, code: string) =>
-    post("verify", { email, code, rememberDevice: true, consent: CONSENT });
+    post("verify", { email, code, rememberDevice: true, consent: CONSENT, cpf: freshCpf() });
 
   /** O próximo envio falha. Devolve o código que não saiu. */
   function failNextSend() {
