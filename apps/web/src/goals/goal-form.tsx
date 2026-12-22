@@ -2,7 +2,7 @@
 
 import { maxGoalMonths } from "@rumo/motor";
 import { useState, type FormEvent } from "react";
-import { addMonths, centsToInput, parseCents } from "../entries/money";
+import { addMonths, centsToInput, parseCents, parseReais } from "../entries/money";
 import { goalKinds, type GoalKind, type GoalView, type NewGoal } from "./client";
 import { goalCopy as text } from "./copy";
 import styles from "./goal.module.css";
@@ -11,8 +11,7 @@ import styles from "./goal.module.css";
 
 /** Campo vazio ou zero é "nada guardado"; o resto segue o formato de reais dos outros formulários. */
 function parseInitial(input: string): number | null {
-  if (/^\s*(R\$\s*)?0*(,0{0,2})?\s*$/.test(input)) return 0;
-  return parseCents(input);
+  return input.trim() ? parseReais(input) : 0;
 }
 
 export function GoalForm({

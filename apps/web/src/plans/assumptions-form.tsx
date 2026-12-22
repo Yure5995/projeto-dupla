@@ -2,7 +2,7 @@
 
 import { maxFinancingMonths } from "@rumo/motor";
 import { useState, type FormEvent } from "react";
-import { parseCents } from "../entries/money";
+import { parseReais } from "../entries/money";
 import type { CompareInput } from "./client";
 import { planCopy as text } from "./copy";
 import styles from "./plans.module.css";
@@ -12,9 +12,7 @@ import styles from "./plans.module.css";
 
 /** Campo vazio: padrão (undefined). Zero vale (entrada zero). O resto segue o formato de reais. */
 function parseMoney(input: string): number | null | undefined {
-  if (input.trim() === "") return undefined;
-  if (/^\s*(R\$\s*)?0+(,0{0,2})?\s*$/.test(input)) return 0;
-  return parseCents(input);
+  return input.trim() === "" ? undefined : parseReais(input);
 }
 
 /** "0,50" ou "1" (% ao mês) em pontos-base; de 0 a 3%. */
