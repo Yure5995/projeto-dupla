@@ -3,9 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Card } from "../components";
+import type { EntryProposal } from "../entry-proposals/client";
+import { entryProposalCopy } from "../entry-proposals/copy";
+import { EntryProposalCard } from "../entry-proposals/entry-proposal-card";
 import styles from "./assistant.module.css";
 import {
   assistantClient,
+  PROPOSE_ENTRY,
   UNAVAILABLE,
   type ChatMessage,
   type Conversation,
@@ -36,6 +40,9 @@ export function Assistant() {
   const [attempt, setAttempt] = useState(0);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // Gastos para confirmar, pela mensagem que os propôs. Some ao trocar de conversa: um cartão refeito
+  // teria outra chave e poderia gravar de novo um gasto já confirmado.
+  const [proposals, setProposals] = useState<Record<string, EntryProposal[]>>({});
   // Muda quando outra conversa abre: a lista nasce de novo e o leitor de tela não lê tudo como novidade.
   const [opened, setOpened] = useState(0);
   const [draft, setDraft] = useState("");
@@ -75,6 +82,7 @@ export function Assistant() {
   function show(conversation: Conversation | null) {
     setCurrentId(conversation?.id ?? null);
     setMessages(conversation?.messages ?? []);
+    setProposals({});
     setOpened((value) => value + 1);
     setConfirming(false);
     setError("");
@@ -121,6 +129,8 @@ export function Assistant() {
     const { userMessage, assistantMessage, messagesLeftToday } = result.value;
     setCurrentId(id);
     setMessages((items) => [...items, userMessage, assistantMessage]);
+    if (result.value.proposals.length > 0)
+      setProposals((items) => ({ ...items, [assistantMessage.id]: result.value.proposals }));
     setLeft(messagesLeftToday);
     setDraft("");
     setSaved((items) => {
@@ -224,7 +234,11 @@ export function Assistant() {
             >
               <ol className={styles.messages}>
                 {messages.map((message) => (
-                  <Message key={message.id} message={message} />
+                  <Message
+                    key={message.id}
+                    message={message}
+                    openProposal={message.id in proposals}
+                  />
                 ))}
                 {busy === "sending" && (
                   <>
@@ -239,6 +253,12 @@ export function Assistant() {
                 )}
               </ol>
             </div>
+            {/* Fora da conversa, que tem rolagem própria: o botão de confirmar fica sempre à vista. */}
+            {Object.entries(proposals).flatMap(([id, items]) =>
+              items.map((proposal, index) => (
+                <EntryProposalCard key={`${id}-${index}`} proposal={proposal} />
+              )),
+            )}
             {down && (
               <div className={styles.down} role="alert">
                 <strong>{text.downTitle}</strong>
@@ -340,7 +360,7 @@ export function Assistant() {
   );
 }
 
-function Message({ message }: { message: ChatMessage }) {
+function Message({ message, openProposal }: { message: ChatMessage; openProposal: boolean }) {
   const mine = message.role === "user";
   const sources = message.sources.flatMap((name) => text.sources[name] ?? []);
   return (
@@ -360,6 +380,9 @@ function Message({ message }: { message: ChatMessage }) {
       {/* Número sem fonte (RF-IA-03): a pessoa sabe que ele não saiu dos dados dela. */}
       {!mine && message.sources.length === 0 && /\d/.test(message.text) && (
         <p className={styles.sources}>{text.noSources}</p>
+      )}
+      {message.sources.includes(PROPOSE_ENTRY) && !openProposal && (
+        <p className={styles.sources}>{entryProposalCopy.closed}</p>
       )}
     </li>
   );

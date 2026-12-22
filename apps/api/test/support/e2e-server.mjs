@@ -78,6 +78,7 @@ const { AppModule } = fromDist("app.module");
 const { readEnv } = fromDist("config/env");
 const { setupApp } = fromDist("setup-app");
 const { Mailer } = fromDist("mail/mailer");
+const { AiProvider } = fromDist("ai/ai-provider");
 
 const app = await NestFactory.create(AppModule, { logger: ["error", "warn"] });
 setupApp(app, readEnv());
@@ -91,10 +92,21 @@ await loadPartners(app.get(PrismaService), JSON.parse(partners), { production: f
 
 await app.listen(apiPort, "127.0.0.1");
 
-// A "caixa de entrada" do teste: só neste computador, e só existe enquanto o teste roda.
+// A "caixa de entrada" do teste e, em `POST /ia`, as próximas respostas da IA (o provedor falso, M5-08): só
+// neste computador, e só existem enquanto o teste roda.
 const mailer = app.get(Mailer);
-createServer((request, response) => {
-  const email = new URL(request.url, "http://127.0.0.1").searchParams.get("email");
+const ai = app.get(AiProvider);
+createServer(async (request, response) => {
+  const { pathname, searchParams } = new URL(request.url, "http://127.0.0.1");
   response.setHeader("Content-Type", "application/json");
+  if (request.method === "POST" && pathname === "/ia") {
+    let body = "";
+    for await (const chunk of request) body += chunk;
+    const usage = { inputTokens: 0, outputTokens: 0, costMicros: 1_000n };
+    ai.reply(...JSON.parse(body).map((reply) => ({ text: "", toolCalls: [], ...reply, usage })));
+    response.end("{}");
+    return;
+  }
+  const email = searchParams.get("email");
   response.end(JSON.stringify({ code: (email && mailer.lastCodeFor(email)) ?? null }));
 }).listen(mailPort, "127.0.0.1");
