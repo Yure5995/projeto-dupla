@@ -37,6 +37,7 @@ import { NetWorthModule } from "./net-worth/net-worth.module";
 import { AdminPartnersModule } from "./partners/admin-partners.module";
 import { PartnerLeadsModule } from "./partners/partner-leads.module";
 import { PlansModule } from "./plans/plans.module";
+import { PremiumModule } from "./premium/premium.module";
 import { ProfileModule } from "./profile/profile.module";
 import { RecurrencesModule } from "./recurrences/recurrences.module";
 import { RemindersModule } from "./reminders/reminders.module";
@@ -77,6 +78,7 @@ const env = readEnv();
     ProfileModule,
     GoalsModule,
     LessonsModule,
+    PremiumModule,
     AdminModule,
     NetWorthModule,
     PlansModule,
