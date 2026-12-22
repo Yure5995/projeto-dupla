@@ -10,12 +10,13 @@ export const assistantCopy = {
   loading: "Carregando…",
   retry: "Tentar de novo",
   conversation: "Conversa",
-  empty: "Pergunte sobre as suas contas, o seu mês ou o seu plano.",
+  empty: "Pergunte sobre as suas contas, o seu mês ou o seu plano, ou conte um gasto.",
   examplesLabel: "Exemplos de perguntas",
   examples: [
     "Como foi o meu mês?",
     "Quanto tenho nas minhas contas?",
     "Ainda posso gastar quanto?",
+    "Gastei 40 no mercado",
   ],
   you: "Você",
   assistant: "Assistente (IA)",
@@ -59,6 +60,7 @@ export const assistantCopy = {
     down: "O assistente está fora do ar agora. Tente de novo daqui a pouco.",
     balances: "Você tem R$ 2.450,00 somando as suas contas.",
     budget: "Pelo seu orçamento, você ainda pode gastar R$ 640,00 este mês, ou R$ 64,00 por dia.",
+    proposal: "Confira o gasto no cartão e confirme para salvar.",
     investment:
       "Não posso recomendar investimentos: sou uma inteligência artificial, não sou consultor autorizado pela CVM e não conheço o seu perfil completo. Procure um profissional autorizado.",
     other:
