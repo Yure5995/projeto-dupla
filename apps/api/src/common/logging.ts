@@ -2,7 +2,7 @@ import type { Params } from "nestjs-pino";
 
 import type { Env } from "../config/env";
 
-// Logs sem dados pessoais (RNF-SEG-04 e RNF-SEG-39): nada de corpo, cookie, token, e-mail ou telefone.
+// Logs sem dados pessoais (RNF-SEG-04 e RNF-SEG-39): nada de corpo, cookie, token, e-mail, telefone ou CPF.
 export const REDACTED_PATHS = [
   "req.headers.authorization",
   "req.headers.cookie",
@@ -12,6 +12,7 @@ export const REDACTED_PATHS = [
   "req.query",
   "*.email",
   "*.phone",
+  "*.cpf",
   "*.password",
   "*.code",
   "*.token",

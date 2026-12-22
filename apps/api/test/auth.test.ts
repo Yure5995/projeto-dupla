@@ -1,5 +1,7 @@
 import "reflect-metadata";
 
+import { createHash } from "node:crypto";
+
 import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
@@ -7,10 +9,15 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { AppModule } from "../src/app.module";
 import { AUTH_LIMITS, type AuthLimits } from "../src/auth/auth-limits";
+import { CPF_CONTEXT } from "../src/auth/auth.constants";
+import { isCpfTaken } from "../src/auth/auth.service";
+import { FieldCipher } from "../src/common/crypto/field-cipher";
 import { readEnv } from "../src/config/env";
 import { PrismaService } from "../src/database/prisma.service";
+import { Prisma } from "../src/generated/prisma/client";
 import { MailDeliveryError, Mailer, MemoryMailer } from "../src/mail/mailer";
 import { setupApp } from "../src/setup-app";
+import { freshCpf } from "./support/cpf";
 
 // Os mesmos casos do mock da web (docs/CONTRATO-LOGIN.md, seção 7), contra a API de verdade.
 
@@ -69,7 +76,12 @@ describe("login por código (M0-07)", () => {
 
   async function signUp(email: string) {
     await requestCode(email).expect(202);
-    const r = await verify({ email, code: mailer.lastCodeFor(email), consent: CONSENT });
+    const r = await verify({
+      email,
+      code: mailer.lastCodeFor(email),
+      consent: CONSENT,
+      cpf: freshCpf(),
+    });
     expect(r.status).toBe(200);
     return r.body;
   }
@@ -96,7 +108,7 @@ describe("login por código (M0-07)", () => {
     expect(first.status).toBe(400);
     expect(first.body.code).toBe("consent_required");
 
-    const second = await verify({ email, code, consent: CONSENT });
+    const second = await verify({ email, code, consent: CONSENT, cpf: freshCpf() });
     expect(second.status).toBe(200);
     expect(second.body.isNewUser).toBe(true);
     expect(second.body.user.email).toBe(email);
@@ -104,6 +116,117 @@ describe("login por código (M0-07)", () => {
     const consents = await prisma.consent.findMany({ where: { userId: second.body.user.id } });
     expect(consents.map((c) => c.kind).sort()).toEqual(["adult_declaration", "privacy", "terms"]);
     expect(consents.every((c) => c.documentVersion === "2026-12-15")).toBe(true);
+  });
+
+  it("conta nova sem CPF dá cpf_required e o código continua valendo (M2-24)", async () => {
+    const email = freshEmail("novo");
+    await requestCode(email).expect(202);
+    const code = mailer.lastCodeFor(email)!;
+
+    const missing = await verify({ email, code, consent: CONSENT });
+    expect(missing.status).toBe(400);
+    expect(missing.body.code).toBe("cpf_required");
+    expect((await verify({ email, code, consent: CONSENT, cpf: freshCpf() })).status).toBe(200);
+  });
+
+  it("CPF com dígito errado é recusado sem repetir o número na resposta", async () => {
+    const email = freshEmail("novo");
+    await requestCode(email).expect(202);
+    const code = mailer.lastCodeFor(email)!;
+    for (const cpf of ["529.982.247-24", "111.111.111-11", "5299822472", "abc"]) {
+      const r = await verify({ email, code, consent: CONSENT, cpf });
+      expect(r.status).toBe(400);
+      expect(r.body.code).toBe("validation_failed");
+      expect(r.body.fields).toEqual([{ field: "cpf", message: "Confira os números do CPF" }]);
+      expect(r.text).not.toContain(cpf);
+    }
+  });
+
+  it("guarda o CPF cifrado, com índice feito com chave, e aceita com pontuação", async () => {
+    const email = freshEmail("novo");
+    const cpf = freshCpf();
+    const typed = cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+    await requestCode(email).expect(202);
+    const code = mailer.lastCodeFor(email)!;
+    const r = await verify({ email, code, consent: CONSENT, cpf: typed });
+    expect(r.status).toBe(200);
+    expect(r.text).not.toContain(cpf);
+
+    const cipher = FieldCipher.fromEnv(readEnv());
+    const row = await prisma.user.findUniqueOrThrow({ where: { id: r.body.user.id } });
+    expect(cipher.decrypt(row.cpfCiphertext!, CPF_CONTEXT)).toBe(cpf);
+    expect(Buffer.from(row.cpfCiphertext!).toString("latin1")).not.toContain(cpf);
+    expect(Buffer.from(row.cpfHash!)).toEqual(Buffer.from(cipher.blindIndex(cpf, CPF_CONTEXT)));
+    expect(Buffer.from(row.cpfHash!)).not.toEqual(createHash("sha256").update(cpf).digest());
+  });
+
+  it("uma conta por CPF: recusa sem dizer o motivo, sem criar conta, e dá para corrigir", async () => {
+    const cpf = freshCpf();
+    const first = freshEmail("dona");
+    await requestCode(first).expect(202);
+    const firstCode = mailer.lastCodeFor(first);
+    await verify({ email: first, code: firstCode, consent: CONSENT, cpf }).expect(200);
+
+    const email = freshEmail("novo");
+    await requestCode(email).expect(202);
+    const code = mailer.lastCodeFor(email)!;
+    const users = await prisma.user.count();
+    const refused = await verify({ email, code, consent: CONSENT, cpf });
+    expect(refused.status).toBe(400);
+    expect(refused.body.code).toBe("signup_refused");
+    expect(refused.body.message).not.toMatch(/já|existe|cadastrad|outra conta/i);
+    expect(refused.headers["set-cookie"]).toBeUndefined();
+    expect(await prisma.user.count()).toBe(users);
+
+    expect((await verify({ email, code, consent: CONSENT, cpf: freshCpf() })).status).toBe(200);
+  });
+
+  it("só a colisão no índice do CPF vira recusa de cadastro (M2-24)", () => {
+    const p2002 = (meta: Record<string, unknown>) =>
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+        code: "P2002",
+        clientVersion: "test",
+        meta,
+      });
+    const byIndex = (index: string) =>
+      p2002({ driverAdapterError: { cause: { constraint: { index } } }, modelName: "User" });
+    expect(isCpfTaken(byIndex("users_cpf_hash_key"))).toBe(true);
+    expect(isCpfTaken(p2002({ target: ["cpf_hash"] }))).toBe(true);
+    expect(isCpfTaken(byIndex("users_email_hash_key"))).toBe(false);
+    expect(isCpfTaken(p2002({ target: ["email_hash"] }))).toBe(false);
+    expect(isCpfTaken(p2002({}))).toBe(false);
+    expect(isCpfTaken(new Error("P2002"))).toBe(false);
+  });
+
+  it("testar CPFs com o mesmo código queima o código na 5ª recusa", async () => {
+    const cpf = freshCpf();
+    const first = freshEmail("dona");
+    await requestCode(first).expect(202);
+    const firstCode = mailer.lastCodeFor(first);
+    await verify({ email: first, code: firstCode, consent: CONSENT, cpf }).expect(200);
+
+    const email = freshEmail("novo");
+    await requestCode(email).expect(202);
+    const code = mailer.lastCodeFor(email)!;
+    const codes: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      codes.push((await verify({ email, code, consent: CONSENT, cpf })).body.code);
+    }
+    expect(codes).toEqual([...Array<string>(4).fill("signup_refused"), "too_many_attempts"]);
+    const after = await verify({ email, code, consent: CONSENT, cpf: freshCpf() });
+    expect(after.body.code).toBe("too_many_attempts");
+  });
+
+  it("dois cadastros ao mesmo tempo com o mesmo CPF: só um entra", async () => {
+    const cpf = freshCpf();
+    const emails = [freshEmail("corrida"), freshEmail("corrida")];
+    for (const email of emails) await requestCode(email).expect(202);
+    const results = await Promise.all(
+      emails.map((email) =>
+        verify({ email, code: mailer.lastCodeFor(email), consent: CONSENT, cpf }),
+      ),
+    );
+    expect(results.map((r) => r.status).sort()).toEqual([200, 400]);
   });
 
   it("conta existente entra sem aceite e o e-mail é normalizado", async () => {
@@ -121,7 +244,7 @@ describe("login por código (M0-07)", () => {
     const email = freshEmail();
     await requestCode(email).expect(202);
     const code = mailer.lastCodeFor(email)!;
-    await verify({ email, code, consent: CONSENT }).expect(200);
+    await verify({ email, code, consent: CONSENT, cpf: freshCpf() }).expect(200);
     const again = await verify({ email, code });
     expect(again.body.code).toBe("invalid_code");
   });
@@ -137,9 +260,9 @@ describe("login por código (M0-07)", () => {
       expect(r.body.code).toBe("invalid_code");
     }
     expect((await verify({ email, code: wrong })).body.code).toBe("too_many_attempts");
-    expect((await verify({ email, code: right, consent: CONSENT })).body.code).toBe(
-      "too_many_attempts",
-    );
+    expect(
+      (await verify({ email, code: right, consent: CONSENT, cpf: freshCpf() })).body.code,
+    ).toBe("too_many_attempts");
   });
 
   it("código vencido dá code_expired", async () => {
@@ -149,7 +272,12 @@ describe("login por código (M0-07)", () => {
       data: { expiresAt: new Date(Date.now() - 1000) },
       where: { consumedAt: null },
     });
-    const r = await verify({ email, code: mailer.lastCodeFor(email), consent: CONSENT });
+    const r = await verify({
+      email,
+      code: mailer.lastCodeFor(email),
+      consent: CONSENT,
+      cpf: freshCpf(),
+    });
     expect(r.body.code).toBe("code_expired");
   });
 
@@ -177,8 +305,12 @@ describe("login por código (M0-07)", () => {
     await requestCode(email).expect(202);
     const fresh = mailer.lastCodeFor(email)!;
     if (old !== fresh)
-      expect((await verify({ email, code: old, consent: CONSENT })).body.code).toBe("invalid_code");
-    expect((await verify({ email, code: fresh, consent: CONSENT })).status).toBe(200);
+      expect(
+        (await verify({ email, code: old, consent: CONSENT, cpf: freshCpf() })).body.code,
+      ).toBe("invalid_code");
+    expect((await verify({ email, code: fresh, consent: CONSENT, cpf: freshCpf() })).status).toBe(
+      200,
+    );
   });
 
   it("guarda só o hash do código, nunca o código nem o e-mail", async () => {
@@ -233,7 +365,7 @@ describe("envio do código que falha (M1-13, RNF-SEG-17)", () => {
       .set("X-Forwarded-For", ip)
       .send(body);
   const enter = (email: string, code: string) =>
-    post("verify", { email, code, rememberDevice: true, consent: CONSENT });
+    post("verify", { email, code, rememberDevice: true, consent: CONSENT, cpf: freshCpf() });
 
   /** O próximo envio falha. Devolve o código que não saiu. */
   function failNextSend() {

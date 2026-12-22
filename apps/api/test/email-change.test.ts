@@ -10,6 +10,7 @@ import { readEnv } from "../src/config/env";
 import { PrismaService } from "../src/database/prisma.service";
 import { MailDeliveryError, Mailer, MemoryMailer } from "../src/mail/mailer";
 import { setupApp } from "../src/setup-app";
+import { freshCpf } from "./support/cpf";
 
 // M0-10: recuperar o acesso trocando o e-mail, com os dois códigos e espera de 24 h (RNF-SEG-19).
 
@@ -56,7 +57,7 @@ describe("troca de e-mail (M0-10)", () => {
         email,
         code: mailer.lastCodeFor(email),
         rememberDevice: true,
-        ...(consent ? { consent: CONSENT } : {}),
+        ...(consent ? { consent: CONSENT, cpf: freshCpf() } : {}),
       });
     if (r.status !== 200) return `status:${r.status}:${r.body.code}`;
     const raw = r.headers["set-cookie"] as unknown as string[];

@@ -1,16 +1,22 @@
 import { Injectable } from "@nestjs/common";
+import { maskCpf } from "@rumo/tipos";
 
+import { CPF_CONTEXT } from "../auth/auth.constants";
 import { AuthErrors } from "../auth/auth.errors";
+import { FieldCipher } from "../common/crypto/field-cipher";
 import { PrismaService } from "../database/prisma.service";
 import { ProfileErrors } from "./profile.errors";
 import type { ProfileView, UpdateProfileDto } from "./profile.schemas";
 
-const select = { name: true, city: true, version: true } as const;
+const select = { name: true, city: true, cpfCiphertext: true, version: true } as const;
 
-/** Nome e cidade da própria pessoa (RF-CON-09). O id vem sempre da sessão, nunca do pedido. */
+/** Nome, cidade e CPF mascarado da própria pessoa (RF-CON-09). O id vem sempre da sessão, nunca do pedido. */
 @Injectable()
 export class ProfileService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cipher: FieldCipher,
+  ) {}
 
   async get(userId: string): Promise<ProfileView> {
     const row = await this.prisma.user.findFirst({
@@ -18,7 +24,11 @@ export class ProfileService {
       select,
     });
     if (!row) throw AuthErrors.unauthenticated();
-    return row;
+    const { cpfCiphertext, ...profile } = row;
+    return {
+      ...profile,
+      maskedCpf: cpfCiphertext ? maskCpf(this.cipher.decrypt(cpfCiphertext, CPF_CONTEXT)) : null,
+    };
   }
 
   async update(userId: string, input: UpdateProfileDto): Promise<ProfileView> {

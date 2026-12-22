@@ -1,5 +1,7 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 
+import { freshCpf } from "./fresh-cpf";
+
 // O caminho principal de quem chega (M2-21, RNF-QUA-04): criar a conta no Rumo, cadastrar a conta do
 // banco, lançar um gasto e ver o saldo no Início. Tudo na API de verdade, sem dados de exemplo.
 
@@ -29,7 +31,8 @@ test("cadastro, conta, lançamento e saldo no Início", async ({ page, request }
   await page.getByRole("button", { name: "Receber código" }).click();
   await page.getByLabel("Código de 6 números").fill(await codeFor(request, mailURL, email));
   await page.getByRole("button", { name: "Confirmar código" }).click();
-  await page.getByLabel("Li e aceito os Termos de uso e a Política de privacidade.").check(slow);
+  await page.getByLabel("CPF", { exact: true }).fill(freshCpf(), slow);
+  await page.getByLabel("Li e aceito os Termos de uso e a Política de privacidade.").check();
   await page.getByLabel("Declaro que tenho 18 anos ou mais.").check();
   await page.getByRole("button", { name: "Criar minha conta" }).click();
   await expect(page.getByText(`Você entrou como ${email}.`)).toBeVisible(slow);

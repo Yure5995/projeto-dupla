@@ -9,7 +9,7 @@ export const authCopy = {
   label: "Entrar com código por e-mail",
   intro: "Digite seu e-mail. Enviamos um código de 6 números para você entrar ou criar a conta.",
   mockNotice:
-    'Modo de teste, sem servidor: nenhum e-mail é enviado. Use o código 000000. Para simular uma conta nova, use um e-mail que comece com "novo".',
+    'Modo de teste, sem servidor: nenhum e-mail é enviado. Use o código 000000. Para simular uma conta nova, use um e-mail que comece com "novo" e o CPF fictício 529.982.247-25.',
   email: "E-mail",
   emailPlaceholder: "voce@exemplo.com",
   code: "Código de 6 números",
@@ -32,12 +32,16 @@ export const authCopy = {
   remembered: "Este dispositivo vai continuar conectado por até 30 dias de uso.",
   notRemembered: "Você sai quando fechar o navegador.",
   signedOut: "Você saiu.",
-  consentRequired: "Falta só aceitar os termos para criar a conta.",
+  consentRequired: "Falta só informar o CPF e aceitar os termos para criar a conta.",
   consentIntro:
     "Antes de criar a conta, leia os documentos abaixo. Depois é só voltar: o cadastro continua de onde parou.",
   termsLink: "Termos de uso",
   privacyLink: "Política de privacidade",
   dataLink: "Que dados guardamos",
+  cpf: "CPF",
+  cpfPurpose:
+    "Usamos seu CPF para manter uma conta por pessoa. Ele fica cifrado e só vai a um parceiro se você autorizar.",
+  cpfInvalid: "Confira os números do CPF.",
   acceptTerms: "Li e aceito os Termos de uso e a Política de privacidade.",
   declareAdult: "Declaro que tenho 18 anos ou mais.",
   consentMissing: "Para criar a conta, marque as duas confirmações.",

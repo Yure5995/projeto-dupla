@@ -11,6 +11,7 @@ import { readEnv } from "../src/config/env";
 import { PrismaService } from "../src/database/prisma.service";
 import { Mailer, MemoryMailer } from "../src/mail/mailer";
 import { setupApp } from "../src/setup-app";
+import { freshCpf } from "./support/cpf";
 
 // M0-08: sessões, renovação com troca a cada uso, sair e "sair de todos" (docs/CONTRATO-LOGIN.md).
 
@@ -92,7 +93,7 @@ describe("sessões (M0-08)", () => {
       email,
       code: mailer.lastCodeFor(email),
       rememberDevice: opts.remember ?? true,
-      ...(opts.consent === false ? {} : { consent: CONSENT }),
+      ...(opts.consent === false ? {} : { consent: CONSENT, cpf: freshCpf() }),
     });
     expect(r.status).toBe(200);
     return r;

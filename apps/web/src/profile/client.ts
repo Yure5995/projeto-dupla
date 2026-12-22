@@ -6,6 +6,8 @@ import { profileCopy } from "./copy";
 export interface ProfileView {
   name: string | null;
   city: string | null;
+  /** `***.982.247-**`; `null` em conta criada antes do CPF no cadastro. */
+  maskedCpf: string | null;
   version: number;
 }
 
@@ -30,7 +32,12 @@ export const httpProfileClient: ProfileClient = {
 
 /** Mock em memória. Some ao recarregar a página. */
 export function createMockProfileClient(): ProfileClient {
-  let profile: ProfileView = { name: "Ana Souza", city: "Recife", version: 1 };
+  let profile: ProfileView = {
+    name: "Ana Souza",
+    city: "Recife",
+    maskedCpf: "***.982.247-**",
+    version: 1,
+  };
   return {
     mock: true,
     async get() {

@@ -17,14 +17,15 @@ antes da API ficar pronta. Mudou algo aqui? É por PR, com os dois de acordo, e 
 ```
 [e-mail] --POST /v1/auth/code--> [tela do código] --POST /v1/auth/verify--> logado
                                           |
-                                          +-- 400 consent_required --> [termos + 18 anos] --mesmo POST /verify com consent--> logado
+                                          +-- 400 consent_required --> [CPF + termos + 18 anos] --mesmo POST /verify com consent e cpf--> logado
 ```
 
 1. A pessoa digita o e-mail e a web chama `POST /v1/auth/code`. A resposta é **igual** exista a conta ou não (RNF-SEG-17).
 2. A pessoa digita o código e a web chama `POST /v1/auth/verify`.
    - Se a conta já existe, entra.
    - Se a conta é nova e o corpo veio sem `consent`, a resposta é `400 consent_required`. **O código não é gasto**: a web
-     mostra a tela de termos e repete o mesmo `verify` com `consent`.
+     mostra a tela de termos e CPF e repete o mesmo `verify` com `consent` e `cpf`.
+   - Com `consent` e sem `cpf`, a resposta é `400 cpf_required`, e o código também não é gasto (M2-24).
 3. Daí em diante, a web só usa cookies. Quando a API responder `401 session_expired`, a web chama `POST /v1/auth/refresh` uma vez
    e repete a chamada. Se o refresh também der 401, a web volta para a tela de e-mail.
 
@@ -33,7 +34,7 @@ antes da API ficar pronta. Mudou algo aqui? É por PR, com os dois de acordo, e 
 | Rota | Corpo | Sucesso | Erros próprios |
 |---|---|---|---|
 | `POST /v1/auth/code` | `{ email }` | `202 { expiresInSeconds: 600, resendInSeconds: 60 }` | `429 too_many_requests`, `502 email_not_sent` |
-| `POST /v1/auth/verify` | `{ email, code, rememberDevice, consent? }` | `200 { user, isNewUser }` + cookies | `400 invalid_code`, `400 code_expired`, `400 too_many_attempts`, `400 consent_required` |
+| `POST /v1/auth/verify` | `{ email, code, rememberDevice, consent?, cpf? }` | `200 { user, isNewUser }` + cookies | `400 invalid_code`, `400 code_expired`, `400 too_many_attempts`, `400 consent_required`, `400 cpf_required`, `400 signup_refused` |
 | `POST /v1/auth/refresh` | nenhum (web) | `204` + cookies novos | `401 session_expired`, `401 session_revoked` |
 | `POST /v1/auth/logout` | nenhum | `204`, cookies apagados | nenhum (sempre 204) |
 | `GET /v1/auth/sessions` | — | `200 { items: Session[] }` | `401` |
@@ -47,6 +48,10 @@ antes da API ficar pronta. Mudou algo aqui? É por PR, com os dois de acordo, e 
 
 Regras:
 - **Código (RNF-SEG-16):** tem 6 dígitos e vale 10 minutos. Na 5ª tentativa errada ele é queimado (`too_many_attempts`), e a pessoa pede outro.
+- **CPF (M2-24):** só para criar a conta; numa conta que já existe, o campo é ignorado. Aceita com ou sem pontuação, e dígito errado
+  dá `400 validation_failed` no campo `cpf`. Uma conta por CPF: se ele já tem conta, a resposta é `400 signup_refused`, com uma
+  mensagem que **não diz o motivo**. O código continua valendo para corrigir o número, mas cada recusa conta como tentativa, e na 5ª ele
+  é queimado. O CPF nunca volta no `verify` nem no `GET /v1/me`; o `GET /v1/me/profile` mostra só `maskedCpf` (`***.982.247-**`).
 - **Reenvio:** depois de `resendInSeconds`. Antes disso, `429` com cabeçalho `Retry-After`, e a tela mostra a contagem.
 - **E-mail que não saiu (`502 email_not_sent`):** a resposta é a mesma exista a conta ou não. A pessoa pode tentar de novo na hora, sem
   a espera de 60 s, e o código que não saiu não serve para entrar. A tentativa continua contando nos limites por e-mail, por IP e por dia
@@ -79,7 +84,8 @@ A web mostra o `message` direto. Para decidir o que fazer, olha só o `code`.
 |---|---|
 | `invalid_code` | Mostra o erro no campo do código, que continua habilitado. |
 | `code_expired`, `too_many_attempts` | Volta para "pedir novo código". |
-| `consent_required` | Abre a tela de termos e 18 anos, depois repete o `verify`. |
+| `consent_required` | Abre a tela de CPF, termos e 18 anos, depois repete o `verify`. |
+| `cpf_required`, `signup_refused` | Mostra a mensagem na mesma tela; o código continua valendo. |
 | `session_expired` | Chama o refresh uma vez e repete a chamada. |
 | `session_revoked`, `unauthenticated` | Vai para a tela de e-mail. |
 | `too_many_requests` | Mostra a mensagem e respeita o `Retry-After`, em segundos. |
@@ -137,6 +143,7 @@ export const VerifyCodeBody = z.strictObject({
   code: OneTimeCode,
   rememberDevice: z.boolean(),
   consent: Consent.optional(),
+  cpf: Cpf.optional(), // packages/tipos/src/cpf.ts; obrigatório só para criar a conta
 });
 
 export const User = z.object({
@@ -160,6 +167,8 @@ export const AuthErrorCode = z.enum([
   "code_expired",
   "too_many_attempts",
   "consent_required",
+  "cpf_required",
+  "signup_refused",
   "session_expired",
   "session_revoked",
   "unauthenticated",
@@ -177,7 +186,8 @@ export const AuthErrorCode = z.enum([
 | Situação | Como provocar no mock |
 |---|---|
 | Conta existente | Qualquer e-mail. O código `000000` entra. |
-| Conta nova | E-mail que começa com `novo`. O `verify` sem `consent` dá `consent_required`. |
+| Conta nova | E-mail que começa com `novo`. O `verify` sem `consent` dá `consent_required`; com `consent` e sem `cpf`, `cpf_required`. |
+| CPF recusado | O CPF fictício `123.456.789-09` dá `signup_refused`. |
 | Código errado | Qualquer código diferente de `000000` dá `invalid_code`. Na 5ª vez, dá `too_many_attempts`. |
 | Código vencido | Código `999999` dá `code_expired`. |
 | Limite | E-mail que começa com `limite` faz o `/code` dar `429` com `Retry-After: 30`. |

@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { freshCpf } from "./fresh-cpf";
+
 // Do "gastei 40 no mercado" ao saldo (M5-06, M5-07 e M5-08), na API de verdade com banco em memória. A IA é
 // o provedor falso: as respostas dela saem daqui, por `POST /ia` no servidor do teste.
 
@@ -26,7 +28,8 @@ test("gasto contado ao assistente só entra depois de a pessoa confirmar", async
     .not.toBeNull();
   await page.getByLabel("Código de 6 números").fill(code!);
   await page.getByRole("button", { name: "Confirmar código" }).click();
-  await page.getByLabel("Li e aceito os Termos de uso e a Política de privacidade.").check(slow);
+  await page.getByLabel("CPF", { exact: true }).fill(freshCpf(), slow);
+  await page.getByLabel("Li e aceito os Termos de uso e a Política de privacidade.").check();
   await page.getByLabel("Declaro que tenho 18 anos ou mais.").check();
   await page.getByRole("button", { name: "Criar minha conta" }).click();
   await expect(page.getByText(`Você entrou como ${email}.`)).toBeVisible(slow);

@@ -4,11 +4,12 @@ import { Inject, Injectable, Logger } from "@nestjs/common";
 
 import { FieldCipher } from "../common/crypto/field-cipher";
 import { PrismaService } from "../database/prisma.service";
-import type { Prisma, User } from "../generated/prisma/client";
+import { Prisma } from "../generated/prisma/client";
+import type { User } from "../generated/prisma/client";
 import { Mailer } from "../mail/mailer";
 import { SecurityAuditService } from "../security-audit/security-audit.service";
 import { AUTH_LIMITS, type AuthLimits } from "./auth-limits";
-import { EMAIL_CONTEXT, MAX_ATTEMPTS } from "./auth.constants";
+import { CPF_CONTEXT, EMAIL_CONTEXT, MAX_ATTEMPTS } from "./auth.constants";
 import { AuthErrors } from "./auth.errors";
 import type { UserView, VerifyCodeDto } from "./auth.schemas";
 import { EmailChangeService } from "./email-change.service";
@@ -18,6 +19,29 @@ export const RESEND_SECONDS = 60;
 const DAY_MS = 86_400_000;
 
 const IP_CONTEXT = "login_codes.ip";
+const CPF_UNIQUE_INDEX = "users_cpf_hash_key";
+
+/**
+ * O `P2002` veio do índice único do CPF? Com o adaptador do Postgres o Prisma diz o índice em
+ * `meta.driverAdapterError.cause.constraint`; o `meta.target` fica para o motor sem adaptador.
+ */
+export function isCpfTaken(error: unknown): boolean {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") {
+    return false;
+  }
+  const meta = error.meta as
+    | {
+        target?: unknown;
+        driverAdapterError?: { cause?: { constraint?: { index?: unknown; fields?: unknown } } };
+      }
+    | undefined;
+  const constraint = meta?.driverAdapterError?.cause?.constraint;
+  if (constraint?.index === CPF_UNIQUE_INDEX) return true;
+  const columns = [constraint?.fields, meta?.target].flatMap((v) =>
+    Array.isArray(v) ? v : typeof v === "string" ? [v] : [],
+  );
+  return columns.some((c) => c === "cpf_hash" || c === "cpfHash" || c === CPF_UNIQUE_INDEX);
+}
 const CODE_CONTEXT = "login_codes.code";
 
 /** Cadastro e entrada por código de uso único (RF-CON-01, RNF-SEG-16, RNF-SEG-17). */
@@ -101,9 +125,12 @@ export class AuthService {
     return { expiresInSeconds: CODE_TTL_SECONDS, resendInSeconds: RESEND_SECONDS };
   }
 
-  /** Confere o código. Conta nova sem aceite: `consent_required`, e o código não é gasto. */
+  /**
+   * Confere o código. Conta nova sem aceite (`consent_required`) ou sem CPF (`cpf_required`): o código
+   * não é gasto.
+   */
   async verifyCode(body: VerifyCodeDto): Promise<{ user: UserView; isNewUser: boolean }> {
-    const { email, code, consent } = body;
+    const { email, code, consent, cpf } = body;
     const now = new Date();
     const emailHash = this.cipher.blindIndex(email, EMAIL_CONTEXT);
     // Uma troca de e-mail deste endereço que venceu as 24 h vale antes de procurar a conta.
@@ -142,8 +169,9 @@ export class AuthService {
     if (!existing && !consent) {
       throw AuthErrors.consentRequired();
     }
+    if (!existing && !cpf) throw AuthErrors.cpfRequired();
 
-    return this.prisma.$transaction(async (tx) => {
+    const enter = this.prisma.$transaction(async (tx) => {
       // Gasta o código uma vez só, mesmo com dois cliques ao mesmo tempo.
       const consumed = await tx.loginCode.updateMany({
         where: { id: latest.id, consumedAt: null },
@@ -163,6 +191,8 @@ export class AuthService {
         data: {
           emailCiphertext: this.cipher.encrypt(email, EMAIL_CONTEXT),
           emailHash,
+          cpfCiphertext: this.cipher.encrypt(cpf!, CPF_CONTEXT),
+          cpfHash: this.cipher.blindIndex(cpf!, CPF_CONTEXT),
           consents: {
             create: [
               { kind: "terms", documentVersion: consent!.termsVersion },
@@ -190,6 +220,32 @@ export class AuthService {
       );
       return { user: this.toView(created), isNewUser: true };
     });
+    try {
+      return await enter;
+    } catch (error) {
+      // Uma conta por CPF: quem garante é o índice único do banco, mesmo com dois cadastros juntos.
+      // Só a colisão no índice do CPF vira recusa; outro índice repetido segue como erro.
+      if (isCpfTaken(error)) return this.refuseSignup(latest.id, emailHash);
+      throw error;
+    }
+  }
+
+  /**
+   * CPF que já tem conta. A transação desfez tudo, então o código continua valendo para corrigir um
+   * número digitado errado, mas conta como tentativa: na 5ª ele queima, para ninguém testar uma lista
+   * de CPFs com um código só.
+   */
+  private async refuseSignup(
+    codeId: string,
+    emailHash: ReturnType<FieldCipher["blindIndex"]>,
+  ): Promise<never> {
+    const { attempts } = await this.prisma.loginCode.update({
+      where: { id: codeId },
+      data: { attempts: { increment: 1 } },
+      select: { attempts: true },
+    });
+    await this.recordFailure(emailHash, "signup_refused");
+    throw attempts >= MAX_ATTEMPTS ? AuthErrors.tooManyAttempts() : AuthErrors.signupRefused();
   }
 
   /**

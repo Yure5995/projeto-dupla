@@ -30,6 +30,7 @@ Dado financeiro não é "dado sensível" na definição da LGPD (art. 5º, II), 
 | Dado | Tabela | Para quê | Base | Como fica guardado | Por quanto tempo |
 |---|---|---|---|---|---|
 | E-mail | `users` | Identificar a conta e mandar o código de login | Contrato | Cifrado (AES-256-GCM) + índice cego (HMAC) para buscar | Enquanto a conta existir |
+| CPF | `users` | Manter uma conta por pessoa; encaminhar a um parceiro só com autorização (⏳ M4-12) | Contrato (cadastro) / Consentimento (parceiro); ⏳ confirmar com o advogado | Cifrado (AES-256-GCM) + índice cego (HMAC com `BLIND_INDEX_KEY`) para ter uma conta por CPF. Na tela, só mascarado; nunca em log, evento de uso ou IA. Vai na exportação e sai na exclusão da conta | Enquanto a conta existir |
 | Nome e cidade (opcionais) | `users` | Mostrar e editar o perfil (RF-CON-09) | Contrato | Texto, até 80 letras cada; protegidos pelo acesso (a RNF-SEG-02 cifra e-mail, telefone e texto livre). A exportação e a exclusão da conta, quando existirem, precisam incluir os dois | Enquanto a conta existir, ou até a pessoa apagar |
 | Aceites (termos, privacidade, maioridade) | `consents` | Provar o aceite e a versão do texto (RNF-SEG-06) | Obrigação | Data, tipo e versão do documento; revogar marca a data e não apaga | Enquanto a conta existir; ⏳ prazo depois da exclusão a definir com o advogado |
 | Código de login | `login_codes` | Entrar sem senha | Contrato | Só o hash do código, do e-mail e do IP; 5 tentativas | Vale 10 minutos; ⏳ a linha vencida ainda não é apagada (RNF-SEG-34) |
@@ -107,7 +108,7 @@ Tudo fica no espaço (`spaces`) da pessoa e só aparece para quem é membro dele
 | ⏳ Meta (WhatsApp) | Número, mensagens e áudio | Canal WhatsApp | — | D-04 |
 | **Parceiros** (⏳ só fictícios até haver contrato) | Só o que a pessoa autorizou, item por item, por e-mail | Encaminhamento | — | M4-12, DEC-07 |
 
-Nenhum operador recebe CPF: ele não é coletado no MVP (D-17, proposta).
+O CPF é pedido no cadastro (D-17, M2-24) e fica no banco, cifrado pela API: a Vercel só repassa o pedido e o Neon guarda o valor cifrado. Nem o Resend, nem o monitoramento de erros, nem o provedor de IA recebem o CPF. Um parceiro só recebe com a autorização da pessoa (M4-12).
 
 ## 5. Consentimento: o que depende dele
 
