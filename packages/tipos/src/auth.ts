@@ -50,6 +50,7 @@ export const AuthErrorCode = z.enum([
   "session_revoked",
   "unauthenticated",
   "too_many_requests",
+  "email_not_sent",
   "validation_failed",
 ]);
 
