@@ -1,10 +1,10 @@
 import { authCopy } from "../auth/copy";
 import { storedData } from "../legal/content";
 import { partnerCopy } from "../partners/copy";
+import { rightsCopy } from "../rights/copy";
 import { securityCopy } from "../security/copy";
 
 // Textos da página de ajuda (#412). Só entra o que o app já faz: ao mudar uma tela, confira a resposta dela.
-// Baixar os dados e apagar a conta entram com as telas de direitos (#277 e #301).
 
 export type HelpQuestion = {
   question: string;
@@ -72,6 +72,23 @@ export const helpCopy = {
             "A página de dados diz para que serve cada dado e por quanto tempo ele fica.",
           ],
           link: { href: "/meus-dados", label: storedData.title },
+        },
+        {
+          question: "Como baixo os meus dados?",
+          answer: [
+            `Entre na conta, abra Mais, depois “${rightsCopy.open}”, e procure “${rightsCopy.exportHeading}”.`,
+            "Escolha o formato do arquivo e peça um código, que chega no seu e-mail. Com ele, o arquivo sai na hora.",
+          ],
+          link: { href: "/direitos", label: "Baixar uma cópia dos dados" },
+        },
+        {
+          question: "Como apago a minha conta?",
+          answer: [
+            `Entre na conta, abra Mais, depois “${rightsCopy.open}”, e procure “${rightsCopy.deleteHeading}”. Pedimos um código no seu e-mail para confirmar.`,
+            "A conta é apagada 24 horas depois, e você pode desistir até lá. Quer uma cópia dos dados? Baixe antes.",
+            "Depois disso, ficam só os registros de segurança. O que um parceiro já recebeu por e-mail não é apagado por nós.",
+          ],
+          link: { href: "/direitos", label: "Apagar a conta" },
         },
       ],
     },
