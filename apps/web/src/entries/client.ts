@@ -21,6 +21,9 @@ export interface EntryView {
   accountId: string;
   toAccountId: string | null;
   recurrenceId: string | null;
+  /** Parcela da compra no cartão. Podem faltar: a API publicada antes da web ainda não manda. */
+  installmentNumber?: number | null;
+  installmentCount?: number | null;
   /** A primeira linha da divisão (a única, quando não está dividido). */
   categoryId: string | null;
   /** Categorias com o valor de cada uma, que somam `amount` (RF-LAN-10). Vazia sem categoria. */
