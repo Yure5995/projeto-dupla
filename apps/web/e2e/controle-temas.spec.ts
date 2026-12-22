@@ -37,7 +37,7 @@ test("atalhos do Controle quebram em telas estreitas e levam às telas corretas"
 test("temas persistem e o modo sistema acompanha a preferência do navegador", async ({ page }) => {
   test.setTimeout(90_000);
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/controle");
+  await page.goto("/mais");
   const picker = page.getByRole("combobox", { name: "Tema" });
   const root = page.locator("html");
   await expect(picker).toHaveValue("system");
@@ -46,6 +46,8 @@ test("temas persistem e o modo sistema acompanha a preferência do navegador", a
   for (const theme of ["light", "dark"]) {
     await picker.selectOption(theme);
     await expect(root).toHaveCSS("color-scheme", theme);
+    await page.getByRole("link", { name: "Controle", exact: true }).click();
+    await expect(page).toHaveURL("/controle");
     await page.getByRole("link", { name: "Mais", exact: true }).click();
     await expect(page).toHaveURL("/mais");
     await expect(picker).toHaveValue(theme);
@@ -57,6 +59,7 @@ test("temas persistem e o modo sistema acompanha a preferência do navegador", a
     expect(
       result.violations.flatMap((violation) => violation.nodes.map((node) => node.target)),
     ).toEqual([]);
+    await page.goto("/mais");
   }
 
   await picker.selectOption("system");
