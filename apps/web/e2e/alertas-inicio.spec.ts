@@ -1,13 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-// Alertas do Início (#344) com os dados de exemplo, que trazem um grave e um aviso.
+// Alertas do Início (#344) com os dados de exemplo, que trazem um grave e dois avisos.
 test("alerta grave e aviso se distinguem sem depender da cor e levam aonde resolver", async ({
   page,
 }) => {
   await page.goto("/");
   const alerts = page.getByRole("region", { name: "Alertas" });
-  await expect(alerts.getByRole("listitem")).toHaveCount(2);
+  await expect(alerts.getByRole("listitem")).toHaveCount(3);
 
   const danger = alerts.getByRole("listitem").filter({ hasText: "Transporte passou do limite" });
   await expect(danger.getByRole("alert")).toContainText("Urgente:");
@@ -26,6 +26,19 @@ test("alerta grave e aviso se distinguem sem depender da cor e levam aonde resol
 
   await danger.getByRole("link", { name: "Ver orçamento" }).click();
   await expect(page).toHaveURL(/\/orcamento$/);
+});
+
+test("conta fora do normal aparece como aviso e leva aos lançamentos (RF-IDE-19)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const bill = page
+    .getByRole("region", { name: "Alertas" })
+    .getByRole("listitem")
+    .filter({ hasText: "Conta de luz veio 45% acima do normal" });
+  await expect(bill).toContainText("Atenção:");
+  await bill.getByRole("link", { name: "Ver lançamentos" }).click();
+  await expect(page).toHaveURL(/\/lancamentos$/);
 });
 
 for (const theme of ["light", "dark"]) {

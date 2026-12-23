@@ -10,7 +10,7 @@ import { AlertsService } from "./alerts.service";
 export class AlertsController {
   constructor(private readonly alerts: AlertsService) {}
 
-  /** Alertas da pessoa agora: saldo previsto negativo e limites em 80% e 100% (RF-FLX-02, RF-ORC-03). */
+  /** Alertas da pessoa agora: saldo negativo, limites e contas fora do normal (RF-FLX-02, RF-ORC-03, RF-IDE-19). */
   @Get()
   list(@CurrentAuth() auth: AuthContext) {
     return this.alerts.list(auth.userId);

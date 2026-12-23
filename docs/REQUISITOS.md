@@ -287,7 +287,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 - [ ] **RF-IDE-16** 🟡 Meta em dupla · Duas pessoas juntam para o mesmo bem. (D-21)
 - [ ] **RF-IDE-17** "Vai faltar dinheiro" · Avisa o dia e sugere uma saída.
 - [ ] **RF-IDE-18** Gastos do ano · IPVA, matrícula e Natal viram um valor guardado por mês.
-- [ ] **RF-IDE-19** Conta fora do normal · Avisa quando uma conta vem muito acima da média.
+- [x] **RF-IDE-19** Conta fora do normal · Avisa quando uma conta vem muito acima da média.
 - [ ] **RF-IDE-20** Modo apertado · Perdeu renda: monta o mês mínimo, o que pagar primeiro e o que cortar.
 - [ ] **RF-IDE-21** 🟡 Roteiro de negociação · Prepara o que falar com o banco e treina a conversa. (D-18)
 - [ ] **RF-IDE-22** 🟡 Raio-x do contrato · Foto do contrato: explica juros, seguros embutidos e custo total. (D-18, D-23)

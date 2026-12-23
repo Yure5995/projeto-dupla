@@ -4,6 +4,7 @@ import type { MoneyCents } from "@rumo/tipos";
 import { BudgetsService } from "../budgets/budgets.service";
 import { CashFlowService } from "../cash-flow/cash-flow.service";
 import { todayInSaoPaulo } from "../common/civil-date";
+import { UnusualBillsService } from "../recurrences/unusual-bills.service";
 import { ALERT_TEXTS as T } from "./alerts.texts";
 
 /** Saldo previsto negativo nos próximos 30 dias (RF-FLX-02). */
@@ -31,23 +32,39 @@ export interface BudgetAlert {
   message: string;
 }
 
-export type Alert = NegativeBalanceAlert | BudgetAlert;
+/** Conta do mês muito acima da média dela mesma (RF-IDE-19). */
+export interface UnusualBillAlert {
+  kind: "unusual_bill";
+  level: "warning";
+  entryId: string;
+  recurrenceId: string;
+  name: string | null;
+  amount: MoneyCents;
+  average: MoneyCents;
+  /** Quanto passou da média, em pontos-base: 4.500 = 45%. */
+  above: number;
+  message: string;
+}
+
+export type Alert = NegativeBalanceAlert | BudgetAlert | UnusualBillAlert;
 
 export interface AlertsView {
   today: string;
-  /** Do mais grave para o menos grave: saldo negativo, limite estourado, limite em 80%. */
+  /** Do mais grave para o menos grave: saldo negativo, limite estourado, limite em 80%, conta fora do normal. */
   items: Alert[];
 }
 
 /**
  * Alertas numa rota só (M3-03), para o Início (M3-13) ler sem conhecer cada área. Não refaz conta:
- * lê o orçamento do mês de hoje (M3-02) e a previsão de 30 dias (M3-06), que já filtram pelo espaço.
+ * lê o orçamento do mês de hoje (M3-02), a previsão de 30 dias (M3-06) e as contas fora do normal
+ * (RF-IDE-19), que já filtram pelo espaço.
  */
 @Injectable()
 export class AlertsService {
   constructor(
     private readonly budgets: BudgetsService,
     private readonly cashFlow: CashFlowService,
+    private readonly unusualBills: UnusualBillsService,
   ) {}
 
   async list(userId: string, today = todayInSaoPaulo()): Promise<AlertsView> {
@@ -86,6 +103,15 @@ export class AlertsService {
         message: exceeded
           ? T.budgetExceeded(c.name, c.spent, c.limit)
           : T.budgetWarning(c.name, c.used, c.spent, c.limit),
+      });
+    }
+
+    for (const { bills, ...bill } of await this.unusualBills.list(userId, today)) {
+      items.push({
+        kind: "unusual_bill",
+        level: "warning",
+        ...bill,
+        message: T.unusualBill(bill.name, bill.above, bill.amount, bill.average, bills),
       });
     }
     return { today, items };

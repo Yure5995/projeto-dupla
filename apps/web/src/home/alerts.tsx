@@ -11,6 +11,12 @@ export interface Alert {
 
 const text = copy.home;
 
+/** Aonde resolver cada alerta. O que não está aqui é do orçamento. */
+const actions: Record<string, { href: string; label: string } | undefined> = {
+  negative_balance: { href: "/fluxo-de-caixa", label: text.viewCashFlow },
+  unusual_bill: { href: "/lancamentos", label: text.viewEntries },
+};
+
 function AlertIcon({ level }: { level: Alert["level"] }) {
   return (
     <svg
@@ -41,10 +47,7 @@ export function Alerts({ alerts }: { alerts: Alert[] }) {
     <section aria-label={text.alerts}>
       <ul className={styles.list}>
         {alerts.map((alert) => {
-          const action =
-            alert.kind === "negative_balance"
-              ? { href: "/fluxo-de-caixa", label: text.viewCashFlow }
-              : { href: "/orcamento", label: text.viewBudget };
+          const action = actions[alert.kind] ?? { href: "/orcamento", label: text.viewBudget };
           return (
             <li key={alert.kind + alert.message} className={styles[alert.level]}>
               <AlertIcon level={alert.level} />

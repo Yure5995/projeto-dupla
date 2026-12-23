@@ -87,6 +87,12 @@ async function alerts(useApi: boolean): Promise<Result<Alert[]>> {
           level: "warning",
           message: "Mercado já usou 85% do limite do mês.",
         },
+        {
+          kind: "unusual_bill",
+          level: "warning",
+          message:
+            "Conta de luz veio 45% acima do normal: R$ 290,00. A média das últimas 4 contas é R$ 200,00.",
+        },
       ],
     };
   }

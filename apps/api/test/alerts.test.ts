@@ -1,6 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { addDaysCivil, todayInSaoPaulo } from "../src/common/civil-date";
+import {
+  addDaysCivil,
+  addMonthsCivil,
+  civilDateToDb,
+  firstOfMonth,
+  todayInSaoPaulo,
+} from "../src/common/civil-date";
 import { startTestApp } from "./support/test-app";
 import type { TestApp } from "./support/test-app";
 
@@ -41,7 +47,7 @@ async function person(label: string, openingBalance = 100_000) {
     const res = await user.put(`/v1/budgets/${month}`).send({ limits: list });
     expect(res.status).toBe(200);
   };
-  return { user, entry, category, limits };
+  return { user, accountId, entry, category, limits };
 }
 
 describe("alertas (M3-03)", () => {
@@ -118,5 +124,126 @@ describe("alertas (M3-03)", () => {
 
     const kinds = (await user.get("/v1/alerts")).body.items.map((i: { kind: string }) => i.kind);
     expect(kinds).toEqual(["negative_balance", "budget_exceeded"]);
+  });
+});
+
+describe("conta fora do normal (RF-IDE-19)", () => {
+  /** Conta todo dia 1º, com os meses anteriores já lançados (o primeiro da lista é o mês passado). */
+  async function bill(
+    who: Awaited<ReturnType<typeof person>>,
+    history: number[],
+    extra: Record<string, unknown> = {},
+    paid = true,
+  ) {
+    const created = await who.user.post("/v1/recurrences").send({
+      kind: "expense",
+      amount: 20_000,
+      accountId: who.accountId,
+      description: "Luz",
+      frequency: "monthly",
+      startDate: firstOfMonth(today),
+      ...extra,
+    });
+    expect(created.status).toBe(201);
+    const recurrenceId = created.body.id as string;
+    const current = await t.prisma.entry.findFirstOrThrow({
+      where: { recurrenceId, occurrenceDate: civilDateToDb(firstOfMonth(today)) },
+    });
+    for (const [index, amount] of history.entries()) {
+      const date = civilDateToDb(addMonthsCivil(firstOfMonth(today), -(index + 1)));
+      await t.prisma.entry.create({
+        data: {
+          spaceId: current.spaceId,
+          kind: "expense",
+          date,
+          description: "Luz",
+          paid,
+          recurrenceId,
+          occurrenceDate: date,
+          movements: {
+            create: { accountId: who.accountId, amount: BigInt(-amount), cashDate: date },
+          },
+        },
+      });
+    }
+    const change = async (body: Record<string, unknown>) => {
+      const res = await who.user
+        .patch(`/v1/entries/${current.id}`)
+        .send({ version: current.version, ...body });
+      expect(res.status).toBe(200);
+    };
+    const alerts = async () => {
+      const items = (await who.user.get("/v1/alerts")).body.items as { kind: string }[];
+      return items.filter((item) => item.kind === "unusual_bill");
+    };
+    return { recurrenceId, entryId: current.id, change, alerts };
+  }
+
+  it("avisa com a média e quanto passou, só depois de a pessoa informar o valor", async () => {
+    const light = await bill(await person("luz", 1_000_000), [18_000, 20_000, 22_000]);
+    expect(await light.alerts()).toEqual([]);
+
+    await light.change({ amount: 29_000 });
+    expect(await light.alerts()).toEqual([
+      {
+        kind: "unusual_bill",
+        level: "warning",
+        entryId: light.entryId,
+        recurrenceId: light.recurrenceId,
+        name: "Luz",
+        amount: 29_000,
+        average: 20_000,
+        above: 4_500,
+        message:
+          "Luz veio 45% acima do normal: R$\u00a0290,00. A média das últimas 3 contas é R$\u00a0200,00.",
+      },
+    ]);
+  });
+
+  it("o valor gerado e ainda não conferido não avisa, mesmo alto", async () => {
+    const light = await bill(await person("palpite", 1_000_000), [10_000, 10_000, 10_000]);
+    expect(await light.alerts()).toEqual([]);
+    await light.change({ paid: true });
+    expect(await light.alerts()).toHaveLength(1);
+  });
+
+  it("não avisa com poucas contas pagas no histórico", async () => {
+    const short = await bill(await person("comeco", 1_000_000), [10_000, 10_000]);
+    await short.change({ amount: 90_000 });
+    expect(await short.alerts()).toEqual([]);
+
+    const unpaid = await bill(
+      await person("sem-pagar", 1_000_000),
+      [10_000, 10_000, 10_000],
+      {},
+      false,
+    );
+    await unpaid.change({ amount: 90_000 });
+    expect(await unpaid.alerts()).toEqual([]);
+  });
+
+  it("só olha os 6 meses anteriores", async () => {
+    // A 7ª conta, bem mais alta, puxaria a média para cima e esconderia o aviso.
+    const light = await bill(
+      await person("antiga", 1_000_000),
+      [10_000, 10_000, 10_000, 10_000, 10_000, 10_000, 100_000],
+    );
+    await light.change({ amount: 15_000 });
+    expect(await light.alerts()).toMatchObject([{ average: 10_000, above: 5_000 }]);
+  });
+
+  it("conta que não é de todo mês fica de fora", async () => {
+    const car = await bill(await person("bimestral", 1_000_000), [10_000, 10_000, 10_000], {
+      interval: 2,
+    });
+    await car.change({ amount: 90_000 });
+    expect(await car.alerts()).toEqual([]);
+  });
+
+  it("não mostra a conta de outra pessoa", async () => {
+    const light = await bill(await person("dona", 1_000_000), [10_000, 10_000, 10_000]);
+    await light.change({ amount: 90_000 });
+    const other = await person("outra", 1_000_000);
+    expect((await other.user.get("/v1/alerts")).body.items).toEqual([]);
   });
 });

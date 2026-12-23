@@ -53,6 +53,7 @@ export * from "./goal-progress.js";
 export * from "./subscriptions.js";
 export * from "./reports.js";
 export * from "./subscription-detection.js";
+export * from "./unusual-bill.js";
 export * from "./version.js";
 export * from "./work-price.js";
 export * from "./rumo-index.js";
