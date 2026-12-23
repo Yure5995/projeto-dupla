@@ -15,11 +15,14 @@ const pages = [
   { path: "/mais", name: "Mais" },
   { path: "/perfil", name: "Perfil" },
   { path: "/entrar", name: "Entrar" },
+  { path: "/termos", name: "Termos de uso" },
+  { path: "/privacidade", name: "Política de privacidade" },
 ];
 
 for (const { path, name } of pages) {
   test(`${name} (${path}) não tem falha de acessibilidade`, async ({ page }) => {
     await page.goto(path);
+    await expect(page).toHaveURL((url) => url.pathname === path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     // Espera os dados de exemplo carregarem, para o axe ver a tela pronta.
     await expect(page.getByText("Carregando…")).toHaveCount(0);
