@@ -48,6 +48,7 @@ export * from "./consortium.js";
 export * from "./cash-or-installments.js";
 export * from "./comparator.js";
 export * from "./monthly-surplus.js";
+export * from "./reserve-runway.js";
 export * from "./goal-progress.js";
 export * from "./subscriptions.js";
 export * from "./reports.js";

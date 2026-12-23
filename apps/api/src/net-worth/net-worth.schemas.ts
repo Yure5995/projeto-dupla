@@ -1,6 +1,8 @@
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 
+import { CASH_ACCOUNT_KINDS } from "../accounts/accounts.schemas";
+
 /**
  * Investimentos e bens (RF-PAT-02) são contas dos tipos `investment` e `asset`, que já existem no banco
  * desde o M2-01. O valor é o saldo da conta: o primeiro vira um lançamento `opening` e cada atualização
@@ -8,6 +10,12 @@ import { z } from "zod";
  */
 export const NET_WORTH_ITEM_KINDS = ["investment", "asset"] as const;
 export type NetWorthItemKind = (typeof NET_WORTH_ITEM_KINDS)[number];
+
+/**
+ * O que conta como reserva (RF-IDE-78): o dinheiro das contas e os investimentos. Bens e cartões ficam
+ * de fora. Para mudar a regra, basta mudar esta lista.
+ */
+export const RESERVE_ACCOUNT_KINDS = [...CASH_ACCOUNT_KINDS, "investment"] as const;
 
 /** Centavos, sem sinal: um bem ou investimento não começa negativo. Limite: R$ 9.999.999.999,99. */
 const Value = z.int().min(0).max(999_999_999_999);
@@ -80,4 +88,19 @@ export interface NetWorthView {
   debts: (OwedLine & { kind: string })[];
   /** `true` quando pelo menos uma dívida entrou pela estimativa (sem saldo devedor informado). */
   hasEstimates: boolean;
+}
+
+/** `GET /v1/net-worth/runway` (RF-IDE-78): quanto tempo a reserva aguenta sem renda. Em centavos. */
+export interface RunwayView {
+  /** Soma dos saldos que contam como reserva, já sem o que está no negativo. Nunca menor que zero. */
+  reserve: number;
+  /** De onde vem a reserva. Pode ser negativo quando a conta está no negativo. */
+  accounts: number;
+  investments: number;
+  /** Gasto médio de um mês. Zero quando ainda não há gasto. */
+  monthlyExpense: number;
+  /** Meses usados na média (AAAA-MM). Vazio: só entraram as contas recorrentes. */
+  months: string[];
+  /** Meses inteiros e dias cobertos. `null` quando ainda não há gasto para medir. */
+  covers: { months: number; days: number } | null;
 }

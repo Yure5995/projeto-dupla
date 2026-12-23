@@ -39,3 +39,29 @@ test("recusa valor que não é em reais", async ({ page }) => {
     page.getByRole("alert").filter({ hasText: "Informe o valor em reais, como 45.000,00." }),
   ).toBeVisible();
 });
+
+// Quanto tempo a reserva aguenta (RF-IDE-78). O mock usa um gasto inventado de R$ 3.000,00 por mês.
+test("mostra quanto tempo a reserva aguenta e atualiza com um investimento novo", async ({
+  page,
+}) => {
+  await page.goto("/patrimonio");
+  const runway = page.locator("article", {
+    has: page.getByRole("heading", { name: "Quanto tempo eu aguento" }),
+  });
+  await expect(runway).toContainText("Você ainda não tem reserva");
+
+  // Bem não é reserva: não muda a conta.
+  await page.getByLabel("Tipo").selectOption("asset");
+  await page.getByLabel("Nome").fill("Carro");
+  await page.getByLabel("Valor hoje (R$)").fill("45.000,00");
+  await page.getByRole("button", { name: "Cadastrar" }).click();
+  await expect(page.getByText("Carro entrou no seu patrimônio.")).toBeVisible();
+  await expect(runway).toContainText("Você ainda não tem reserva");
+
+  await page.getByLabel("Tipo").selectOption("investment");
+  await page.getByLabel("Nome").fill("Tesouro");
+  await page.getByLabel("Valor hoje (R$)").fill("13.500,00");
+  await page.getByRole("button", { name: "Cadastrar" }).click();
+  await expect(runway).toContainText("4 meses e 15 dias");
+  await expect(runway).toContainText("3.000,00");
+});

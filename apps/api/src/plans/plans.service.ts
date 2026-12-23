@@ -313,6 +313,19 @@ export class PlansService {
     return (await this.surplus(spaceId, today.slice(0, 7), ["income"])).available;
   }
 
+  /**
+   * Gasto médio por mês, positivo, pela mesma conta só com o que sai (RF-IDE-78). `months` diz de que
+   * meses veio a média: vazio quando a pessoa começou neste mês e só as recorrentes entram.
+   */
+  async monthlyExpense(
+    userId: string,
+    today = todayInSaoPaulo(),
+  ): Promise<{ amount: MoneyCents; months: string[] }> {
+    const spaceId = await this.spaces.personalSpaceId(userId);
+    const { available, months } = await this.surplus(spaceId, today.slice(0, 7), ["expense"]);
+    return { amount: cents(available < 0 ? -available : 0), months };
+  }
+
   /** Sobra do mês (M4-02): os 3 meses antes do atual, corrigidos pelas recorrentes ativas. */
   private async surplus(
     spaceId: string,
@@ -322,7 +335,7 @@ export class PlansService {
     const from = addMonthsCivil(`${month}-01`, -3);
     const to = monthRange(addMonthsCivil(`${month}-01`, -1).slice(0, 7)).to;
     const nextMonth = addMonthsCivil(`${month}-01`, 1).slice(0, 7);
-    const incomeOnly = !kinds.includes("expense");
+    const oneKind = kinds.length === 1;
     const [space, entries, recurrences] = await Promise.all([
       this.prisma.space.findUniqueOrThrow({ where: { id: spaceId }, select: { createdAt: true } }),
       this.prisma.entry.findMany({
@@ -362,7 +375,7 @@ export class PlansService {
     }));
     const motorRecurrences: SurplusRecurrence[] = recurrences.map((row) => {
       const start = dbToCivilDate(row.startDate);
-      const startsNext = incomeOnly && start.slice(0, 7) === nextMonth;
+      const startsNext = oneKind && start.slice(0, 7) === nextMonth;
       const rule: RecurrenceRule = {
         frequency: row.frequency,
         interval: row.interval,

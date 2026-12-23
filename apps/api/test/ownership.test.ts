@@ -957,6 +957,17 @@ const cases: Record<string, Case> = {
     expect(other.body).toMatchObject({ netWorth: 0, assets: [], investments: [] });
   },
 
+  "GET /v1/net-worth/runway": async (ana, bia) => {
+    const created = await ana
+      .post("/v1/net-worth/items")
+      .send({ kind: "investment", name: "Reserva da Ana", value: 3_000_000 });
+    expect(created.status).toBe(201);
+    expect((await ana.get("/v1/net-worth/runway")).body.reserve).toBe(3_000_000);
+    const other = await bia.get("/v1/net-worth/runway");
+    expect(other.status).toBe(200);
+    expect(other.body).toMatchObject({ reserve: 0, monthlyExpense: 0, covers: null });
+  },
+
   "POST /v1/net-worth/items": async (ana, bia) => {
     const created = await bia
       .post("/v1/net-worth/items")

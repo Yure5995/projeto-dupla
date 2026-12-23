@@ -20,6 +20,12 @@ export class NetWorthController {
     return this.netWorth.overview(auth.userId);
   }
 
+  /** Quanto tempo a reserva aguenta sem renda (RF-IDE-78). */
+  @Get("runway")
+  runway(@CurrentAuth() auth: AuthContext) {
+    return this.netWorth.runway(auth.userId);
+  }
+
   @Post("items")
   @HttpCode(201)
   create(@CurrentAuth() auth: AuthContext, @Body() body: CreateNetWorthItemDto) {
