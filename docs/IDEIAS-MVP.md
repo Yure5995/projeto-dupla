@@ -176,7 +176,7 @@ As tarefas vêm depois da data e da ordem (D-25). As questões de IA ficam para 
 ## Proposta de ordem
 
 As 84 ficam guardadas aqui e todas entram até o fim do MVP. A ordem continua as ondas 1 a 5 do `TAREFAS.md`.
-É uma proposta para a D-25: falta o ok dos dois e a data. Cada ideia vai de ponta a ponta com uma pessoa só
+A ordem está combinada entre os dois (D-25, 2026-12-22). Falta a data. Cada ideia vai de ponta a ponta com uma pessoa só
 (motor, API e tela), para não ficar uma esperando a outra.
 
 ### Ondas 6 a 9: as que não esperam decisão
@@ -266,7 +266,7 @@ Regras que as ideias mudam. As do item 1.3 já foram ajustadas no `REQUISITOS.md
 
 ## O que falta decidir
 
-1. **D-25:** a nova data de lançamento e o ok na ordem proposta acima.
+1. **D-25:** a nova data de lançamento, marcada depois da onda 6.
 2. **D-21:** quem vê o quê quando mais de uma pessoa usa os mesmos dados.
 3. **D-22 e D-19:** como cobrar o Rumo Plus e o preço.
 4. **D-23:** o que passa pelo advogado. Demora semanas, então vale começar cedo.

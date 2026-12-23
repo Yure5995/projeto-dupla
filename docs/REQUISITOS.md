@@ -558,11 +558,11 @@ durante o M4, nomear o encarregado de dados (RNF-SEG-08), e a verificação da e
 - [x] **D-11** (2026-12-15) O controle financeiro completo é o centro do app (aba principal); o planejamento de compra vira a aba "Planejar".
 
 **Pendentes (fechar antes do marco indicado)**
-- [ ] **D-04** (antes do M5) WhatsApp entra no MVP? Se sim, abrir já a verificação da empresa na Meta.
+- [x] **D-04** (2026-12-22) O WhatsApp entra no MVP. Falta abrir a verificação da empresa na Meta.
 - [ ] **D-05** (antes do M0) Login por código (sem senha) ou com senha.
 - [ ] **D-06** (antes do M0) Banco e hospedagem: ex. Postgres no Supabase ou Neon; web na Vercel; API no Railway, Render ou Fly.
-- [ ] **D-07** (antes do M4) Percentual de comissão de consórcio e financiamento (sai das conversas com parceiros).
-- [ ] **D-08** (antes do M4) A Fase 0 (teste manual com 30 pessoas) vai acontecer antes, junto ou não vai acontecer? Atenção: ela foi pensada para o produto antigo (WhatsApp + comparador) e não valida um app centrado em controle.
+- [ ] **D-07** (antes do lançamento) Percentual de comissão de consórcio e financiamento (sai das conversas com parceiros). Até lá, o desenvolvimento usa parceiros e comissões de exemplo, que não vão para o público (2026-12-22).
+- [x] **D-08** (2026-12-22) O teste manual com 30 pessoas não vai acontecer. No lugar dele, um teste do próprio app com poucas pessoas, depois da onda 6.
 - [ ] **D-09** (antes do M0) Quem é A e quem é B (seção 5 e `docs/TAREFAS.md`).
 - [ ] **D-12** (antes do M0) Ferramentas do monorepo (proposta na seção 2.1).
 - [x] **D-13** (2026-12-15) Domínios da web e da API: web na Vercel e API no Render, e a web repassa as chamadas para a API pelo servidor do Next (`API_ORIGIN`). Os cookies ficam no endereço da web. Detalhes em `docs/DECISOES.md`.
@@ -573,11 +573,11 @@ durante o M4, nomear o encarregado de dados (RNF-SEG-08), e a verificação da e
 - [ ] **D-18** (no fim, com o resto do MVP pronto; decidido em 2026-12-18) Provedor de IA e de transcrição (sem treino com os dados, retenção mínima, custo) e a lista do que pode e do que não pode ir para a IA (RNF-SEG-26, 27). Inclui: IA paga por uso ou servidor próprio, teto de gasto por pessoa e se foto de nota, boleto, contrato e proposta pode ir. Até lá, a RNF-SEG-26 vale como está. Tarefa M5-01.
 - [x] **D-19** (2026-12-21) Preço do Premium que o botão mostra e o que ele promete, só para medir o interesse, sem cobrança (RF-PRE-01, seção 8). Tarefa M6-01.
 - [ ] **D-20** (antes do M7) Tabela de retenção com o prazo de cada dado, segundo fator do painel interno e encarregado de dados (DPO) com o contato publicado (RNF-SEG-08, 10, 34, 40). Tarefa M7-01.
-- [ ] **D-21** (antes das ideias com mais de uma pessoa) Quem vê o quê nos dados compartilhados (casal, pais e filhos, grupos) e como sair do grupo.
+- [ ] **D-21** (antes das ideias com mais de uma pessoa) Quem vê o quê nos dados compartilhados. As regras do plano para duas pessoas estão no `DECISOES.md` (2026-12-22). Falta: pais e filhos, grupos e o advogado.
 - [ ] **D-22** (antes do RF-IDE-43) Meio de pagamento do Rumo Plus. O preço, os 14 dias de teste e o bloqueio até o pagamento são a D-19.
 - [ ] **D-23** (com o advogado) Regras para acordo de dívida e parceiros, leitura de contrato, alerta de golpe, uso por menor de 18 anos, acesso aos dados de outra pessoa, assinatura paga e venda para empresas.
 - [ ] **D-24** (antes do RF-IDE-04) A comparação de mercados usa só as notas da própria pessoa ou também as de outras, sem identificar ninguém.
-- [ ] **D-25** (o quanto antes) Nova data de lançamento e ordem das 84 ideias (proposta no [IDEIAS-MVP.md](IDEIAS-MVP.md)). Sem isso, elas ainda não viram tarefas.
+- [ ] **D-25** (o quanto antes) Nova data de lançamento, marcada depois da onda 6. A ordem das 84 ideias já está fechada: as ondas do [IDEIAS-MVP.md](IDEIAS-MVP.md) (2026-12-22).
 
 ---
 
