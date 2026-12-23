@@ -38,6 +38,12 @@ export class PlansController {
     return { plan: await this.plans.current(auth.userId) };
   }
 
+  /** Renda média por mês, para o preço em horas de trabalho (RF-IDE-60). Zero sem renda registrada. */
+  @Get("income")
+  async income(@CurrentAuth() auth: AuthContext) {
+    return { monthlyIncome: await this.plans.monthlyIncome(auth.userId) };
+  }
+
   /** Escolhe um caminho do comparador. Trocar guarda o plano anterior. */
   @Post()
   @ApiHeader(idempotencyHeader)

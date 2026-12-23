@@ -1165,6 +1165,24 @@ const cases: Record<string, Case> = {
     expect(res.body).toEqual({ plan: null });
   },
 
+  "GET /v1/plan/income": async (ana, bia) => {
+    const account = await ana
+      .post("/v1/accounts")
+      .send({ kind: "checking", name: "Banco da Ana", openingBalance: 0 });
+    const salary = await ana.post("/v1/recurrences").send({
+      kind: "income",
+      amount: 520_000,
+      accountId: account.body.id,
+      frequency: "monthly",
+      startDate: todayInSaoPaulo(),
+    });
+    expect(salary.status, JSON.stringify(salary.body)).toBe(201);
+    expect((await ana.get("/v1/plan/income")).body).toEqual({ monthlyIncome: 520_000 });
+    const other = await bia.get("/v1/plan/income");
+    expect(other.status).toBe(200);
+    expect(other.body).toEqual({ monthlyIncome: 0 });
+  },
+
   "POST /v1/plan": async (ana, bia) => {
     await anaGoal(ana);
     // Sem meta própria, a Bia não escolhe plano na meta da Ana.

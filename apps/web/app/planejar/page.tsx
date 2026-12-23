@@ -8,6 +8,7 @@ import { partnerCopy } from "../../src/partners/copy";
 import { planCopy } from "../../src/plans/copy";
 import { PlanTab } from "../../src/plans/plan-tab";
 import { pageMetadata } from "../../src/page-metadata";
+import { WorkPrice } from "../../src/work-price/work-price";
 
 export const metadata = pageMetadata(copy.sections.planejar.title);
 
@@ -26,6 +27,7 @@ export default function Page() {
           {diagnosisCopy.open}
         </Link>
       </Card>
+      <WorkPrice />
       <Card title={partnerCopy.listTitle}>
         <p className="muted">{partnerCopy.listCard}</p>
         <Link className="auth-link" href="/encaminhamentos">
