@@ -1,6 +1,6 @@
+import { CategoryRuleList, normalizeDescription } from "@rumo/tipos";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { normalizeDescription } from "../src/category-rules/category-rules.schemas";
 import { MAX_RULES } from "../src/category-rules/category-rules.service";
 import { SpacesService } from "../src/spaces/spaces.service";
 import { startTestApp } from "./support/test-app";
@@ -50,7 +50,10 @@ describe("regras de categoria", () => {
     expect(repeated.status).toBe(409);
     expect(repeated.body.code).toBe("rule_exists");
 
-    expect((await user.get("/v1/category-rules")).body.items).toEqual([created.body]);
+    const list = (await user.get("/v1/category-rules")).body;
+    expect(list.items).toEqual([created.body]);
+    // A resposta tem os campos do contrato, nem mais nem menos (RNF-API-07).
+    expect(CategoryRuleList.parse(list)).toEqual(list);
 
     const changed = await user
       .patch(`/v1/category-rules/${id}`)

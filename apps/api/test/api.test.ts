@@ -3,6 +3,7 @@ import "reflect-metadata";
 import { Body, Controller, Get, type INestApplication, Post } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { Throttle } from "@nestjs/throttler";
+import { CategoryRule, Tag } from "@rumo/tipos";
 import { createZodDto } from "nestjs-zod";
 import pino from "pino";
 import request from "supertest";
@@ -130,6 +131,23 @@ describe("API básica (M0-04)", () => {
     expect(r.status).toBe(200);
     expect(r.body.openapi).toMatch(/^3\./);
     expect(Object.keys(r.body.paths)).toContain("/health");
+  });
+
+  it("o Swagger descreve o que as rotas de tags e regras devolvem (RNF-API-07)", async () => {
+    const { paths, components } = (await request(app.getHttpServer()).get("/docs-json")).body;
+    const schemaOf = (path: string, method: string, status: number) => {
+      const { $ref } = paths[path][method].responses[status].content["application/json"].schema;
+      return components.schemas[$ref.split("/").pop()];
+    };
+    expect(Object.keys(schemaOf("/v1/tags", "post", 201).properties)).toEqual(
+      Object.keys(Tag.shape),
+    );
+    expect(Object.keys(schemaOf("/v1/category-rules/{id}", "patch", 200).properties)).toEqual(
+      Object.keys(CategoryRule.shape),
+    );
+    for (const path of ["/v1/tags", "/v1/category-rules"]) {
+      expect(schemaOf(path, "get", 200).properties.items.type).toBe("array");
+    }
   });
 
   it("toda resposta leva os cabeçalhos de segurança (RNF-SEG-22)", async () => {

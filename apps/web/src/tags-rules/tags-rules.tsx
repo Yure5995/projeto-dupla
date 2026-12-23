@@ -1,16 +1,11 @@
 "use client";
 
+import { MAX_TAG_NAME, normalizePattern, tagName } from "@rumo/tipos";
+import type { RuleView, TagView } from "@rumo/tipos";
 import { useCallback, useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { categoriesClient, type CategoryView } from "../categories/client";
 import { Card } from "../components";
-import {
-  normalizePattern,
-  tagName,
-  tagsRulesClient,
-  type RuleView,
-  type TagsRulesClient,
-  type TagView,
-} from "./client";
+import { tagsRulesClient, type TagsRulesClient } from "./client";
 import { tagsRulesCopy as text } from "./copy";
 import styles from "./tags-rules.module.css";
 
@@ -25,8 +20,6 @@ type Open =
   | { type: "remove-tag"; id: string }
   | { type: "edit-rule"; id: string }
   | { type: "remove-rule"; id: string };
-
-const MAX_TAG_NAME = 40;
 
 const flatten = (list: CategoryView[]) => list.flatMap((c) => [c, ...c.children]);
 
