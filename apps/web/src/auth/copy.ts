@@ -34,7 +34,7 @@ export const authCopy = {
   signedOut: "Você saiu.",
   consentRequired: "Falta só informar o CPF e aceitar os termos para criar a conta.",
   consentIntro:
-    "Antes de criar a conta, leia os documentos abaixo. Depois é só voltar: o cadastro continua de onde parou.",
+    "Antes de criar a conta, leia os documentos abaixo. Leia sem pressa: com esta aba aberta, você tem até 24 horas. Depois é só voltar: o cadastro continua de onde parou.",
   termsLink: "Termos de uso",
   privacyLink: "Política de privacidade",
   dataLink: "Que dados guardamos",

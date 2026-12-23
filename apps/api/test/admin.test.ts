@@ -178,10 +178,13 @@ describe("quem não é admin não entra no painel (RNF-SEG-40)", () => {
     expect(setCookie(res)).toBe("");
 
     const email = `semconta-${Date.now()}@exemplo.com`;
+    const passes = await t.prisma.signupPass.count();
     await post("/v1/auth/code").send({ email });
     const none = await post("/v1/admin/login").send({ email, code: t.mailer.lastCodeFor(email) });
     expect(none.status).toBe(403);
     expect(none.body).toEqual(res.body);
+    // Ninguém cria conta pelo painel: nada de passe de cadastro (M7-28).
+    expect(await t.prisma.signupPass.count()).toBe(passes);
   });
 
   it("código de e-mail errado não abre sessão nem conta se o e-mail é de admin", async () => {

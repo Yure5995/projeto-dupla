@@ -73,6 +73,7 @@ export class AllErrorsFilter implements ExceptionFilter {
     } else if (error instanceof ApiError) {
       body.code = error.code;
       body.message = error.userMessage;
+      Object.assign(body, error.extra);
       if (error.retryAfterSeconds !== undefined) {
         response.setHeader("Retry-After", String(error.retryAfterSeconds));
       }

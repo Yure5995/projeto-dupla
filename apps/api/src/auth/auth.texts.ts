@@ -11,6 +11,8 @@ export const AUTH_TEXTS = {
   // Não diz que o CPF já tem conta: quem digita pode não ser a pessoa dona dele.
   signupRefused:
     "Não deu para criar a conta com esses dados. Confira o CPF e tente de novo. Se continuar, fale com o suporte.",
+  // Passe vencido, já usado ou de outro e-mail, ou e-mail que ganhou conta nesse meio-tempo.
+  signupExpired: "Este cadastro não vale mais. Peça um novo código para continuar.",
   unauthenticated: "Entre na sua conta para continuar.",
   sessionExpired: "Sua sessão venceu. Entre de novo.",
   sessionRevoked: "Você saiu da conta neste aparelho. Entre de novo.",

@@ -2,7 +2,7 @@ import {
   RequestCodeResponse,
   User,
   VerifyCodeResponse,
-  type ConsentInput,
+  type SignupInput,
   type UserView,
 } from "@rumo/tipos";
 import { reportSignedIn } from "./session-events";
@@ -21,19 +21,16 @@ export type AuthFailure = {
 };
 export type AuthResult<T> = ({ ok: true } & T) | AuthFailure;
 
-export type VerifyInput = {
-  email: string;
-  code: string;
-  rememberDevice: boolean;
-  consent?: ConsentInput;
-  /** Só os números; obrigatório para criar a conta (M2-24). */
-  cpf?: string;
-};
+export type VerifyInput = { email: string; code: string; rememberDevice: boolean };
+type Entered = { user: UserView; isNewUser: boolean };
 
 export interface AuthClient {
   readonly mock: boolean;
   requestCode(email: string): Promise<AuthResult<{ resendInSeconds: number }>>;
-  verify(input: VerifyInput): Promise<AuthResult<{ user: UserView; isNewUser: boolean }>>;
+  /** Conta nova dá `consent_required`: o código é gasto e a API deixa um passe de 24 horas (M7-28). */
+  verify(input: VerifyInput): Promise<AuthResult<Entered>>;
+  /** Termina o cadastro com o passe, que o navegador manda sozinho num cookie. */
+  signup(input: SignupInput): Promise<AuthResult<Entered>>;
   currentUser(): Promise<AuthResult<{ user: UserView | null }>>;
   logout(): Promise<AuthResult<object>>;
 }
@@ -77,6 +74,14 @@ export async function failure(response: Response | null): Promise<AuthFailure> {
   };
 }
 
+async function enter(path: string, input: VerifyInput | SignupInput): Promise<AuthResult<Entered>> {
+  const response = await call(path, input);
+  if (response?.status !== 200) return failure(response);
+  const parsed = VerifyCodeResponse.safeParse(await response.json().catch(() => null));
+  if (!parsed.success) return { ok: false, code: "unexpected_error", message: unexpected };
+  return { ok: true, ...parsed.data };
+}
+
 export const httpAuthClient: AuthClient = {
   mock: false,
   async requestCode(email) {
@@ -86,13 +91,8 @@ export const httpAuthClient: AuthClient = {
     if (!parsed.success) return { ok: false, code: "unexpected_error", message: unexpected };
     return { ok: true, resendInSeconds: parsed.data.resendInSeconds };
   },
-  async verify(input) {
-    const response = await call("/api/v1/auth/verify", input);
-    if (response?.status !== 200) return failure(response);
-    const parsed = VerifyCodeResponse.safeParse(await response.json().catch(() => null));
-    if (!parsed.success) return { ok: false, code: "unexpected_error", message: unexpected };
-    return { ok: true, ...parsed.data };
-  },
+  verify: (input) => enter("/api/v1/auth/verify", input),
+  signup: (input) => enter("/api/v1/auth/signup", input),
   async currentUser() {
     let response = await call("/api/v1/me", undefined, "GET");
     if (response?.status === 401) {
@@ -122,6 +122,9 @@ export const mockRefusedCpf = "12345678909";
 // No mock, entrar com um e-mail que começa com "antigo" simula a conta criada antes do CPF no cadastro.
 export const mockOldAccountKey = "rumo_mock_old_account";
 const attemptLimit = 5;
+// Faz o papel do cookie do passe: precisa sobreviver a sair para ler os termos e a recarregar a página.
+const mockPassKey = "rumo_mock_signup_pass";
+type MockPass = { email: string; expiresAt: number; attempts: number };
 
 export function createMockAuthClient(): AuthClient {
   const attempts = new Map<string, number>();
@@ -131,6 +134,20 @@ export function createMockAuthClient(): AuthClient {
     message,
     ...(retryAfter ? { retryAfter } : {}),
   });
+  const enterAs = (email: string, isNewUser: boolean): { ok: true } & Entered => {
+    if (email.startsWith("antigo")) sessionStorage.setItem(mockOldAccountKey, "1");
+    else sessionStorage.removeItem(mockOldAccountKey);
+    return {
+      ok: true,
+      isNewUser,
+      user: {
+        id: "00000000-0000-4000-8000-000000000000",
+        email,
+        createdAt: "2026-12-15T12:00:00.000Z",
+      },
+    };
+  };
+  const savePass = (pass: MockPass) => sessionStorage.setItem(mockPassKey, JSON.stringify(pass));
 
   return {
     mock: true,
@@ -141,7 +158,7 @@ export function createMockAuthClient(): AuthClient {
       attempts.set(email, 0);
       return { ok: true, resendInSeconds: 60 };
     },
-    async verify({ email, code, consent, cpf }) {
+    async verify({ email, code }) {
       const used = attempts.get(email) ?? 0;
       if (used >= attemptLimit) {
         return fail("too_many_attempts", "Muitas tentativas. Peça um novo código.");
@@ -153,34 +170,32 @@ export function createMockAuthClient(): AuthClient {
           ? fail("too_many_attempts", "Muitas tentativas. Peça um novo código.")
           : fail("invalid_code", "Código errado. Confira e tente de novo.");
       }
-      const isNewUser = email.startsWith("novo");
-      if (isNewUser && !consent) {
+      attempts.delete(email);
+      if (email.startsWith("novo")) {
+        savePass({ email, expiresAt: Date.now() + 24 * 60 * 60_000, attempts: 0 });
         return fail("consent_required", "Para criar a conta, aceite os termos.");
       }
-      if (isNewUser && !cpf) {
-        return fail("cpf_required", "Para criar a conta, informe o seu CPF.");
+      return enterAs(email, false);
+    },
+    async signup({ email, cpf }) {
+      const pass = JSON.parse(sessionStorage.getItem(mockPassKey) ?? "null") as MockPass | null;
+      if (!pass || pass.email !== email || pass.expiresAt <= Date.now()) {
+        return fail(
+          "signup_expired",
+          "Este cadastro não vale mais. Peça um novo código para continuar.",
+        );
       }
-      if (isNewUser && cpf === mockRefusedCpf) {
-        attempts.set(email, used + 1);
-        return used + 1 >= attemptLimit
+      if (cpf === mockRefusedCpf || pass.attempts >= attemptLimit) {
+        savePass({ ...pass, attempts: pass.attempts + 1 });
+        return pass.attempts + 1 >= attemptLimit
           ? fail("too_many_attempts", "Muitas tentativas. Peça um novo código.")
           : fail(
               "signup_refused",
               "Não deu para criar a conta com esses dados. Confira o CPF e tente de novo. Se continuar, fale com o suporte.",
             );
       }
-      attempts.delete(email);
-      if (email.startsWith("antigo")) sessionStorage.setItem(mockOldAccountKey, "1");
-      else sessionStorage.removeItem(mockOldAccountKey);
-      return {
-        ok: true,
-        isNewUser,
-        user: {
-          id: "00000000-0000-4000-8000-000000000000",
-          email,
-          createdAt: "2026-12-15T12:00:00.000Z",
-        },
-      };
+      sessionStorage.removeItem(mockPassKey);
+      return enterAs(email, true);
     },
     async currentUser() {
       return { ok: true, user: null };
@@ -195,12 +210,12 @@ export function createMockAuthClient(): AuthClient {
 export function authClient(): AuthClient {
   const usaApi = process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_AUTH_API === "1";
   const client = usaApi ? httpAuthClient : createMockAuthClient();
-  return {
-    ...client,
-    async verify(input) {
-      const result = await client.verify(input);
+  const reporting =
+    <T>(enterWith: (input: T) => Promise<AuthResult<Entered>>) =>
+    async (input: T) => {
+      const result = await enterWith(input);
       if (result.ok) reportSignedIn();
       return result;
-    },
-  };
+    };
+  return { ...client, verify: reporting(client.verify), signup: reporting(client.signup) };
 }

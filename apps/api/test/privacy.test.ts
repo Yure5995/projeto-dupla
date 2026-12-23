@@ -342,6 +342,10 @@ describe("apagar a conta (RNF-SEG-35, RNF-SEG-19)", () => {
     // Antes de vencer, a rodada não apaga.
     await t.app.get(SchedulerService).runNow(ACCOUNT_DELETION_JOB);
     expect(await t.prisma.user.count({ where: { id: user.id } })).toBe(1);
+    // Um passe de cadastro que sobrou não pode recriar a conta apagada (M7-28).
+    await t.prisma.signupPass.create({
+      data: { emailHash, passHash: emailHash, expiresAt: new Date(Date.now() + 3_600_000) },
+    });
 
     await t.prisma.identityConfirmation.updateMany({
       where: { userId: user.id, effectiveAt: { not: null } },
@@ -356,6 +360,7 @@ describe("apagar a conta (RNF-SEG-35, RNF-SEG-19)", () => {
     expect(await t.prisma.session.count({ where: { userId: user.id } })).toBe(0);
     expect(await t.prisma.consent.count({ where: { userId: user.id } })).toBe(0);
     expect(await t.prisma.loginCode.count({ where: { emailHash } })).toBe(0);
+    expect(await t.prisma.signupPass.count({ where: { emailHash } })).toBe(0);
     expect((await user.get("/v1/me")).status).toBe(401);
     // O CPF sai junto e fica livre para um cadastro novo.
     const cpfHash = FieldCipher.fromEnv(readEnv()).blindIndex(user.cpf, CPF_CONTEXT);

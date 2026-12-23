@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { AppModule } from "../src/app.module";
 import { AUTH_LIMITS, type AuthLimits } from "../src/auth/auth-limits";
-import { CPF_CONTEXT } from "../src/auth/auth.constants";
+import { CPF_CONTEXT, EMAIL_CONTEXT } from "../src/auth/auth.constants";
 import { isCpfTaken } from "../src/auth/auth.service";
 import { FieldCipher } from "../src/common/crypto/field-cipher";
 import { readEnv } from "../src/config/env";
@@ -99,34 +99,186 @@ describe("login por código (M0-07)", () => {
     expect(a.body).toEqual({ expiresInSeconds: 600, resendInSeconds: 60 });
   });
 
-  it("conta nova: sem aceite dá consent_required e o código continua valendo", async () => {
-    const email = freshEmail("novo");
+  /** Pede o código e confere: conta nova recebe o passe (cookie) no lugar dele. */
+  async function startSignup(email: string, extra: Record<string, unknown> = {}) {
     await requestCode(email).expect(202);
     const code = mailer.lastCodeFor(email)!;
+    const r = await verify({ email, code, ...extra });
+    expect(r.status).toBe(400);
+    return { code, r, cookie: signupCookie(r)!.split(";")[0]! };
+  }
+  const signupCookie = (r: request.Response) =>
+    ((r.headers["set-cookie"] ?? []) as unknown as string[]).find((c) =>
+      c.startsWith("rumo_signup="),
+    );
+  const signup = (body: Record<string, unknown>, cookie = "") =>
+    request(server())
+      .post("/v1/auth/signup")
+      .set("X-Requested-With", "rumo")
+      .set("X-Forwarded-For", freshIp())
+      .set("Cookie", cookie)
+      .send({ rememberDevice: true, consent: CONSENT, cpf: freshCpf(), ...body });
 
-    const first = await verify({ email, code });
-    expect(first.status).toBe(400);
-    expect(first.body.code).toBe("consent_required");
+  it("conta nova sem aceite: gasta o código e dá um passe de 24 h num cookie (M7-28)", async () => {
+    const email = freshEmail("novo");
+    const { code, r, cookie } = await startSignup(email);
+    expect(r.body).toEqual({ code: "consent_required", message: expect.any(String) });
+    expect(signupCookie(r)).toMatch(/HttpOnly/);
+    expect(signupCookie(r)).toMatch(/SameSite=Lax/);
+    expect(signupCookie(r)).toMatch(/Path=\/v1\/auth(;|$)/);
+    const maxAge = Number(/Max-Age=(\d+)/.exec(signupCookie(r)!)![1]);
+    expect(maxAge).toBeGreaterThan(86_300);
+    expect(maxAge).toBeLessThanOrEqual(86_400);
+    // Passe não é sessão.
+    expect((await request(server()).get("/v1/me").set("Cookie", cookie)).status).toBe(401);
 
-    const second = await verify({ email, code, consent: CONSENT, cpf: freshCpf() });
-    expect(second.status).toBe(200);
-    expect(second.body.isNewUser).toBe(true);
-    expect(second.body.user.email).toBe(email);
+    const replay = await verify({ email, code, consent: CONSENT, cpf: freshCpf() });
+    expect(replay.body.code).toBe("invalid_code");
 
-    const consents = await prisma.consent.findMany({ where: { userId: second.body.user.id } });
+    const done = await signup({ email }, cookie);
+    expect(done.status).toBe(200);
+    expect(done.body.isNewUser).toBe(true);
+    expect(done.body.user.email).toBe(email);
+    expect(signupCookie(done)).toMatch(/^rumo_signup=;/);
+    const consents = await prisma.consent.findMany({ where: { userId: done.body.user.id } });
     expect(consents.map((c) => c.kind).sort()).toEqual(["adult_declaration", "privacy", "terms"]);
     expect(consents.every((c) => c.documentVersion === "2026-12-15")).toBe(true);
   });
 
-  it("conta nova sem CPF dá cpf_required e o código continua valendo (M2-24)", async () => {
-    const email = freshEmail("novo");
-    await requestCode(email).expect(202);
-    const code = mailer.lastCodeFor(email)!;
+  it("ler os termos por 23 horas não perde o cadastro; depois de 24, vence (M7-28)", async () => {
+    const slow = freshEmail("devagar");
+    const late = freshEmail("atrasada");
+    const first = await startSignup(slow);
+    const second = await startSignup(late);
+    const start = Date.now();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(start + 23 * 3_600_000);
+      expect((await signup({ email: slow }, first.cookie)).status).toBe(200);
+      vi.setSystemTime(start + 24 * 3_600_000 + 60_000);
+      expect((await signup({ email: late }, second.cookie)).body.code).toBe("signup_expired");
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await prisma.user.count({ where: { emailHash: hashOf(late) } })).toBe(0);
+  });
 
-    const missing = await verify({ email, code, consent: CONSENT });
-    expect(missing.status).toBe(400);
-    expect(missing.body.code).toBe("cpf_required");
-    expect((await verify({ email, code, consent: CONSENT, cpf: freshCpf() })).status).toBe(200);
+  const hashOf = (email: string) => FieldCipher.fromEnv(readEnv()).blindIndex(email, EMAIL_CONTEXT);
+
+  it("com aceite e sem CPF dá cpf_required, com o passe também (M2-24)", async () => {
+    const email = freshEmail("novo");
+    const { r, cookie } = await startSignup(email, { consent: CONSENT });
+    expect(r.body.code).toBe("cpf_required");
+    expect((await signup({ email }, cookie)).status).toBe(200);
+  });
+
+  it("o passe é de uso único e só serve para o e-mail dele", async () => {
+    const email = freshEmail("novo");
+    const { cookie } = await startSignup(email);
+    for (const attempt of [
+      signup({ email: freshEmail("outra") }, cookie),
+      signup({ email }),
+      signup({ email }, "rumo_signup=inventado"),
+    ]) {
+      const r = await attempt;
+      expect(r.status).toBe(400);
+      expect(r.body.code).toBe("signup_expired");
+    }
+    const both = await Promise.all([signup({ email }, cookie), signup({ email }, cookie)]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 400]);
+    expect((await signup({ email }, cookie)).body.code).toBe("signup_expired");
+  });
+
+  it("um código novo aposenta o passe anterior", async () => {
+    const email = freshEmail("novo");
+    const old = await startSignup(email);
+    await prisma.loginCode.updateMany({ data: { createdAt: new Date(Date.now() - 120_000) } });
+    const fresh = await startSignup(email);
+    expect((await signup({ email }, old.cookie)).body.code).toBe("signup_expired");
+    expect((await signup({ email }, fresh.cookie)).status).toBe(200);
+  });
+
+  it("se o e-mail ganhou conta nesse meio-tempo, o passe não entra nela", async () => {
+    const email = freshEmail("novo");
+    const { cookie } = await startSignup(email);
+    await prisma.loginCode.updateMany({ data: { createdAt: new Date(Date.now() - 120_000) } });
+    await signUp(email);
+    const r = await signup({ email }, cookie);
+    expect(r.body.code).toBe("signup_expired");
+    expect(r.headers["set-cookie"]).toBeUndefined();
+  });
+
+  it("CPF recusado com o passe: dá para corrigir, e na 5ª recusa ele queima", async () => {
+    const cpf = freshCpf();
+    const owner = freshEmail("dona");
+    const first = await startSignup(owner);
+    await signup({ email: owner, cpf }, first.cookie).expect(200);
+
+    const fixed = freshEmail("novo");
+    const one = await startSignup(fixed);
+    const refused = await signup({ email: fixed, cpf }, one.cookie);
+    expect(refused.body.code).toBe("signup_refused");
+    expect(refused.headers["set-cookie"]).toBeUndefined();
+    expect((await signup({ email: fixed }, one.cookie)).status).toBe(200);
+
+    const list = freshEmail("novo");
+    const two = await startSignup(list);
+    const codes: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      codes.push((await signup({ email: list, cpf }, two.cookie)).body.code);
+    }
+    expect(codes).toEqual([...Array<string>(4).fill("signup_refused"), "too_many_attempts"]);
+    expect((await signup({ email: list }, two.cookie)).body.code).toBe("too_many_attempts");
+  });
+
+  it("o cadastro com o passe exige aceite, 18 anos e CPF certo, sem gastar o passe", async () => {
+    const email = freshEmail("novo");
+    const { cookie } = await startSignup(email);
+    for (const wrong of [
+      { consent: undefined },
+      { consent: { ...CONSENT, isAdult: false } },
+      { cpf: undefined },
+      { cpf: "529.982.247-24" },
+    ]) {
+      const r = await signup({ email, ...wrong }, cookie);
+      expect(r.status).toBe(400);
+      expect(r.body.code).toBe("validation_failed");
+    }
+    expect((await signup({ email }, cookie)).status).toBe(200);
+  });
+
+  it("o aplicativo recebe o passe no corpo, sem cookie", async () => {
+    const email = freshEmail("app");
+    await requestCode(email).expect(202);
+    const pending = await verify({ email, code: mailer.lastCodeFor(email) }).set(
+      "X-Client",
+      "mobile",
+    );
+    expect(pending.body.code).toBe("consent_required");
+    expect(pending.headers["set-cookie"]).toBeUndefined();
+    const { signupPass } = pending.body as { signupPass: string };
+    // Na web, o passe no corpo não vale: só o cookie.
+    expect((await signup({ email, signupPass })).body.code).toBe("signup_expired");
+    const done = await signup({ email, signupPass }).set("X-Client", "mobile");
+    expect(done.status).toBe(200);
+    expect(done.body.accessToken).toEqual(expect.any(String));
+    expect(done.headers["set-cookie"]).toBeUndefined();
+  });
+
+  it("guarda só o hash do passe, e o vencido sai do banco no próximo cadastro", async () => {
+    const email = freshEmail("novo");
+    const { cookie } = await startSignup(email);
+    const pass = cookie.slice("rumo_signup=".length);
+    const dump = JSON.stringify(await prisma.signupPass.findMany(), (_k, v) =>
+      v instanceof Uint8Array ? Buffer.from(v).toString("latin1") : v,
+    );
+    expect(dump).not.toContain(pass);
+    expect(dump).not.toContain(email);
+
+    const where = { emailHash: hashOf(email) };
+    await prisma.signupPass.update({ where, data: { expiresAt: new Date(Date.now() - 1000) } });
+    await startSignup(freshEmail("novo"));
+    expect(await prisma.signupPass.count({ where })).toBe(0);
   });
 
   it("CPF com dígito errado é recusado sem repetir o número na resposta", async () => {

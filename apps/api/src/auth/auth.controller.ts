@@ -5,8 +5,15 @@ import type { Request, Response } from "express";
 
 import { Public } from "../common/public.decorator";
 import { CurrentAuth } from "./auth.guard";
-import { RefreshDto, RequestCodeDto, SessionIdDto, VerifyCodeDto } from "./auth.schemas";
-import { AuthService } from "./auth.service";
+import {
+  RefreshDto,
+  RequestCodeDto,
+  SessionIdDto,
+  SignupDto,
+  type UserView,
+  VerifyCodeDto,
+} from "./auth.schemas";
+import { AuthService, SignupPendingError } from "./auth.service";
 import {
   ACCESS_COOKIE,
   AuthCookies,
@@ -15,6 +22,7 @@ import {
   isMobileClient,
   readCookie,
   REFRESH_COOKIE,
+  SIGNUP_COOKIE,
 } from "./cookies";
 import { describeDevice } from "./device";
 import { type AuthContext, SessionsService } from "./sessions.service";
@@ -46,15 +54,35 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { user, isNewUser } = await this.auth.verifyCode(body);
-    const tokens = await this.sessions.start({
-      userId: user.id,
-      email: user.email,
-      isNewUser,
-      rememberDevice: body.rememberDevice,
-      device: describeDevice(req.get("user-agent")),
-    });
-    return { user, isNewUser, ...this.deliver(req, res, tokens) };
+    try {
+      const result = await this.auth.verifyCode(body, { issueSignupPass: true });
+      return await this.enter(req, res, result, body.rememberDevice);
+    } catch (error) {
+      if (!(error instanceof SignupPendingError)) throw error;
+      // Web: o passe vai num cookie que o JavaScript não lê. Aplicativo: no corpo do erro.
+      if (isMobileClient(req)) throw error.withPassInBody();
+      this.cookies.setSignupPass(res, error.pass, error.expiresAt);
+      throw error;
+    }
+  }
+
+  /** Termina o cadastro com o passe de 24 horas (M7-28): o código já foi gasto no `verify`. */
+  @Public()
+  @Post("signup")
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async signup(
+    @Body() body: SignupDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const mobile = isMobileClient(req);
+    const user = await this.auth.finishSignup(
+      body,
+      mobile ? body.signupPass : readCookie(req, SIGNUP_COOKIE),
+    );
+    if (!mobile) this.cookies.clearSignupPass(res);
+    return this.enter(req, res, { user, isNewUser: true }, body.rememberDevice);
   }
 
   @Public()
@@ -126,6 +154,22 @@ export class AuthController {
   ) {
     await this.sessions.revokeAll(auth.userId);
     this.cookies.clear(res);
+  }
+
+  private async enter(
+    req: Request,
+    res: Response,
+    { user, isNewUser }: { user: UserView; isNewUser: boolean },
+    rememberDevice: boolean,
+  ) {
+    const tokens = await this.sessions.start({
+      userId: user.id,
+      email: user.email,
+      isNewUser,
+      rememberDevice,
+      device: describeDevice(req.get("user-agent")),
+    });
+    return { user, isNewUser, ...this.deliver(req, res, tokens) };
   }
 
   /** Web: cookies. Aplicativo (`X-Client: mobile`): tokens no corpo (contrato, seção 5). */

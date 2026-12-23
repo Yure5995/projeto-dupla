@@ -14,6 +14,7 @@ export const AuthErrors = {
   consentRequired: () => bad("consent_required", T.consentRequired),
   cpfRequired: () => bad("cpf_required", T.cpfRequired),
   signupRefused: () => bad("signup_refused", T.signupRefused),
+  signupExpired: () => bad("signup_expired", T.signupExpired),
   tooManyRequests: (retryAfterSeconds: number) =>
     new ApiError(
       HttpStatus.TOO_MANY_REQUESTS,

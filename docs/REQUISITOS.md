@@ -467,7 +467,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 ### 4.4 Acessibilidade e linguagem
 - [ ] **RNF-ACE-01** Seguir WCAG 2.2 nível AA.
 - [ ] **RNF-ACE-04** Funcionar com leitor de tela e com o zoom do celular.
-- [ ] **RNF-ACE-05** Sem tempo limite curto para preencher nada.
+- [x] **RNF-ACE-05** Sem tempo limite curto para preencher nada.
 - [x] **RNF-ACE-06** Valores sempre em `R$ 1.234,56` (formato brasileiro).
 - [ ] **RNF-ACE-07** Textos das telas fora do código das telas (num arquivo de textos), para o 60+ e o Kids poderem ter linguagem própria depois.
 

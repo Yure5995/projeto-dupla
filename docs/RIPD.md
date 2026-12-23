@@ -54,7 +54,7 @@ Os dados vêm da própria pessoa: ela digita ou importa o extrato. O Rumo não s
 | Dados | Para quê | Base legal (⚖️ proposta) | Por quanto tempo |
 |---|---|---|---|
 | E-mail; nome e cidade, se ela quiser | Entrar, avisar e mostrar o perfil | Contrato | Enquanto a conta existir |
-| Código de entrada, aparelhos conectados e um resumo do IP, nunca o IP | Entrar sem senha e segurar tentativas | Contrato e legítimo interesse | O código vale 10 minutos. ⏳ Limpeza das linhas antigas |
+| Código de entrada, aparelhos conectados e um resumo do IP, nunca o IP | Entrar sem senha e segurar tentativas | Contrato e legítimo interesse | O código vale 10 minutos; o passe do cadastro, até 24 horas. ⏳ Limpeza das linhas antigas |
 | Contas, cartões, lançamentos, orçamento, dívidas, metas e plano | Mostrar o mês e planejar compras | Contrato | Enquanto a conta existir |
 | Conversas com o assistente | Continuar a conversa | Contrato | ⏳ 90 dias (proposta) |
 | Pedido a um parceiro: nome, e-mail e valor da meta; renda e dívidas só se ela marcar | Encaminhar o pedido | **Consentimento**, um por parceiro | Enquanto a conta existir |

@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 // Login de ponta a ponta (M0-13, RNF-QUA-04): pedir o código, digitar, aceitar os termos e entrar.
 // Roda com o mock do contrato (docs/CONTRATO-LOGIN.md, seção 7): o código é 000000 e um e-mail que começa
@@ -155,6 +155,53 @@ test("ler os termos e voltar mantém o cadastro na etapa do aceite", async ({ pa
   await page.goto("/termos");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Voltar ao cadastro" })).toHaveCount(0);
+});
+
+// Cadastro com CPF e aceite, depois de um tempo lendo os termos. O relógio da página é o do teste.
+async function readTermsFor(page: Page, email: string, time: string) {
+  await page.clock.install();
+  await page.goto("/entrar");
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByRole("button", { name: "Receber código" }).click();
+  await page.getByLabel("Código de 6 números").fill("000000");
+  await page.getByRole("button", { name: "Confirmar código" }).click();
+  await expect(page.getByText("você tem até 24 horas")).toBeVisible();
+  await page.getByLabel("CPF", { exact: true }).fill("529.982.247-25");
+  await page.locator(".consent-links").getByRole("link", { name: "Termos de uso" }).click();
+  await expect(page).toHaveURL(/\/termos$/);
+  await page.clock.fastForward(time);
+}
+
+test("ler os termos por horas não perde o cadastro (RNF-ACE-05)", async ({ page }) => {
+  await readTermsFor(page, "novo.devagar@exemplo.com", "23:00:00");
+  await page.goBack();
+  await page.reload();
+  await page.getByLabel("CPF", { exact: true }).fill("529.982.247-25");
+  await page.getByLabel("Li e aceito os Termos de uso e a Política de privacidade.").check();
+  await page.getByLabel("Declaro que tenho 18 anos ou mais.").check();
+  await page.getByRole("button", { name: "Criar minha conta" }).click();
+  await expect(page.getByText("Você entrou como novo.devagar@exemplo.com.")).toBeVisible();
+});
+
+test("depois de 24 horas o cadastro recomeça do e-mail", async ({ page }) => {
+  await readTermsFor(page, "novo.atrasado@exemplo.com", "24:01:00");
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "Receber código" })).toBeVisible();
+});
+
+test("cadastro vencido com a tela aberta: explica e deixa pedir outro código", async ({ page }) => {
+  await readTermsFor(page, "novo.parado@exemplo.com", "00:01:00");
+  await page.goBack();
+  await page.getByLabel("CPF", { exact: true }).fill("529.982.247-25");
+  await page.getByLabel("Li e aceito os Termos de uso e a Política de privacidade.").check();
+  await page.getByLabel("Declaro que tenho 18 anos ou mais.").check();
+  await page.clock.fastForward("24:00:00");
+  await page.getByRole("button", { name: "Criar minha conta" }).click();
+  await expect(page.getByText("Este cadastro não vale mais.")).toBeVisible();
+  await page.getByRole("button", { name: "Pedir novo código" }).click();
+  await page.getByLabel("Código de 6 números").fill("000000");
+  await page.getByRole("button", { name: "Confirmar código" }).click();
+  await expect(page.getByRole("button", { name: "Criar minha conta" })).toBeVisible();
 });
 
 test("usar outro e-mail apaga a etapa guardada", async ({ page }) => {

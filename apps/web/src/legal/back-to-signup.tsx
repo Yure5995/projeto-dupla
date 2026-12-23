@@ -9,7 +9,7 @@ import { legalCopy } from "./content";
 export function BackToSignup() {
   const [pending, setPending] = useState(false);
   useEffect(() => {
-    setPending(Boolean(readLogin()?.code));
+    setPending(readLogin()?.step === "signup");
   }, []);
   if (!pending) return null;
   return (

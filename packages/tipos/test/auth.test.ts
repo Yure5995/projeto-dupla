@@ -6,6 +6,7 @@ import {
   isValidCpf,
   maskCpf,
   OneTimeCode,
+  SignupBody,
   VerifyCodeBody,
 } from "../src/index.js";
 
@@ -33,6 +34,20 @@ describe("contrato do login", () => {
       expect(Cpf.safeParse(wrong).success).toBe(false);
     }
     expect(maskCpf("52998224725")).toBe("***.982.247-**");
+  });
+
+  it("só termina o cadastro com aceite e CPF; o passe no corpo é só do aplicativo (M7-28)", () => {
+    const body = {
+      email: "novo@exemplo.com",
+      rememberDevice: false,
+      consent: { termsVersion: "2026-12-15", privacyVersion: "2026-12-15", isAdult: true },
+      cpf: "529.982.247-25",
+    };
+    expect(SignupBody.parse(body).cpf).toBe("52998224725");
+    expect(SignupBody.safeParse({ ...body, signupPass: "abc" }).success).toBe(true);
+    expect(SignupBody.safeParse({ ...body, cpf: undefined }).success).toBe(false);
+    expect(SignupBody.safeParse({ ...body, consent: undefined }).success).toBe(false);
+    expect(SignupBody.safeParse({ ...body, code: "000000" }).success).toBe(false);
   });
 
   it("aceita o verify com e sem consentimento", () => {
