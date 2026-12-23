@@ -76,6 +76,7 @@ test("sair, exportar, apagar, revogar e segurança abrem sem o CPF; o resto espe
     "/termos",
     "/privacidade",
     "/meus-dados",
+    "/ajuda",
     "/painel",
     "/painel/parceiros",
     "/sem-internet",
