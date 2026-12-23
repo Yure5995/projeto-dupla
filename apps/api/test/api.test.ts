@@ -182,6 +182,54 @@ describe("API básica (M0-04)", () => {
     const script = await request(server).get("/docs/swagger-ui-bundle.js");
     expect(script.status).toBe(200);
   });
+
+  it("pedido grande demais responde 413 no formato único de erro, sem mudar o limite", async () => {
+    const send = (kilobytes: number) =>
+      request(app.getHttpServer())
+        .post("/v1/test/validation")
+        .set("X-Requested-With", "rumo")
+        .send({ name: "a".repeat(kilobytes * 1024), amountCents: 100 });
+    expect((await send(99)).status).toBe(201);
+    const r = await send(101);
+    expect(r.status).toBe(413);
+    expect(r.body).toEqual({
+      code: "payload_too_large",
+      message: "O que você enviou é grande demais.",
+    });
+  });
+});
+
+describe("documentação conforme o ambiente (RNF-API-02)", () => {
+  const paths = ["/docs", "/docs/", "/docs/swagger-ui-bundle.js", "/docs-json", "/docs-yaml"];
+
+  async function statusOf(NODE_ENV: "development" | "production"): Promise<number[]> {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const other = moduleRef.createNestApplication({ logger: false });
+    setupApp(other, { ...readEnv(), NODE_ENV });
+    await other.init();
+    try {
+      const server = other.getHttpServer();
+      await request(server).get("/health").expect(200);
+      const statuses: number[] = [];
+      for (const path of paths) statuses.push((await request(server).get(path)).status);
+      if (NODE_ENV === "production") {
+        const page = await request(server).get("/docs");
+        expect(page.body.code).toBe("not_found");
+        expect(page.headers["content-security-policy"]).toContain("default-src 'none'");
+      }
+      return statuses;
+    } finally {
+      await other.close();
+    }
+  }
+
+  it("em produção nada da documentação abre", async () => {
+    expect(await statusOf("production")).toEqual([404, 404, 404, 404, 404]);
+  });
+
+  it("em desenvolvimento continua aberta", async () => {
+    expect(await statusOf("development")).toEqual([200, 200, 200, 200, 200]);
+  });
 });
 
 describe("logs sem dados pessoais", () => {
