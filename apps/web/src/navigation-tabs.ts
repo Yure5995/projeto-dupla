@@ -21,6 +21,7 @@ const screensByTab = {
   "/planejar": ["/diagnostico", "/encaminhamentos", "/licoes"],
   "/assistente": [],
   "/mais": [
+    "/ajuda",
     "/direitos",
     "/dividas",
     "/entrar",

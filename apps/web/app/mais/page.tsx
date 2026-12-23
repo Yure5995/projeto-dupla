@@ -4,6 +4,7 @@ import { AccountCard } from "../../src/auth/account-card";
 import { copy } from "../../src/copy";
 import { Card } from "../../src/components";
 import { debtCopy } from "../../src/debts/copy";
+import { helpCopy } from "../../src/help/copy";
 import { legalCopy } from "../../src/legal/content";
 import { netWorthCopy } from "../../src/net-worth/copy";
 import { PremiumCard } from "../../src/premium/premium";
@@ -59,6 +60,11 @@ export default async function Page() {
           <ThemePicker initialTheme={theme} />
         </Card>
         <PremiumCard />
+        <Card title={helpCopy.title}>
+          <Link className="auth-link" href="/ajuda">
+            {helpCopy.open}
+          </Link>
+        </Card>
         <Card title={text.privacy}>
           <ul className="rows">
             {legalCopy.links.map(({ href, label }) => (

@@ -61,6 +61,11 @@ test("o que serve sem conta continua aberto", async ({ page }) => {
     await expect(main.getByRole("link", { name: "Entrar" })).toHaveCount(1, { timeout: 30_000 });
     await expect(main.getByRole("alert")).toHaveCount(1);
   }
+  await page.goto("/ajuda");
+  await expect(main.getByRole("heading", { level: 1, name: "Ajuda" })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(main.getByRole("alert")).toHaveCount(0);
   await page.goto("/diagnostico");
   await expect(main.getByRole("radio").first()).toBeVisible({ timeout: 30_000 });
 });
