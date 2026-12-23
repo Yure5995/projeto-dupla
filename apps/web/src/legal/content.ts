@@ -182,8 +182,8 @@ export const storedData = {
       name: "Códigos de entrada",
       purpose: "Confirmar que o e-mail é seu.",
       detail:
-        "Só um resumo do código. Do seu endereço de internet guardamos só um resumo, para limitar tentativas.",
-      retention: "O código vale 10 minutos.",
+        "Só um resumo do código e, enquanto você cria a conta, do passe que guarda o seu lugar. Do seu endereço de internet guardamos só um resumo, para limitar tentativas.",
+      retention: "O código vale 10 minutos. O passe do cadastro vale até 24 horas.",
     },
     {
       name: "Pedido de troca de e-mail",

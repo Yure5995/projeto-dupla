@@ -4,6 +4,8 @@ import type { Env } from "../config/env";
 
 export const ACCESS_COOKIE = "rumo_access";
 export const REFRESH_COOKIE = "rumo_refresh";
+/** Passe para terminar o cadastro (M7-28). Não é sessão: não abre nenhuma conta. */
+export const SIGNUP_COOKIE = "rumo_signup";
 
 /** Lê um cookie do cabeçalho, sem biblioteca a mais. */
 export function readCookie(req: Request, name: string): string | undefined {
@@ -61,6 +63,17 @@ export class AuthCookies {
   clear(res: Response): void {
     res.clearCookie(ACCESS_COOKIE, this.base("/"));
     res.clearCookie(REFRESH_COOKIE, this.base(this.refreshPath));
+  }
+
+  setSignupPass(res: Response, pass: string, expiresAt: Date): void {
+    res.cookie(SIGNUP_COOKIE, pass, {
+      ...this.base(this.refreshPath),
+      maxAge: expiresAt.getTime() - Date.now(),
+    });
+  }
+
+  clearSignupPass(res: Response): void {
+    res.clearCookie(SIGNUP_COOKIE, this.base(this.refreshPath));
   }
 
   private base(path: string): CookieOptions {

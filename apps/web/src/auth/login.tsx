@@ -7,7 +7,7 @@ import { Card } from "../components";
 import { legalVersions } from "../legal/content";
 import { authClient, type AuthFailure } from "./client";
 import { authCopy as text } from "./copy";
-import { clearLogin, readLogin, saveCodeSent, saveConsentStep } from "./login-draft";
+import { clearLogin, readLogin, saveCodeSent, saveSignupStep } from "./login-draft";
 import { diagnosisCopy } from "../diagnosis/copy";
 import { clearDiagnosisDraft, hasOpenDiagnosis } from "../diagnosis/draft";
 import { clearOfflineData } from "../offline/clear";
@@ -18,17 +18,15 @@ type Pending = { email: string; remember: boolean };
 type View =
   | { phase: "email" }
   | ({ phase: "verify"; locked: boolean } & Pending)
-  | ({ phase: "consent"; code: string } & Pending)
+  | ({ phase: "consent" } & Pending)
   | ({ phase: "complete"; isNewUser: boolean } & Pending);
 
 // Só o e-mail e o "lembrar", sem a fase de onde veio (para não levar a fase antiga junto no spread).
 const pendingOf = ({ email, remember }: Pending): Pending => ({ email, remember });
 
-// Erros em que o código não serve mais: a pessoa precisa pedir outro (contrato, seção 3).
-const deadCode = new Set(["code_expired", "too_many_attempts"]);
-
-// Erros do cadastro que a pessoa resolve na própria tela do aceite: o código continua valendo.
-const signupErrors = new Set(["cpf_required", "signup_refused", "validation_failed"]);
+// Erros em que o código, ou o passe do cadastro, não serve mais: a pessoa precisa pedir outro código
+// (contrato, seção 3).
+const deadCode = new Set(["code_expired", "too_many_attempts", "signup_expired"]);
 
 /** Espera na tela para pedir o código com outro e-mail (#366). Para o mesmo, vale o tempo da API. */
 const OTHER_EMAIL_SECONDS = 10;
@@ -72,8 +70,8 @@ export function Login() {
     const saved = readLogin();
     if (!saved) return;
     const pending = { email: saved.email, remember: saved.remember };
-    if (saved.code) {
-      setView({ phase: "consent", code: saved.code, ...pending });
+    if (saved.step === "signup") {
+      setView({ phase: "consent", ...pending });
       setStatus(text.consentRequired);
     } else {
       setView({ phase: "verify", locked: false, ...pending });
@@ -121,38 +119,53 @@ export function Login() {
     void sendCode({ email, remember }, text.codeSent(email));
   }
 
-  // `cpf` só vem da tela do cadastro, junto com o aceite. Não fica guardado no estado da tela.
-  async function verify(from: Pending, code: string, cpf?: string) {
+  function entered(pending: Pending, isNewUser: boolean) {
+    clearLogin();
+    show(
+      { phase: "complete", isNewUser, ...pending },
+      isNewUser ? text.accountCreated : text.signedIn,
+    );
+  }
+
+  async function verify(from: Pending, code: string) {
     const pending = pendingOf(from);
-    const consent = cpf
-      ? Consent.parse({
-          termsVersion: legalVersions.terms,
-          privacyVersion: legalVersions.privacy,
-          isAdult: true,
-        })
-      : undefined;
+    const { email, remember } = pending;
     setBusy(true);
-    const result = await client.verify({
-      email: pending.email,
-      code,
-      rememberDevice: pending.remember,
-      ...(consent && cpf ? { consent, cpf } : {}),
-    });
+    const result = await client.verify({ email, code, rememberDevice: remember });
     setBusy(false);
-    if (result.ok) {
-      clearLogin();
-      const message = result.isNewUser ? text.accountCreated : text.signedIn;
-      return show({ phase: "complete", isNewUser: result.isNewUser, ...pending }, message);
-    }
-    // Conta nova: o código não é gasto, e o mesmo verify volta com o aceite.
+    if (result.ok) return entered(pending, result.isNewUser);
+    // Conta nova: o código já foi gasto, e a API deixou um passe de 24 horas para terminar o cadastro.
     if (result.code === "consent_required") {
-      saveConsentStep(code);
-      return show({ phase: "consent", code, ...pending }, text.consentRequired);
+      saveSignupStep(email, remember);
+      return show({ phase: "consent", ...pending }, text.consentRequired);
     }
-    if (cpf && signupErrors.has(result.code)) return fail(result);
     if (deadCode.has(result.code)) clearLogin();
     setView({ phase: "verify", locked: deadCode.has(result.code), ...pending });
-    fail(result, pending.email);
+    fail(result, email);
+  }
+
+  // O CPF vem do campo da tela e não fica guardado no estado.
+  async function signup(from: Pending, cpf: string) {
+    const pending = pendingOf(from);
+    setBusy(true);
+    const result = await client.signup({
+      email: pending.email,
+      rememberDevice: pending.remember,
+      consent: Consent.parse({
+        termsVersion: legalVersions.terms,
+        privacyVersion: legalVersions.privacy,
+        isAdult: true,
+      }),
+      cpf,
+    });
+    setBusy(false);
+    if (result.ok) return entered(pending, result.isNewUser);
+    // Fora o passe que não vale mais, todo erro se resolve nesta mesma tela.
+    if (deadCode.has(result.code)) {
+      clearLogin();
+      setView({ phase: "verify", locked: true, ...pending });
+    }
+    fail(result);
   }
 
   function submitCode(event: FormEvent<HTMLFormElement>, pending: Pending) {
@@ -161,7 +174,7 @@ export function Login() {
     if (input) void verify(pending, input.value);
   }
 
-  function accept(event: FormEvent<HTMLFormElement>, pending: Pending & { code: string }) {
+  function accept(event: FormEvent<HTMLFormElement>, pending: Pending) {
     event.preventDefault();
     const form = event.currentTarget;
     const accepted = form.querySelector<HTMLInputElement>("#accept-terms")?.checked ?? false;
@@ -176,7 +189,7 @@ export function Login() {
       return;
     }
     setError("");
-    void verify(pending, pending.code, cpf.data);
+    void signup(pending, cpf.data);
   }
 
   async function logout() {

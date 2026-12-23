@@ -36,6 +36,7 @@ const STATIC_FILES = ["/manifest.webmanifest"];
 const SESSION_CHANGES = [
   { path: "/api/v1/auth/logout", status: 204 },
   { path: "/api/v1/auth/verify", status: 200 },
+  { path: "/api/v1/auth/signup", status: 200 },
   { path: "/api/v1/auth/refresh", status: 401 },
 ];
 

@@ -28,6 +28,18 @@ export const VerifyCodeBody = z.strictObject({
   cpf: Cpf.optional(), // obrigatório só para criar a conta (M2-24)
 });
 
+/**
+ * Termina o cadastro (M7-28): o `verify` gastou o código e deu um passe de até 24 horas no lugar dele.
+ * Na web o passe vai num cookie que o JavaScript não lê; só o aplicativo manda `signupPass`.
+ */
+export const SignupBody = z.strictObject({
+  email: Email,
+  rememberDevice: z.boolean(),
+  consent: Consent,
+  cpf: Cpf,
+  signupPass: z.string().min(1).max(256).optional(),
+});
+
 export const User = z.object({
   id: z.uuid(),
   email: Email,
@@ -51,6 +63,7 @@ export const AuthErrorCode = z.enum([
   "consent_required",
   "cpf_required",
   "signup_refused",
+  "signup_expired",
   "session_expired",
   "session_revoked",
   "unauthenticated",
@@ -61,6 +74,7 @@ export const AuthErrorCode = z.enum([
 
 export type ConsentInput = z.infer<typeof Consent>;
 export type VerifyCodeInput = z.infer<typeof VerifyCodeBody>;
+export type SignupInput = z.infer<typeof SignupBody>;
 export type UserView = z.infer<typeof User>;
 export type SessionView = z.infer<typeof Session>;
 export type AuthErrorCodeValue = z.infer<typeof AuthErrorCode>;

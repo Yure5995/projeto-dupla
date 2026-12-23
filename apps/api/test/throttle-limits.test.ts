@@ -20,6 +20,7 @@ type Kind = keyof typeof ROUTE_LIMITS;
 const ROUTES: [string, (...args: never[]) => unknown, Kind][] = [
   ["POST /v1/auth/code", AuthController.prototype.requestCode, "sendCode"],
   ["POST /v1/auth/verify", AuthController.prototype.verify, "verifyCode"],
+  ["POST /v1/auth/signup", AuthController.prototype.signup, "verifyCode"],
   ["POST /v1/auth/refresh", AuthController.prototype.refresh, "refresh"],
   ["POST /v1/me/email-change", EmailChangeController.prototype.request, "sendCode"],
   ["POST /v1/me/email-change/confirm", EmailChangeController.prototype.confirm, "verifyCode"],

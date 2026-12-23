@@ -99,6 +99,7 @@ export class AccountDeletionService implements OnModuleInit {
       }
       await this.deleteSpaces(tx, solo);
       await tx.loginCode.deleteMany({ where: { emailHash: user.emailHash } });
+      await tx.signupPass.deleteMany({ where: { emailHash: user.emailHash } });
       await tx.user.delete({ where: { id: userId } });
       await this.audit.record(
         {

@@ -24,6 +24,16 @@ export const VerifyCodeBody = z.strictObject({
   cpf: Cpf.optional(),
 });
 
+/** Termina o cadastro com o passe que o `verify` deu no lugar do código (M7-28). */
+export const SignupBody = z.strictObject({
+  email: Email,
+  rememberDevice: z.boolean(),
+  consent: Consent,
+  cpf: Cpf,
+  /** Só o aplicativo manda; na web o passe vem no cookie. */
+  signupPass: z.string().min(1).max(256).optional(),
+});
+
 /** Só o aplicativo manda corpo no refresh e no logout; a web usa o cookie. */
 export const RefreshBody = z.preprocess(
   // A web manda o POST sem corpo nenhum.
@@ -41,6 +51,7 @@ export const ConfirmEmailChangeBody = z.strictObject({
 
 export class RequestCodeDto extends createZodDto(RequestCodeBody) {}
 export class VerifyCodeDto extends createZodDto(VerifyCodeBody) {}
+export class SignupDto extends createZodDto(SignupBody) {}
 
 export interface UserView {
   id: string;

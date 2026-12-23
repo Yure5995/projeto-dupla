@@ -10,6 +10,8 @@ export class ApiError extends HttpException {
     readonly code: string,
     readonly userMessage: string,
     readonly retryAfterSeconds?: number,
+    /** Campos a mais na resposta, além de `code` e `message`. */
+    readonly extra?: Readonly<Record<string, string>>,
   ) {
     super(code, status);
   }

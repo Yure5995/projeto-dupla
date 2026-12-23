@@ -21,6 +21,23 @@ model LoginCode {
   @@map("login_codes")
 }
 
+/// Passe para terminar o cadastro (M7-28, RNF-ACE-05). O código certo de um e-mail sem conta é gasto e dá
+/// lugar a este passe, que vale 24 h: dá para ler os termos com calma. Só o hash fica guardado.
+/// Um por e-mail. É apagado ao criar a conta; o vencido sai quando o próximo passe é criado.
+model SignupPass {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  /// Mesmo índice cego de `users.email_hash`: o passe só serve para o e-mail que recebeu o código.
+  emailHash Bytes    @unique @map("email_hash")
+  passHash  Bytes    @unique @map("pass_hash")
+  /// CPFs recusados. Na 5ª o passe deixa de valer, para ninguém testar uma lista de CPFs.
+  attempts  Int      @default(0)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("signup_passes")
+}
+
 /// Um aparelho conectado (RF-CON-02, RNF-SEG-18). Sair marca `revokedAt`; a linha fica para o histórico.
 model Session {
   id             String    @id @default(uuid(7)) @db.Uuid

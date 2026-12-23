@@ -1,7 +1,8 @@
-import { randomInt, timingSafeEqual } from "node:crypto";
+import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
 import { Inject, Injectable, Logger } from "@nestjs/common";
 
+import { ApiError } from "../common/api-error";
 import { FieldCipher } from "../common/crypto/field-cipher";
 import { PrismaService } from "../database/prisma.service";
 import { Prisma } from "../generated/prisma/client";
@@ -11,12 +12,14 @@ import { SecurityAuditService } from "../security-audit/security-audit.service";
 import { AUTH_LIMITS, type AuthLimits } from "./auth-limits";
 import { CPF_CONTEXT, EMAIL_CONTEXT, MAX_ATTEMPTS } from "./auth.constants";
 import { AuthErrors } from "./auth.errors";
-import type { UserView, VerifyCodeDto } from "./auth.schemas";
+import type { SignupDto, UserView, VerifyCodeDto } from "./auth.schemas";
 import { EmailChangeService } from "./email-change.service";
 
 export const CODE_TTL_SECONDS = 600;
 export const RESEND_SECONDS = 60;
 const DAY_MS = 86_400_000;
+/** Prazo para ler os termos e terminar o cadastro (M7-28, RNF-ACE-05). */
+const SIGNUP_PASS_TTL_MS = DAY_MS;
 
 const IP_CONTEXT = "login_codes.ip";
 const CPF_UNIQUE_INDEX = "users_cpf_hash_key";
@@ -43,6 +46,28 @@ export function isCpfTaken(error: unknown): boolean {
   return columns.some((c) => c === "cpf_hash" || c === "cpfHash" || c === CPF_UNIQUE_INDEX);
 }
 const CODE_CONTEXT = "login_codes.code";
+const SIGNUP_PASS_CONTEXT = "signup_passes.pass";
+
+type EmailHash = ReturnType<FieldCipher["blindIndex"]>;
+
+/** Código certo de um e-mail sem conta: falta o aceite ou o CPF. Leva o passe para quem responde. */
+export class SignupPendingError extends ApiError {
+  constructor(
+    private readonly reason: ApiError,
+    readonly pass: string,
+    readonly expiresAt: Date,
+  ) {
+    super(reason.getStatus(), reason.code, reason.userMessage);
+  }
+
+  /** O aplicativo não usa cookie: recebe o passe junto do erro (contrato, seção 5). */
+  withPassInBody(): ApiError {
+    const { reason } = this;
+    return new ApiError(reason.getStatus(), reason.code, reason.userMessage, undefined, {
+      signupPass: this.pass,
+    });
+  }
+}
 
 /** Cadastro e entrada por código de uso único (RF-CON-01, RNF-SEG-16, RNF-SEG-17). */
 @Injectable()
@@ -126,10 +151,14 @@ export class AuthService {
   }
 
   /**
-   * Confere o código. Conta nova sem aceite (`consent_required`) ou sem CPF (`cpf_required`): o código
-   * não é gasto.
+   * Confere o código. Conta nova sem aceite (`consent_required`) ou sem CPF (`cpf_required`): com
+   * `issueSignupPass`, o código é gasto e o erro leva um passe para terminar o cadastro em até 24 horas
+   * (M7-28). Sem ele, nada é gasto: é o caso do painel, onde ninguém cria conta.
    */
-  async verifyCode(body: VerifyCodeDto): Promise<{ user: UserView; isNewUser: boolean }> {
+  async verifyCode(
+    body: VerifyCodeDto,
+    { issueSignupPass = false } = {},
+  ): Promise<{ user: UserView; isNewUser: boolean }> {
     const { email, code, consent, cpf } = body;
     const now = new Date();
     const emailHash = this.cipher.blindIndex(email, EMAIL_CONTEXT);
@@ -166,10 +195,10 @@ export class AuthService {
     }
 
     const existing = await this.prisma.user.findUnique({ where: { emailHash } });
-    if (!existing && !consent) {
-      throw AuthErrors.consentRequired();
+    if (!existing && (!consent || !cpf)) {
+      const missing = consent ? AuthErrors.cpfRequired() : AuthErrors.consentRequired();
+      throw issueSignupPass ? await this.swapForPass(latest.id, emailHash, now, missing) : missing;
     }
-    if (!existing && !cpf) throw AuthErrors.cpfRequired();
 
     const enter = this.prisma.$transaction(async (tx) => {
       // Gasta o código uma vez só, mesmo com dois cliques ao mesmo tempo.
@@ -187,37 +216,7 @@ export class AuthService {
         return { user: this.toView(existing), isNewUser: false };
       }
 
-      const created = await tx.user.create({
-        data: {
-          emailCiphertext: this.cipher.encrypt(email, EMAIL_CONTEXT),
-          emailHash,
-          cpfCiphertext: this.cipher.encrypt(cpf!, CPF_CONTEXT),
-          cpfHash: this.cipher.blindIndex(cpf!, CPF_CONTEXT),
-          consents: {
-            create: [
-              { kind: "terms", documentVersion: consent!.termsVersion },
-              { kind: "privacy", documentVersion: consent!.privacyVersion },
-              { kind: "adult_declaration", documentVersion: consent!.termsVersion },
-            ],
-          },
-        },
-      });
-      await this.audit.record(
-        {
-          kind: "consent_given",
-          userId: created.id,
-          details: {
-            kinds: ["terms", "privacy", "adult_declaration"],
-            termsVersion: consent!.termsVersion,
-            privacyVersion: consent!.privacyVersion,
-          },
-        },
-        tx,
-      );
-      await this.audit.record(
-        { kind: "login_succeeded", userId: created.id, details: { newAccount: true } },
-        tx,
-      );
+      const created = await this.createAccount(tx, email, emailHash, consent!, cpf!);
       return { user: this.toView(created), isNewUser: true };
     });
     try {
@@ -225,25 +224,133 @@ export class AuthService {
     } catch (error) {
       // Uma conta por CPF: quem garante é o índice único do banco, mesmo com dois cadastros juntos.
       // Só a colisão no índice do CPF vira recusa; outro índice repetido segue como erro.
-      if (isCpfTaken(error)) return this.refuseSignup(latest.id, emailHash);
-      throw error;
+      if (!isCpfTaken(error)) throw error;
+      const { attempts } = await this.prisma.loginCode.update({
+        where: { id: latest.id },
+        data: { attempts: { increment: 1 } },
+        select: { attempts: true },
+      });
+      return this.refuseSignup(attempts, emailHash);
     }
   }
 
   /**
-   * CPF que já tem conta. A transação desfez tudo, então o código continua valendo para corrigir um
-   * número digitado errado, mas conta como tentativa: na 5ª ele queima, para ninguém testar uma lista
-   * de CPFs com um código só.
+   * Termina o cadastro com o passe que o `verify` deu no lugar do código. O passe só cria a conta do
+   * e-mail que recebeu o código: vencido, já usado, de outro e-mail ou com conta já criada, não entra.
    */
-  private async refuseSignup(
+  async finishSignup(body: SignupDto, pass: string | undefined): Promise<UserView> {
+    const { email, consent, cpf } = body;
+    const now = new Date();
+    const emailHash = this.cipher.blindIndex(email, EMAIL_CONTEXT);
+    await this.emailChanges.applyDue({ emailHash });
+
+    const saved = pass
+      ? await this.prisma.signupPass.findUnique({
+          where: { emailHash, passHash: this.hashPass(pass) },
+        })
+      : null;
+    const hasAccount = await this.prisma.user.count({ where: { emailHash } });
+    if (!saved || saved.expiresAt <= now || hasAccount > 0) {
+      await this.recordFailure(emailHash, "signup_expired");
+      throw AuthErrors.signupExpired();
+    }
+    if (saved.attempts >= MAX_ATTEMPTS) {
+      await this.recordFailure(emailHash, "too_many_attempts");
+      throw AuthErrors.tooManyAttempts();
+    }
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        // Uso único, mesmo com dois cliques ao mesmo tempo: quem apaga a linha é quem cria a conta.
+        const used = await tx.signupPass.deleteMany({ where: { id: saved.id } });
+        if (used.count === 0) throw AuthErrors.signupExpired();
+        return this.toView(await this.createAccount(tx, email, emailHash, consent, cpf));
+      });
+    } catch (error) {
+      if (!isCpfTaken(error)) throw error;
+      const [row] = await this.prisma.signupPass.updateManyAndReturn({
+        where: { id: saved.id },
+        data: { attempts: { increment: 1 } },
+        select: { attempts: true },
+      });
+      return this.refuseSignup(row?.attempts ?? MAX_ATTEMPTS, emailHash);
+    }
+  }
+
+  /** Gasta o código e cria o passe no lugar dele, tudo ou nada. Só o hash do passe fica no banco. */
+  private async swapForPass(
     codeId: string,
-    emailHash: ReturnType<FieldCipher["blindIndex"]>,
-  ): Promise<never> {
-    const { attempts } = await this.prisma.loginCode.update({
-      where: { id: codeId },
-      data: { attempts: { increment: 1 } },
-      select: { attempts: true },
+    emailHash: EmailHash,
+    now: Date,
+    missing: ApiError,
+  ): Promise<SignupPendingError> {
+    const pass = randomBytes(32).toString("base64url");
+    const expiresAt = new Date(now.getTime() + SIGNUP_PASS_TTL_MS);
+    await this.prisma.$transaction(async (tx) => {
+      const consumed = await tx.loginCode.updateMany({
+        where: { id: codeId, consumedAt: null },
+        data: { consumedAt: now },
+      });
+      if (consumed.count === 0) throw AuthErrors.invalidCode();
+      // O passe anterior deste e-mail deixa de valer, e os vencidos de qualquer e-mail saem do banco.
+      await tx.signupPass.deleteMany({
+        where: { OR: [{ emailHash }, { expiresAt: { lte: now } }] },
+      });
+      await tx.signupPass.create({
+        data: { emailHash, passHash: this.hashPass(pass), expiresAt },
+      });
     });
+    return new SignupPendingError(missing, pass, expiresAt);
+  }
+
+  /** Cria a conta com o CPF e os aceites, e registra os dois na auditoria. */
+  private async createAccount(
+    tx: Prisma.TransactionClient,
+    email: string,
+    emailHash: EmailHash,
+    consent: SignupDto["consent"],
+    cpf: string,
+  ): Promise<User> {
+    const created = await tx.user.create({
+      data: {
+        emailCiphertext: this.cipher.encrypt(email, EMAIL_CONTEXT),
+        emailHash,
+        cpfCiphertext: this.cipher.encrypt(cpf, CPF_CONTEXT),
+        cpfHash: this.cipher.blindIndex(cpf, CPF_CONTEXT),
+        consents: {
+          create: [
+            { kind: "terms", documentVersion: consent.termsVersion },
+            { kind: "privacy", documentVersion: consent.privacyVersion },
+            { kind: "adult_declaration", documentVersion: consent.termsVersion },
+          ],
+        },
+      },
+    });
+    await this.audit.record(
+      {
+        kind: "consent_given",
+        userId: created.id,
+        details: {
+          kinds: ["terms", "privacy", "adult_declaration"],
+          termsVersion: consent.termsVersion,
+          privacyVersion: consent.privacyVersion,
+        },
+      },
+      tx,
+    );
+    await this.audit.record(
+      { kind: "login_succeeded", userId: created.id, details: { newAccount: true } },
+      tx,
+    );
+    return created;
+  }
+
+  /**
+   * CPF que já tem conta. A transação desfez tudo, então o código ou o passe continua valendo para
+   * corrigir um número digitado errado, mas conta como tentativa: na 5ª ele queima, para ninguém testar
+   * uma lista de CPFs com um código só.
+   */
+  private async refuseSignup(attempts: number, emailHash: EmailHash): Promise<never> {
     await this.recordFailure(emailHash, "signup_refused");
     throw attempts >= MAX_ATTEMPTS ? AuthErrors.tooManyAttempts() : AuthErrors.signupRefused();
   }
@@ -275,6 +382,10 @@ export class AuthService {
 
   private hashCode(email: string, code: string) {
     return this.cipher.blindIndex(`${email}:${code}`, CODE_CONTEXT);
+  }
+
+  private hashPass(pass: string) {
+    return this.cipher.blindIndex(pass, SIGNUP_PASS_CONTEXT);
   }
 
   private toView(user: User): UserView {

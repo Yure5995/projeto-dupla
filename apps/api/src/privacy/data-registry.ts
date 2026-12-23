@@ -27,6 +27,7 @@ export const DATA_REGISTRY: Record<Prisma.ModelName, TablePolicy> = {
   Session: { export: "user", erase: "user" },
   RefreshToken: { export: "none", erase: "user", note: "só o hash do token" },
   LoginCode: { export: "none", erase: "email", note: "só hashes, vale 10 minutos" },
+  SignupPass: { export: "none", erase: "email", note: "só hashes, vale 24 horas" },
   EmailChange: { export: "user", erase: "user" },
   IdentityConfirmation: { export: "none", erase: "user", note: "só o hash do código" },
   IdempotencyKey: {
