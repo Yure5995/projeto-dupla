@@ -34,7 +34,14 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 
 1. No `apps/api/.env`, use `PORT=3333`, `CORS_ORIGINS=http://127.0.0.1:3000`, `TRUST_PROXY=0`, `AUTH_COOKIE_PATH_PREFIX=/api` e `MAIL_TRANSPORT=console`.
 2. No `apps/web/.env.local`, use `NEXT_PUBLIC_AUTH_API=1` e `API_ORIGIN=http://127.0.0.1:3333`. Este arquivo da web recebe apenas as opções do frontend e a URL da API.
-3. Na raiz, compile os pacotes compartilhados com `pnpm --filter @rumo/motor... build`. Abra dois terminais na raiz.
+3. Na raiz, gere o cliente do banco e compile os pacotes compartilhados. Sem o primeiro comando, a API não sobe numa cópia nova. Repita os dois quando a `main` trouxer mudanças no banco ou nos pacotes.
+
+```sh
+pnpm --filter @rumo/api db:generate
+pnpm --filter @rumo/motor... build
+```
+
+   Depois, suba a API e a web juntas com `pnpm dev`, ou cada uma no seu terminal:
 
 ```sh
 pnpm --filter @rumo/api dev
