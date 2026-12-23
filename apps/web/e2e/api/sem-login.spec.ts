@@ -68,4 +68,11 @@ test("o que serve sem conta continua aberto", async ({ page }) => {
   await expect(main.getByRole("alert")).toHaveCount(0);
   await page.goto("/diagnostico");
   await expect(main.getByRole("radio").first()).toBeVisible({ timeout: 30_000 });
+
+  // O layout confere o CPF em toda tela (M2-24): sem conta, isso não troca a tela pelo aviso de entrar.
+  const profile = page.waitForResponse((response) => response.url().endsWith("/v1/me/profile"));
+  await page.goto("/nao-existe");
+  expect((await profile).status()).toBe(401);
+  await expect(main.getByRole("heading", { level: 1 })).toHaveText("Página não encontrada");
+  await expect(main.getByRole("alert")).toHaveCount(0);
 });

@@ -152,7 +152,12 @@ export interface EntriesClient {
 
 const unexpected = "Não deu para falar com o servidor. Tente de novo em instantes.";
 
-export async function call<T>(method: string, path: string, body?: unknown): Promise<Result<T>> {
+export async function call<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  { quiet = false } = {},
+): Promise<Result<T>> {
   let response: Response;
   try {
     response = await fetchWithSession(`/api/v1${path}`, {
@@ -164,6 +169,7 @@ export async function call<T>(method: string, path: string, body?: unknown): Pro
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
       },
       body: body === undefined ? null : JSON.stringify(body),
+      quiet,
     });
   } catch {
     return { ok: false, message: unexpected };

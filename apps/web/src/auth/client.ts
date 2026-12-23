@@ -119,6 +119,8 @@ export const mockCode = "000000";
 const expiredCode = "999999";
 // CPF fictício que o mock recusa, como a API faz com um CPF que não pode abrir conta.
 export const mockRefusedCpf = "12345678909";
+// No mock, entrar com um e-mail que começa com "antigo" simula a conta criada antes do CPF no cadastro.
+export const mockOldAccountKey = "rumo_mock_old_account";
 const attemptLimit = 5;
 
 export function createMockAuthClient(): AuthClient {
@@ -168,6 +170,8 @@ export function createMockAuthClient(): AuthClient {
             );
       }
       attempts.delete(email);
+      if (email.startsWith("antigo")) sessionStorage.setItem(mockOldAccountKey, "1");
+      else sessionStorage.removeItem(mockOldAccountKey);
       return {
         ok: true,
         isNewUser,
@@ -182,6 +186,7 @@ export function createMockAuthClient(): AuthClient {
       return { ok: true, user: null };
     },
     async logout() {
+      sessionStorage.removeItem(mockOldAccountKey);
       return { ok: true };
     },
   };

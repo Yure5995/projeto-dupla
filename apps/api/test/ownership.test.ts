@@ -312,6 +312,18 @@ const cases: Record<string, Case> = {
     });
   },
 
+  "POST /v1/me/profile/cpf": async (ana, bia) => {
+    await t.prisma.user.updateMany({
+      where: { id: { in: [ana.id, bia.id] } },
+      data: { cpfCiphertext: null, cpfHash: null },
+    });
+    // A rota não recebe de quem é a conta, e o CPF da Bia não entra na conta da Ana.
+    const attempt = await bia.post("/v1/me/profile/cpf").send({ cpf: bia.cpf, id: ana.id });
+    expect(attempt.status).toBe(400);
+    expect((await bia.post("/v1/me/profile/cpf").send({ cpf: bia.cpf })).status).toBe(200);
+    expect((await ana.get("/v1/me/profile")).body.maskedCpf).toBeNull();
+  },
+
   "POST /v1/me/identity-code": async (ana, bia) => {
     expect((await bia.post("/v1/me/identity-code").send({ purpose: "data_export" })).status).toBe(
       202,

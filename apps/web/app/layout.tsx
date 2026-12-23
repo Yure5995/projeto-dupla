@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { OutsideAdmin } from "../src/admin/outside-admin";
+import { CpfGate } from "../src/auth/cpf-gate";
 import { ScreenSessionBoundary } from "../src/auth/session-boundary";
 import { Brand, Navigation } from "../src/navigation";
 import { OfflineSupport } from "../src/offline/offline-support";
@@ -42,7 +43,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </OutsideAdmin>
           <main>
             <OfflineSupport />
-            <ScreenSessionBoundary>{children}</ScreenSessionBoundary>
+            <CpfGate>
+              <ScreenSessionBoundary>{children}</ScreenSessionBoundary>
+            </CpfGate>
           </main>
         </div>
       </body>

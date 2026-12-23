@@ -52,6 +52,10 @@ Regras:
   dá `400 validation_failed` no campo `cpf`. Uma conta por CPF: se ele já tem conta, a resposta é `400 signup_refused`, com uma
   mensagem que **não diz o motivo**. O código continua valendo para corrigir o número, mas cada recusa conta como tentativa, e na 5ª ele
   é queimado. O CPF nunca volta no `verify` nem no `GET /v1/me`; o `GET /v1/me/profile` mostra só `maskedCpf` (`***.982.247-**`).
+- **CPF de conta antiga (M2-24, proposta):** com `maskedCpf: null`, a web pede o CPF no próximo acesso, no lugar da tela aberta, e manda
+  `POST /v1/me/profile/cpf` com `{ cpf }`. A resposta é o perfil. Erros: `400 validation_failed` (dígito errado), `400 cpf_refused` (não diz
+  o motivo), `409 cpf_already_set` e, depois de 5 recusas em 24 h, `429 too_many_requests` com `Retry-After`. Sem o CPF, continuam abertas
+  as telas de entrar, Mais, direitos e documentos. **A API não bloqueia as outras rotas:** quem pede é a tela.
 - **Reenvio:** depois de `resendInSeconds`. Antes disso, `429` com cabeçalho `Retry-After`, e a tela mostra a contagem.
 - **E-mail que não saiu (`502 email_not_sent`):** a resposta é a mesma exista a conta ou não. A pessoa pode tentar de novo na hora, sem
   a espera de 60 s, e o código que não saiu não serve para entrar. A tentativa continua contando nos limites por e-mail, por IP e por dia
@@ -187,7 +191,8 @@ export const AuthErrorCode = z.enum([
 |---|---|
 | Conta existente | Qualquer e-mail. O código `000000` entra. |
 | Conta nova | E-mail que começa com `novo`. O `verify` sem `consent` dá `consent_required`; com `consent` e sem `cpf`, `cpf_required`. |
-| CPF recusado | O CPF fictício `123.456.789-09` dá `signup_refused`. |
+| CPF recusado | O CPF fictício `123.456.789-09` dá `signup_refused` (no cadastro) ou a recusa do pedido às contas antigas. |
+| Conta antiga, sem CPF | E-mail que começa com `antigo`. Depois de entrar, as telas pedem o CPF. |
 | Código errado | Qualquer código diferente de `000000` dá `invalid_code`. Na 5ª vez, dá `too_many_attempts`. |
 | Código vencido | Código `999999` dá `code_expired`. |
 | Limite | E-mail que começa com `limite` faz o `/code` dar `429` com `Retry-After: 30`. |
