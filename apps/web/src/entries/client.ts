@@ -16,9 +16,14 @@ export interface EntryView {
   date: string;
   /** Centavos, positivo. O tipo diz se entrou ou saiu. */
   amount: number;
+  /** Movimentos com o sinal que a API grava (ajuste e saldo inicial podem ser negativos). */
+  movements?: { accountId: string; amount: number }[];
   accountId: string;
   toAccountId: string | null;
   recurrenceId: string | null;
+  /** Parcela da compra no cartão. Podem faltar: a API publicada antes da web ainda não manda. */
+  installmentNumber?: number | null;
+  installmentCount?: number | null;
   /** A primeira linha da divisão (a única, quando não está dividido). */
   categoryId: string | null;
   /** Categorias com o valor de cada uma, que somam `amount` (RF-LAN-10). Vazia sem categoria. */
@@ -29,6 +34,17 @@ export interface EntryView {
   dueOn: string | null;
   deleted: boolean;
   version: number;
+}
+
+/**
+ * Centavos com sinal, como a pessoa lê: gasto subtrai; ajuste e saldo inicial seguem o movimento da conta
+ * (podem ser negativos). Transferência fica sem sinal, porque sai de uma conta e entra em outra.
+ */
+export function signedCents(entry: EntryView): number {
+  if (entry.kind === "expense") return -entry.amount;
+  if (entry.kind === "adjustment" || entry.kind === "opening")
+    return entry.movements?.[0]?.amount ?? entry.amount;
+  return entry.amount;
 }
 
 export interface CategoryLine {
@@ -95,6 +111,16 @@ export interface EntryPage {
   nextCursor: string | null;
 }
 
+/**
+ * Busca (M3-26, RF-BUS-01): texto (descrição ou categoria) ou faixa de valor em centavos. Vale para todos
+ * os meses.
+ */
+export interface EntrySearch {
+  q?: string;
+  amountMin?: number;
+  amountMax?: number;
+}
+
 export type Result<T> = { ok: true; value: T } | { ok: false; message: string };
 
 /** O arquivo para baixar (RF-LAN-12): o conteúdo e o nome que a API deu. */
@@ -107,7 +133,11 @@ export interface EntriesClient {
   readonly mock: boolean;
   /** Com `tagId`, só os lançamentos com essa tag. */
   list(from: string, to: string, cursor?: string, tagId?: string): Promise<Result<EntryPage>>;
+  /** Busca em todos os meses (RF-BUS-01), do mais novo para o mais antigo. Soma com a tag. */
+  search(search: EntrySearch, cursor?: string, tagId?: string): Promise<Result<EntryPage>>;
   accounts(): Promise<Result<AccountOption[]>>;
+  /** Cartões, com os arquivados: `/accounts` não traz cartão, e a compra antiga precisa do nome. */
+  cards(): Promise<Result<AccountOption[]>>;
   categories(): Promise<Result<CategoryOption[]>>;
   tags(): Promise<Result<TagOption[]>>;
   createTag(name: string): Promise<Result<TagOption>>;
@@ -188,8 +218,23 @@ export const httpEntriesClient: EntriesClient = {
     });
     return call<EntryPage>("GET", `/entries?${query}`);
   },
+  search({ q, amountMin, amountMax }, cursor, tagId) {
+    const query = new URLSearchParams({
+      limit: "50",
+      ...(q ? { q } : {}),
+      ...(amountMin !== undefined ? { amountMin: String(amountMin) } : {}),
+      ...(amountMax !== undefined ? { amountMax: String(amountMax) } : {}),
+      ...(cursor ? { cursor } : {}),
+      ...(tagId ? { tagId } : {}),
+    });
+    return call<EntryPage>("GET", `/entries?${query}`);
+  },
   async accounts() {
     const result = await call<{ items: AccountOption[] }>("GET", "/accounts");
+    return result.ok ? { ok: true, value: result.value.items } : result;
+  },
+  async cards() {
+    const result = await call<{ items: AccountOption[] }>("GET", "/cards?includeArchived=true");
     return result.ok ? { ok: true, value: result.value.items } : result;
   },
   async categories() {
@@ -283,6 +328,19 @@ export function createMockEntriesClient(today: string): EntriesClient {
       paid: true,
       dueOn: null,
     }),
+    // Saldo inicial negativo: o mock mostra o sinal de menos, como a API (M2-23).
+    make({
+      kind: "opening",
+      date: `${month}-01`,
+      amount: 50_000,
+      accountId: "conta-1",
+      movements: [{ accountId: "conta-1", amount: -50_000 }],
+      recurrenceId: null,
+      categoryId: null,
+      description: "Saldo inicial da conta",
+      paid: true,
+      dueOn: null,
+    }),
     make({
       kind: "expense",
       date: `${month}-10`,
@@ -313,8 +371,36 @@ export function createMockEntriesClient(today: string): EntriesClient {
       );
       return { ok: true, value: { items: sorted(items), nextCursor: null } };
     },
+    async search({ q, amountMin = 1, amountMax = Number.MAX_SAFE_INTEGER }, _cursor, tagId) {
+      // Como na API: descrição ou categoria (ou a mãe), sem diferença de maiúscula, e o valor na faixa.
+      const parentOf = new Map(
+        categories.flatMap((parent) => parent.children.map((child) => [child.id, parent.name])),
+      );
+      const names = new Map(
+        categories.flatMap((c) => [c, ...c.children]).map((c) => [c.id, c.name] as const),
+      );
+      const needle = q?.toLocaleLowerCase("pt-BR");
+      const has = (text: string | null | undefined) =>
+        !!text && text.toLocaleLowerCase("pt-BR").includes(needle!);
+      const items = entries.filter(
+        (e) =>
+          !e.deleted &&
+          (!tagId || e.tagIds.includes(tagId)) &&
+          e.amount >= amountMin &&
+          e.amount <= amountMax &&
+          (!needle ||
+            has(e.description) ||
+            e.categories.some(
+              (line) => has(names.get(line.categoryId)) || has(parentOf.get(line.categoryId)),
+            )),
+      );
+      return { ok: true, value: { items: sorted(items), nextCursor: null } };
+    },
     async accounts() {
       return { ok: true, value: accounts };
+    },
+    async cards() {
+      return { ok: true, value: [] };
     },
     async categories() {
       return { ok: true, value: categories };

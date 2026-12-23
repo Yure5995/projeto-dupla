@@ -12,6 +12,8 @@ export const AuthErrors = {
   codeExpired: () => bad("code_expired", T.codeExpired),
   tooManyAttempts: () => bad("too_many_attempts", T.tooManyAttempts),
   consentRequired: () => bad("consent_required", T.consentRequired),
+  cpfRequired: () => bad("cpf_required", T.cpfRequired),
+  signupRefused: () => bad("signup_refused", T.signupRefused),
   tooManyRequests: (retryAfterSeconds: number) =>
     new ApiError(
       HttpStatus.TOO_MANY_REQUESTS,
@@ -19,6 +21,7 @@ export const AuthErrors = {
       T.tooManyRequests,
       retryAfterSeconds,
     ),
+  codeNotSent: () => new ApiError(HttpStatus.BAD_GATEWAY, "email_not_sent", T.codeNotSent),
   unauthenticated: () => unauthorized("unauthenticated", T.unauthenticated),
   sessionExpired: () => unauthorized("session_expired", T.sessionExpired),
   sessionRevoked: () => unauthorized("session_revoked", T.sessionRevoked),

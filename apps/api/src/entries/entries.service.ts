@@ -104,7 +104,13 @@ export interface ListFilter {
   to?: string;
   accountId?: string;
   tagId?: string;
+  recurrenceId?: string;
   trash: boolean;
+  /** Texto na descrição ou no nome da categoria (RF-BUS-01). */
+  q?: string;
+  /** Faixa do valor do lançamento, em centavos positivos (RF-BUS-01). */
+  amountMin?: number;
+  amountMax?: number;
   limit: number;
   cursor?: string;
 }
@@ -118,11 +124,14 @@ const include = {
   movements: { select: { accountId: true, amount: true, cashDate: true }, orderBy: { id: "asc" } },
   categories: { select: { categoryId: true, amount: true }, orderBy: { id: "asc" } },
   tags: { select: { tagId: true }, orderBy: { tagId: "asc" } },
+  installmentPurchase: { select: { installmentCount: true } },
 } as const;
 
 type EntryRow = {
   id: string;
   recurrenceId: string | null;
+  installmentNumber: number | null;
+  installmentPurchase: { installmentCount: number } | null;
   kind: EntryKind;
   date: Date;
   description: string | null;
@@ -318,10 +327,16 @@ export class EntriesService {
   }
 
   /**
-   * Evento de uso do lançamento feito à mão (seção 8: "tempo até o 1º lançamento" e "lança em 3 semanas").
-   * Conta o quê, nunca quem: no primeiro, vai só quantos dias depois do cadastro.
+   * Evento de uso do lançamento que a pessoa fez ou confirmou (seção 8: "tempo até o 1º lançamento" e "lança em 3 semanas").
+   * Conta o quê, nunca quem: no primeiro, vai só quantos dias depois do cadastro. `assistant` é o gasto
+   * proposto na conversa e confirmado pela pessoa (M5-07).
    */
-  async trackCreated(userId: string, spaceId: string, entry: EntryView): Promise<void> {
+  async trackCreated(
+    userId: string,
+    spaceId: string,
+    entry: EntryView,
+    source: "manual" | "assistant" = "manual",
+  ): Promise<void> {
     const count = await this.prisma.entry.count({
       where: { spaceId, kind: { in: ["income", "expense"] } },
     });
@@ -338,7 +353,7 @@ export class EntriesService {
       kind: entry.kind,
       paid: entry.paid,
       hasCategory: entry.categoryId !== null,
-      source: "manual",
+      source,
       isFirst,
       daysSinceSignup,
     });
@@ -371,6 +386,7 @@ export class EntriesService {
           : {}),
         ...(filter.accountId ? { movements: { some: { accountId: filter.accountId } } } : {}),
         ...(filter.tagId ? { tags: { some: { tagId: filter.tagId } } } : {}),
+        ...(filter.recurrenceId ? { recurrenceId: filter.recurrenceId } : {}),
         ...(after
           ? {
               OR: [
@@ -379,6 +395,7 @@ export class EntriesService {
               ],
             }
           : {}),
+        ...searchWhere(filter),
       },
       orderBy: [{ date: "desc" }, { id: "desc" }],
       take: filter.limit + 1,
@@ -926,6 +943,8 @@ export class EntriesService {
       accountId: first.accountId,
       toAccountId: destination?.accountId ?? null,
       recurrenceId: row.recurrenceId,
+      installmentNumber: row.installmentNumber,
+      installmentCount: row.installmentPurchase?.installmentCount ?? null,
       movements: row.movements.map((m) => ({ accountId: m.accountId, amount: toCents(m.amount) })),
       categoryId: row.categories[0]?.categoryId ?? null,
       categories: row.categories.map((l) => ({
@@ -985,6 +1004,41 @@ function calendarFilter(spaceId: string): Prisma.EntryWhereInput {
     dueOn: { not: null },
     movements: { some: { invoiceId: null, account: { spaceId, kind: { not: "credit_card" } } } },
   };
+}
+
+/** Aspas de LIKE: `%` e `_` digitados pela pessoa valem como texto, não como curinga. */
+const likeText = (text: string) => text.replace(/[\\%_]/g, (char) => `\\${char}`);
+
+/**
+ * Busca da lista (RF-BUS-01). Vai num `AND` porque o filtro de conta e o cursor já usam as chaves
+ * `movements` e `OR`. O texto procura na descrição e no nome da categoria (ou da categoria mãe), sem
+ * diferença de maiúscula. O valor compara com o movimento sem sinal: gasto, entrada e transferência.
+ */
+function searchWhere(filter: ListFilter): Prisma.EntryWhereInput {
+  const parts: Prisma.EntryWhereInput[] = [];
+  if (filter.q) {
+    const text = { contains: likeText(filter.q), mode: "insensitive" } as const;
+    parts.push({
+      OR: [
+        { description: text },
+        {
+          categories: {
+            some: { category: { OR: [{ name: text }, { parent: { name: text } }] } },
+          },
+        },
+      ],
+    });
+  }
+  if (filter.amountMin !== undefined || filter.amountMax !== undefined) {
+    const min = BigInt(filter.amountMin ?? 1);
+    const max = BigInt(filter.amountMax ?? 999_999_999_999);
+    parts.push({
+      movements: {
+        some: { OR: [{ amount: { gte: min, lte: max } }, { amount: { gte: -max, lte: -min } }] },
+      },
+    });
+  }
+  return parts.length > 0 ? { AND: parts } : {};
 }
 
 function signedAmount(kind: "income" | "expense", amount: number): bigint {

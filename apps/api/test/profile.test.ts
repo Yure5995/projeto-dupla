@@ -1,3 +1,4 @@
+import { maskCpf } from "@rumo/tipos";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { startTestApp } from "./support/test-app";
@@ -32,7 +33,29 @@ describe("perfil", () => {
     const ana = await t.signIn("ana");
     const response = await ana.get(URL);
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ name: null, city: null, version: 1 });
+    expect(response.body).toEqual({
+      name: null,
+      city: null,
+      maskedCpf: maskCpf(ana.cpf),
+      version: 1,
+    });
+  });
+
+  it("mostra o CPF só mascarado e não deixa mudar (M2-24)", async () => {
+    const ana = await t.signIn("ana");
+    const response = await ana.get(URL);
+    expect(response.body.maskedCpf).toMatch(/^\*{3}\.\d{3}\.\d{3}-\*{2}$/);
+    expect(response.text).not.toContain(ana.cpf);
+    expect((await ana.patch(URL).send({ version: 1, cpf: "529.982.247-25" })).status).toBe(400);
+  });
+
+  it("conta criada antes do CPF devolve null", async () => {
+    const ana = await t.signIn("ana");
+    await t.prisma.user.update({
+      where: { id: ana.id },
+      data: { cpfCiphertext: null, cpfHash: null },
+    });
+    expect((await ana.get(URL)).body.maskedCpf).toBeNull();
   });
 
   it("salva arrumando os espaços, e muda só o campo enviado", async () => {
@@ -41,10 +64,10 @@ describe("perfil", () => {
       .patch(URL)
       .send({ version: 1, name: "  Ana   Maria ", city: "São Paulo" });
     expect(saved.status).toBe(200);
-    expect(saved.body).toEqual({ name: "Ana Maria", city: "São Paulo", version: 2 });
+    expect(saved.body).toMatchObject({ name: "Ana Maria", city: "São Paulo", version: 2 });
 
     const moved = await ana.patch(URL).send({ version: 2, city: "Recife" });
-    expect(moved.body).toEqual({ name: "Ana Maria", city: "Recife", version: 3 });
+    expect(moved.body).toMatchObject({ name: "Ana Maria", city: "Recife", version: 3 });
     expect((await ana.get(URL)).body).toEqual(moved.body);
   });
 
@@ -52,7 +75,7 @@ describe("perfil", () => {
     const ana = await t.signIn("ana");
     await ana.patch(URL).send({ version: 1, name: "Ana", city: "Recife" });
     const cleared = await ana.patch(URL).send({ version: 2, name: "   ", city: null });
-    expect(cleared.body).toEqual({ name: null, city: null, version: 3 });
+    expect(cleared.body).toMatchObject({ name: null, city: null, version: 3 });
   });
 
   it("versão antiga dá 409 e não muda nada", async () => {

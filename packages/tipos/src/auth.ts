@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { Cpf } from "./cpf.js";
+
 // Schemas da seção 6 do docs/CONTRATO-LOGIN.md, compartilhados entre a API e a web (RNF-API-07).
 // Os limites de 32 caracteres nas versões seguem o que a API já valida em apps/api/src/auth/auth.schemas.ts.
 
@@ -23,6 +25,7 @@ export const VerifyCodeBody = z.strictObject({
   code: OneTimeCode,
   rememberDevice: z.boolean(),
   consent: Consent.optional(),
+  cpf: Cpf.optional(), // obrigatório só para criar a conta (M2-24)
 });
 
 export const User = z.object({
@@ -46,10 +49,13 @@ export const AuthErrorCode = z.enum([
   "code_expired",
   "too_many_attempts",
   "consent_required",
+  "cpf_required",
+  "signup_refused",
   "session_expired",
   "session_revoked",
   "unauthenticated",
   "too_many_requests",
+  "email_not_sent",
   "validation_failed",
 ]);
 

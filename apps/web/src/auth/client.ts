@@ -5,6 +5,7 @@ import {
   type ConsentInput,
   type UserView,
 } from "@rumo/tipos";
+import { reportSignedIn } from "./session-events";
 
 // Cliente do login do docs/CONTRATO-LOGIN.md (M0-09).
 // A web chama a API de verdade pelo próprio endereço (/api/*), que o Next repassa para a API (ver next.config.ts).
@@ -25,6 +26,8 @@ export type VerifyInput = {
   code: string;
   rememberDevice: boolean;
   consent?: ConsentInput;
+  /** Só os números; obrigatório para criar a conta (M2-24). */
+  cpf?: string;
 };
 
 export interface AuthClient {
@@ -35,9 +38,13 @@ export interface AuthClient {
   logout(): Promise<AuthResult<object>>;
 }
 
-const unexpected = "Não deu para falar com o servidor. Tente de novo em instantes.";
+export const unexpected = "Não deu para falar com o servidor. Tente de novo em instantes.";
 
-async function call(path: string, body?: unknown, method = "POST"): Promise<Response | null> {
+export async function call(
+  path: string,
+  body?: unknown,
+  method = "POST",
+): Promise<Response | null> {
   try {
     return await fetch(path, {
       method,
@@ -55,7 +62,7 @@ async function call(path: string, body?: unknown, method = "POST"): Promise<Resp
   }
 }
 
-async function failure(response: Response | null): Promise<AuthFailure> {
+export async function failure(response: Response | null): Promise<AuthFailure> {
   if (!response) return { ok: false, code: "network_error", message: unexpected };
   const data = (await response.json().catch(() => null)) as {
     code?: unknown;
@@ -110,6 +117,8 @@ export const httpAuthClient: AuthClient = {
 // Mock da seção 7 do contrato: as mesmas regras viraram os testes da API no M0-07.
 export const mockCode = "000000";
 const expiredCode = "999999";
+// CPF fictício que o mock recusa, como a API faz com um CPF que não pode abrir conta.
+export const mockRefusedCpf = "12345678909";
 const attemptLimit = 5;
 
 export function createMockAuthClient(): AuthClient {
@@ -130,7 +139,7 @@ export function createMockAuthClient(): AuthClient {
       attempts.set(email, 0);
       return { ok: true, resendInSeconds: 60 };
     },
-    async verify({ email, code, consent }) {
+    async verify({ email, code, consent, cpf }) {
       const used = attempts.get(email) ?? 0;
       if (used >= attemptLimit) {
         return fail("too_many_attempts", "Muitas tentativas. Peça um novo código.");
@@ -145,6 +154,18 @@ export function createMockAuthClient(): AuthClient {
       const isNewUser = email.startsWith("novo");
       if (isNewUser && !consent) {
         return fail("consent_required", "Para criar a conta, aceite os termos.");
+      }
+      if (isNewUser && !cpf) {
+        return fail("cpf_required", "Para criar a conta, informe o seu CPF.");
+      }
+      if (isNewUser && cpf === mockRefusedCpf) {
+        attempts.set(email, used + 1);
+        return used + 1 >= attemptLimit
+          ? fail("too_many_attempts", "Muitas tentativas. Peça um novo código.")
+          : fail(
+              "signup_refused",
+              "Não deu para criar a conta com esses dados. Confira o CPF e tente de novo. Se continuar, fale com o suporte.",
+            );
       }
       attempts.delete(email);
       return {
@@ -168,5 +189,13 @@ export function createMockAuthClient(): AuthClient {
 
 export function authClient(): AuthClient {
   const usaApi = process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_AUTH_API === "1";
-  return usaApi ? httpAuthClient : createMockAuthClient();
+  const client = usaApi ? httpAuthClient : createMockAuthClient();
+  return {
+    ...client,
+    async verify(input) {
+      const result = await client.verify(input);
+      if (result.ok) reportSignedIn();
+      return result;
+    },
+  };
 }

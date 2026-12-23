@@ -11,6 +11,8 @@ import { Card, Money, MoneyList } from "../components";
 import { copy } from "../copy";
 import { call, type Result } from "../entries/client";
 import { brDate } from "../entries/money";
+import { RumoIndexCard } from "../rumo-index/rumo-index";
+import { Alerts, type Alert } from "./alerts";
 
 interface UpcomingBill {
   id: string;
@@ -27,14 +29,8 @@ interface Summary {
   expense: number;
   surplus: number;
   owed: number;
+  debtsWithoutBalance: number;
   upcoming: UpcomingBill[];
-}
-
-/** O que o Início usa da rota de alertas (M3-03). A mensagem já vem pronta da API. */
-interface Alert {
-  kind: string;
-  level: "danger" | "warning";
-  message: string;
 }
 
 type Bill = Pick<InvoiceView, "dueOn" | "total"> & { name: string };
@@ -82,6 +78,11 @@ async function alerts(useApi: boolean): Promise<Result<Alert[]>> {
       ok: true,
       value: [
         {
+          kind: "budget_exceeded",
+          level: "danger",
+          message: "Transporte passou do limite do mês: R$ 320,00 de R$ 300,00.",
+        },
+        {
           kind: "budget_warning",
           level: "warning",
           message: "Mercado já usou 85% do limite do mês.",
@@ -112,6 +113,7 @@ export function Dashboard() {
             expense: 277_000,
             surplus: 143_000,
             owed: 63_820,
+            debtsWithoutBalance: 0,
             upcoming: [
               {
                 id: "luz",
@@ -144,20 +146,7 @@ export function Dashboard() {
   return (
     <>
       {!useApi && <p className="muted">{text.preview}</p>}
-      {warnings?.ok && warnings.value.length > 0 && (
-        <section aria-label={text.alerts}>
-          <ul className="rows">
-            {warnings.value.map((alert) => (
-              <li
-                key={alert.kind + alert.message}
-                role={alert.level === "danger" ? "alert" : undefined}
-              >
-                {alert.message}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {warnings?.ok && <Alerts alerts={warnings.value} />}
       <div className="grid">
         <Card title={text.balance} variant="hero">
           {!summary ? (
@@ -210,6 +199,7 @@ export function Dashboard() {
             <p role="alert">{free.message}</p>
           )}
         </Card>
+        <RumoIndexCard />
         <Card title={text.upcoming}>
           {!summary ? (
             <p role="status">{text.loading}</p>
@@ -250,18 +240,29 @@ export function Dashboard() {
           {!summary ? (
             <p role="status">{text.loading}</p>
           ) : summary.ok ? (
-            <MoneyList
-              entries={[
-                { label: text.income, cents: summary.value.income, positive: true },
-                { label: text.expense, cents: summary.value.expense },
-                { label: text.remaining, cents: summary.value.surplus },
-                { label: text.owed, cents: summary.value.owed },
-              ]}
-            />
+            <>
+              <MoneyList
+                entries={[
+                  { label: text.income, cents: summary.value.income, positive: true },
+                  { label: text.expense, cents: summary.value.expense },
+                  { label: text.remaining, cents: summary.value.surplus },
+                  // Só dívidas sem saldo informado: zero seria mentira.
+                  ...(summary.value.owed === 0 && summary.value.debtsWithoutBalance > 0
+                    ? []
+                    : [{ label: text.owed, cents: summary.value.owed }]),
+                ]}
+              />
+              {summary.value.owed === 0 && summary.value.debtsWithoutBalance > 0 && (
+                <p>
+                  {text.owed}: <strong>{text.owedUnknown}</strong>
+                </p>
+              )}
+              {summary.value.debtsWithoutBalance > 0 && (
+                <p>{text.debtsWithoutBalance(summary.value.debtsWithoutBalance)}</p>
+              )}
+            </>
           ) : (
-            <Link className="auth-link" href="/entrar">
-              {text.signIn}
-            </Link>
+            <p role="alert">{summary.message}</p>
           )}
         </Card>
       </div>

@@ -27,7 +27,7 @@ const oneCategoryField = {
 };
 
 /** Registrar gasto ou entrada à mão (RF-LAN-01), pago ou a pagar com vencimento (RF-LAN-07). */
-const CreateEntryFields = z.strictObject({
+export const CreateEntryFields = z.strictObject({
   kind: z.enum(["income", "expense"]),
   amount: Amount,
   /** Data de competência (`AAAA-MM-DD`). */
@@ -72,17 +72,34 @@ export const UpdateEntryBody = UpdateEntryFields.refine(
   oneCategoryField,
 );
 
+/** Valor da busca na query string, em centavos (vem como texto). */
+const SearchAmount = z.coerce.number().int().min(1).max(999_999_999_999);
+
 /** Lista paginada (RNF-API-08), do mais novo para o mais antigo. `trash=true` mostra a lixeira. */
-export const ListEntriesQuery = z.strictObject({
+const ListEntriesFields = z.strictObject({
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
   accountId: z.uuid().optional(),
   /** Só os lançamentos com esta tag (RF-LAN-09). */
   tagId: z.uuid().optional(),
+  /** Só os lançamentos gerados por esta conta recorrente (RF-LAN-06). */
+  recurrenceId: z.uuid().optional(),
   trash: z.enum(["true", "false"]).optional(),
+  /** Busca por texto (RF-BUS-01): na descrição ou no nome da categoria, sem diferença de maiúscula. */
+  q: z.string().trim().min(1, "Digite o que quer buscar").max(100).optional(),
+  /** Busca por valor (RF-BUS-01), em centavos: o valor do lançamento entre `amountMin` e `amountMax`. */
+  amountMin: SearchAmount.optional(),
+  amountMax: SearchAmount.optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
   cursor: z.string().max(200).optional(),
 });
+export const ListEntriesQuery = ListEntriesFields.refine(
+  (query) =>
+    query.amountMin === undefined ||
+    query.amountMax === undefined ||
+    query.amountMin <= query.amountMax,
+  { message: "O valor mínimo tem que ser menor ou igual ao máximo", path: ["amountMax"] },
+);
 
 /** Exportar em CSV (RF-LAN-12): o mesmo filtro da lista, sem página. Sem período, vai tudo. */
 export const ExportEntriesQuery = z.strictObject({
@@ -152,6 +169,9 @@ export interface EntryView {
    * por `PATCH /v1/recurrences/:id`.
    */
   recurrenceId: string | null;
+  /** Parcela de uma compra no cartão ("2 de 10"), como na fatura. `null` nos dois fora do parcelado. */
+  installmentNumber: number | null;
+  installmentCount: number | null;
   movements: { accountId: string; amount: number }[];
   /** A primeira linha da divisão (a única, quando não está dividido). */
   categoryId: string | null;

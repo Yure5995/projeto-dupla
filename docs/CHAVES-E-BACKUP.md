@@ -5,7 +5,7 @@ pessoa dona das contas (Yure).
 
 ## O que fica cifrado
 
-E-mail, e-mail novo (na troca), observações do lançamento e a resposta guardada contra envio duplicado, com
+E-mail, e-mail novo (na troca), observações do lançamento, o segredo do segundo fator do painel e a resposta guardada contra envio duplicado, com
 AES-256-GCM. Cada valor guarda o número da chave que o fechou. A lista completa, que a troca de chave percorre, é
 `ENCRYPTED_FIELDS` em `apps/api/src/common/crypto/encrypted-fields.ts`. **Campo cifrado novo (telefone, conversa
 da IA) entra nela no mesmo PR.**
@@ -14,7 +14,7 @@ da IA) entra nela no mesmo PR.**
 |---|---|---|
 | `DATA_ENCRYPTION_KEYS` | Chaves dos campos, `1:<chave>,2:<chave>` | Sim, com os passos abaixo |
 | `DATA_ENCRYPTION_CURRENT_KEY` | Número da chave usada para gravar | Sim, junto com a de cima |
-| `BLIND_INDEX_KEY` | Achar o e-mail sem abrir | **Não.** Sem ela ninguém entra na conta |
+| `BLIND_INDEX_KEY` | Achar o e-mail sem abrir e manter uma conta por CPF | **Não.** Sem ela ninguém entra na conta |
 
 Guarde as chaves também fora do Render, num gerenciador de senhas. **Backup sem a chave não serve:** os e-mails e
 as observações não abrem mais.

@@ -11,13 +11,14 @@ export type LegalDocument = {
 
 export const legalVersions = {
   terms: "2026-12-15",
-  privacy: "2026-12-18",
+  privacy: "2026-12-18.2",
 } as const;
 
 export const legalCopy = {
   draft:
     "Rascunho para revisão. O texto final será revisado antes do lançamento e pode mudar. Quando mudar, avisaremos e pediremos um novo aceite.",
   version: "Versão",
+  backToSignup: "Voltar ao cadastro",
   related: "Documentos relacionados",
   links: [
     { href: "/termos", label: "Termos de uso" },
@@ -86,13 +87,14 @@ export const privacy: LegalDocument = {
     {
       heading: "O que coletamos",
       paragraphs: [
-        "Só o necessário para o app funcionar: seu e-mail, seu nome e sua cidade (opcionais, se você informar no perfil), os registros de aceite destes documentos, os aparelhos conectados à sua conta e os dados financeiros que você mesmo cadastrar. A lista completa está na página Que dados guardamos.",
+        "Só o necessário para o app funcionar: seu e-mail, seu CPF, seu nome e sua cidade (opcionais, se você informar no perfil), os registros de aceite destes documentos, os aparelhos conectados à sua conta e os dados financeiros que você mesmo cadastrar. A lista completa está na página Que dados guardamos.",
       ],
     },
     {
       heading: "Para que usamos",
       items: [
         "Entrar na sua conta e manter você conectado com segurança.",
+        "Manter uma conta por pessoa, com o CPF.",
         "Mostrar seu nome e sua cidade no seu perfil.",
         "Calcular saldos, resumos e planos a partir do que você cadastrou.",
         "Avisar sobre segurança, como uma entrada em um aparelho novo.",
@@ -102,14 +104,15 @@ export const privacy: LegalDocument = {
     {
       heading: "Como protegemos",
       paragraphs: [
-        "Seu e-mail fica cifrado no banco de dados. Os códigos de entrada são guardados só em forma de resumo e valem por 10 minutos. Os acessos usam conexão segura (HTTPS).",
+        "Seu e-mail e seu CPF ficam cifrados no banco de dados, e o CPF aparece na tela só em parte. Os códigos de entrada são guardados só em forma de resumo e valem por 10 minutos. Os acessos usam conexão segura (HTTPS).",
       ],
     },
     {
       heading: "Com quem compartilhamos",
       paragraphs: [
         "Não vendemos seus dados. Usamos empresas que hospedam o app, enviam e-mails e armazenam o banco de dados, sempre só com o mínimo necessário para o serviço.",
-        "Qualquer envio a um parceiro só acontece com o seu consentimento, separado e que você pode revogar.",
+        "Qualquer envio a um parceiro só acontece com o seu consentimento, separado e que você pode revogar. Isso vale também para o CPF.",
+        "Seu CPF nunca é enviado ao assistente de inteligência artificial.",
       ],
     },
     {
@@ -143,10 +146,25 @@ export const storedData = {
       retention: "Enquanto a conta existir.",
     },
     {
+      name: "CPF",
+      purpose:
+        "Manter uma conta por pessoa e, só se você autorizar, encaminhar um pedido seu a um parceiro.",
+      detail:
+        "Fica cifrado e aparece na tela só em parte. Para saber se já há conta com ele, usamos um resumo feito com uma chave secreta.",
+      retention: "Enquanto a conta existir.",
+    },
+    {
       name: "Nome e cidade",
       purpose: "Mostrar no seu perfil.",
       detail: "Os dois são opcionais. Você vê, muda e apaga na aba Mais, em Seu perfil.",
       retention: "Enquanto a conta existir ou até você apagar.",
+    },
+    {
+      name: "Preferências de lembrete",
+      purpose: "Mandar os lembretes de conta a vencer e de aporte da meta só se você quiser.",
+      detail:
+        "Se cada lembrete está ligado, por onde chega e a partir de que horas. Se o último envio de um lembrete falhou, só a hora da falha, que some no próximo envio que der certo. Você muda na aba Mais, em Lembretes.",
+      retention: "Enquanto a conta existir.",
     },
     {
       name: "Aceites dos termos e da privacidade",
@@ -186,6 +204,14 @@ export const storedData = {
       purpose: "Calcular saldo, resumo do mês e planos de compra.",
       detail: "Contas, lançamentos e metas que você digitar. Não pedimos a senha do seu banco.",
       retention: "Enquanto a conta existir ou até você apagar.",
+    },
+    {
+      name: "Pedidos a parceiros",
+      purpose: "Mandar o seu pedido de contato e mostrar quem recebeu os seus dados.",
+      detail:
+        "Só existe se você pedir. Guardamos a sua autorização e, cifrado, o que foi enviado: nome, e-mail e valor da meta, e renda e dívidas se você marcar. O CPF não vai.",
+      retention:
+        "Enquanto a conta existir. Revogar não apaga o registro nem o e-mail que o parceiro já recebeu.",
     },
   ],
   labels: { purpose: "Para quê", detail: "Como", retention: "Por quanto tempo" },

@@ -9,7 +9,7 @@
   --green: #0e7a4e;
   --radius: 24px;
   font:
-    17px/1.45 Nunito,
+    17px/1.45 var(--font-nunito),
     system-ui,
     sans-serif;
   color: var(--ink);
@@ -41,6 +41,34 @@ main {
   max-width: 1000px;
   margin: auto;
   padding: 20px;
+}
+/* A barra de abas fica fixa embaixo no celular: a página reserva a altura dela no fim e ao rolar até o foco. */
+:root {
+  --tabs-height: calc(68px + env(safe-area-inset-bottom));
+}
+html:has(.shell > nav) {
+  scroll-padding-bottom: calc(var(--tabs-height) + 12px);
+}
+.shell:has(> nav) {
+  padding-bottom: var(--tabs-height);
+}
+@media (min-width: 900px) {
+  :root {
+    --tabs-height: 0px;
+  }
+  .shell {
+    display: flex;
+    align-items: flex-start;
+    max-width: 1240px;
+    margin: auto;
+  }
+  .shell > main {
+    flex: 1;
+    min-width: 0;
+  }
+  .top {
+    max-width: 1240px;
+  }
 }
 .top {
   display: flex;
@@ -501,4 +529,14 @@ small,
   .invoice-limit {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Aviso de sem internet (M7-19). */
+.offline-banner {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--pale);
+  color: var(--ink);
 }

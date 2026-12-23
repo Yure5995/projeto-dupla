@@ -1,3 +1,4 @@
+import { Cpf } from "@rumo/tipos";
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 
@@ -19,6 +20,8 @@ export const VerifyCodeBody = z.strictObject({
   code: OneTimeCode,
   rememberDevice: z.boolean(),
   consent: Consent.optional(),
+  /** Obrigatório só para criar a conta (M2-24); numa conta que já existe, é ignorado. */
+  cpf: Cpf.optional(),
 });
 
 /** Só o aplicativo manda corpo no refresh e no logout; a web usa o cookie. */

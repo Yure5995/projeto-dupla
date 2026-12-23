@@ -64,6 +64,9 @@ export function RecurrenceForm({
       accountId: field("accountId"),
       ...(field("categoryId") ? { categoryId: field("categoryId") } : {}),
       ...(field("description") ? { description: field("description") } : {}),
+      ...(kind === "expense" && data.get("isSubscription") === "on"
+        ? { isSubscription: true }
+        : {}),
       frequency,
       interval: Number(interval),
       startDate,
@@ -105,6 +108,12 @@ export function RecurrenceForm({
         categories={categories}
         amountHintId={`${id}-amount-hint`}
       />
+      {kind === "expense" && (
+        <label className={styles.choice}>
+          <input type="checkbox" name="isSubscription" />
+          {text.isSubscription}
+        </label>
+      )}
       <label>
         {text.frequency}
         <select name="frequency" defaultValue="monthly-1">

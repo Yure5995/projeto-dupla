@@ -1,12 +1,21 @@
-import { EMAIL_CONTEXT } from "../../auth/auth.constants";
+import { CPF_CONTEXT, EMAIL_CONTEXT } from "../../auth/auth.constants";
 import { Prisma } from "../../generated/prisma/client";
 import type { Bytes } from "./field-cipher";
 
 /** Observação do lançamento: presa ao espaço, então copiada para outro espaço ela não abre. */
 export const notesContext = (spaceId: string) => `entries.notes:${spaceId}`;
 
+/** Mensagem da conversa com o assistente (M5-04): presa à pessoa dona da conversa. */
+export const aiMessageContext = (userId: string) => `ai_messages.content:${userId}`;
+
 /** Resposta guardada pela chave de idempotência: presa à pessoa que fez o pedido. */
 export const storedResponseContext = (userId: string) => `idempotency_keys.response:${userId}`;
+
+/** O que foi enviado ao parceiro (M4-12): preso à pessoa. */
+export const partnerLeadContext = (userId: string) => `partner_leads.payload:${userId}`;
+
+/** Segredo do app autenticador do painel: preso à conta do admin. */
+export const totpSecretContext = (userId: string) => `admins.totp_secret:${userId}`;
 
 export interface EncryptedField {
   /** "tabela.coluna", como aparece no relatório da rotação. */
@@ -41,8 +50,12 @@ const bytesColumn = (
  */
 export const ENCRYPTED_FIELDS: readonly EncryptedField[] = [
   bytesColumn("users", "email_ciphertext", "id", () => EMAIL_CONTEXT),
+  bytesColumn("users", "cpf_ciphertext", "id", () => CPF_CONTEXT),
   bytesColumn("email_changes", "new_email_ciphertext", "user_id", () => EMAIL_CONTEXT),
   bytesColumn("entries", "notes_ciphertext", "space_id", notesContext),
+  bytesColumn("ai_messages", "content_ciphertext", "user_id", aiMessageContext),
+  bytesColumn("partner_leads", "payload_ciphertext", "user_id", partnerLeadContext),
+  bytesColumn("admins", "totp_secret_ciphertext", "user_id", totpSecretContext),
   {
     // Cifrado em base64 dentro do JSON. Linha antiga, com a resposta em objeto, não é cifrada: fica de fora.
     name: "idempotency_keys.response_body",

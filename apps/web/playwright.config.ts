@@ -8,6 +8,9 @@ const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: "e2e",
+  // O teste contra a API de verdade e a medição de velocidade têm configuração própria (e2e/api e
+  // e2e/desempenho).
+  testIgnore: ["api/**", "desempenho/**"],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

@@ -6,6 +6,7 @@ import { type Bytes, FieldCipher } from "../common/crypto/field-cipher";
 import { PrismaService } from "../database/prisma.service";
 import { type EmailChange, Prisma } from "../generated/prisma/client";
 import { Mailer } from "../mail/mailer";
+import { SecurityAuditService } from "../security-audit/security-audit.service";
 import { AuthErrors } from "./auth.errors";
 import { EMAIL_CONTEXT, MAX_ATTEMPTS } from "./auth.constants";
 import { AUTH_TEXTS as T } from "./auth.texts";
@@ -16,6 +17,8 @@ const RESEND_MS = 60_000;
 const MAX_REQUESTS_PER_DAY = 5;
 const DAY_MS = 86_400_000;
 const CODE_CONTEXT = "email_changes.code";
+/** Pedido em que um dos e-mails não saiu: não vale e não conta na espera de 60 s, só no limite do dia. */
+const NOT_SENT = "email_not_sent";
 /** Trocas vencidas aplicadas por chamada (no máximo uma por conta, na prática). */
 const APPLY_BATCH = 5;
 
@@ -49,6 +52,7 @@ export class EmailChangeService {
     private readonly prisma: PrismaService,
     private readonly cipher: FieldCipher,
     private readonly mailer: Mailer,
+    private readonly audit: SecurityAuditService,
   ) {}
 
   /**
@@ -69,7 +73,7 @@ export class EmailChangeService {
     if (recent.some((c) => c.confirmedAt && !c.completedAt && !c.cancelledAt && !c.failedReason)) {
       throw AuthErrors.emailChangePending();
     }
-    const last = recent[0];
+    const last = recent.find((c) => c.failedReason !== NOT_SENT);
     if (last) {
       const wait = RESEND_MS - (now.getTime() - last.createdAt.getTime());
       if (wait > 0) throw AuthErrors.tooManyRequests(Math.ceil(wait / 1000));
@@ -100,6 +104,14 @@ export class EmailChangeService {
           codesExpireAt: new Date(now.getTime() + EMAIL_CHANGE_CODE_TTL_SECONDS * 1000),
         },
       });
+      await this.audit.record(
+        {
+          kind: "contact_change_requested",
+          userId,
+          details: { contact: "email", changeId: created.id },
+        },
+        tx,
+      );
       return tx.emailChange.update({
         where: { id: created.id },
         data: {
@@ -114,9 +126,21 @@ export class EmailChangeService {
       });
     });
 
-    await this.mailer.sendEmailChangeCode(oldEmail, oldCode, newEmail);
-    if (inUse) await this.mailer.sendAccountNotice(newEmail, T.noticeEmailAlreadyHasAccount);
-    else await this.mailer.sendEmailChangeCode(newEmail, newCode, newEmail);
+    try {
+      await this.mailer.sendEmailChangeCode(oldEmail, oldCode, newEmail);
+      if (inUse) await this.mailer.sendAccountNotice(newEmail, T.noticeEmailAlreadyHasAccount);
+      else await this.mailer.sendEmailChangeCode(newEmail, newCode, newEmail);
+    } catch (error) {
+      // No log, só o tipo do erro: nada da pessoa (RNF-SEG-39). A resposta é a mesma nos dois casos.
+      this.logger.error(
+        `Código da troca de e-mail não foi enviado: ${error instanceof Error ? error.name : "erro"}`,
+      );
+      await this.prisma.emailChange.updateMany({
+        where: { id: change.id, confirmedAt: null, cancelledAt: null },
+        data: { cancelledAt: new Date(), failedReason: NOT_SENT },
+      });
+      throw AuthErrors.codeNotSent();
+    }
     this.logger.log({ changeId: change.id }, "Troca de e-mail pedida.");
     return { expiresInSeconds: EMAIL_CHANGE_CODE_TTL_SECONDS };
   }
@@ -150,11 +174,21 @@ export class EmailChangeService {
     }
 
     const effectiveAt = new Date(now.getTime() + EMAIL_CHANGE_WAIT_MS);
-    const marked = await this.prisma.emailChange.updateMany({
-      where: { id: change.id, confirmedAt: null, cancelledAt: null },
-      data: { confirmedAt: now, effectiveAt, confirmedSessionId: sessionId },
+    await this.prisma.$transaction(async (tx) => {
+      const marked = await tx.emailChange.updateMany({
+        where: { id: change.id, confirmedAt: null, cancelledAt: null },
+        data: { confirmedAt: now, effectiveAt, confirmedSessionId: sessionId },
+      });
+      if (marked.count === 0) throw AuthErrors.emailChangeNotFound();
+      await this.audit.record(
+        {
+          kind: "contact_change_confirmed",
+          userId: change.userId,
+          details: { contact: "email", changeId: change.id },
+        },
+        tx,
+      );
     });
-    if (marked.count === 0) throw AuthErrors.emailChangeNotFound();
 
     const { oldEmail, newEmail } = await this.emails(change.userId, change.newEmailCiphertext);
     const message = T.noticeEmailChangeScheduled(newEmail, when(effectiveAt));
@@ -191,9 +225,19 @@ export class EmailChangeService {
       where: { userId, cancelledAt: null, completedAt: null, failedReason: null },
     });
     if (open.length === 0) throw AuthErrors.emailChangeNotFound();
-    await this.prisma.emailChange.updateMany({
-      where: { id: { in: open.map((c) => c.id) }, cancelledAt: null, completedAt: null },
-      data: { cancelledAt: new Date() },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.emailChange.updateMany({
+        where: { id: { in: open.map((c) => c.id) }, cancelledAt: null, completedAt: null },
+        data: { cancelledAt: new Date() },
+      });
+      await this.audit.record(
+        {
+          kind: "contact_change_cancelled",
+          userId,
+          details: { contact: "email", changeIds: open.map((c) => c.id) },
+        },
+        tx,
+      );
     });
     const scheduled = open.find((c) => c.confirmedAt);
     if (scheduled) {
@@ -265,6 +309,14 @@ export class EmailChangeService {
           },
           data: { revokedAt: new Date(), revokedReason: "email_changed" },
         });
+        await this.audit.record(
+          {
+            kind: "contact_change_completed",
+            userId: change.userId,
+            details: { contact: "email", changeId: change.id },
+          },
+          tx,
+        );
         return true;
       });
       if (!applied) return;

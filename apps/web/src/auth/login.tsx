@@ -1,15 +1,19 @@
 "use client";
 
-import { Consent } from "@rumo/tipos";
+import { Consent, Cpf } from "@rumo/tipos";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Card } from "../components";
 import { legalVersions } from "../legal/content";
 import { authClient, type AuthFailure } from "./client";
 import { authCopy as text } from "./copy";
-import { clearDiagnosisDraft } from "../diagnosis/draft";
+import { clearLogin, readLogin, saveCodeSent, saveConsentStep } from "./login-draft";
+import { diagnosisCopy } from "../diagnosis/copy";
+import { clearDiagnosisDraft, hasOpenDiagnosis } from "../diagnosis/draft";
+import { clearOfflineData } from "../offline/clear";
+import { useReady } from "../ready";
 
-// Fluxo da D-05 e do docs/CONTRATO-LOGIN.md: e-mail → código → aceite (só conta nova) → dentro.
+// Fluxo da D-05 e do docs/CONTRATO-LOGIN.md: e-mail → código → CPF e aceite (só conta nova) → dentro.
 type Pending = { email: string; remember: boolean };
 type View =
   | { phase: "email" }
@@ -22,6 +26,14 @@ const pendingOf = ({ email, remember }: Pending): Pending => ({ email, remember 
 
 // Erros em que o código não serve mais: a pessoa precisa pedir outro (contrato, seção 3).
 const deadCode = new Set(["code_expired", "too_many_attempts"]);
+
+// Erros do cadastro que a pessoa resolve na própria tela do aceite: o código continua valendo.
+const signupErrors = new Set(["cpf_required", "signup_refused", "validation_failed"]);
+
+/** Espera na tela para pedir o código com outro e-mail (#366). Para o mesmo, vale o tempo da API. */
+const OTHER_EMAIL_SECONDS = 10;
+
+const normalize = (email: string) => email.trim().toLowerCase();
 
 function useClock(deadline: number) {
   const [now, setNow] = useState(() => Date.now());
@@ -42,10 +54,32 @@ export function Login() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
-  // Momento a partir do qual dá para pedir código de novo (reenvio ou 429 com Retry-After).
-  const [waitUntil, setWaitUntil] = useState(0);
+  const ready = useReady();
+  // Momento a partir do qual dá para pedir código de novo (reenvio ou 429 com Retry-After): um por
+  // e-mail, e um curto para qualquer outro, para quem só corrigiu o endereço.
+  const [holds, setHolds] = useState<{ byEmail: Record<string, number>; other: number }>({
+    byEmail: {},
+    other: 0,
+  });
+  const [typedEmail, setTypedEmail] = useState("");
+  const waitEmail = view.phase === "email" ? normalize(typedEmail) : view.email;
+  const waitUntil = Math.max(holds.byEmail[waitEmail] ?? 0, holds.other);
   const now = useClock(waitUntil);
   const wait = Math.max(0, Math.ceil((waitUntil - now) / 1000));
+
+  // Volta para a etapa em que a pessoa estava antes de abrir os termos ou recarregar.
+  useEffect(() => {
+    const saved = readLogin();
+    if (!saved) return;
+    const pending = { email: saved.email, remember: saved.remember };
+    if (saved.code) {
+      setView({ phase: "consent", code: saved.code, ...pending });
+      setStatus(text.consentRequired);
+    } else {
+      setView({ phase: "verify", locked: false, ...pending });
+      setStatus(text.codeAlreadySent(saved.email));
+    }
+  }, []);
 
   function show(next: View, announcement = "") {
     setError("");
@@ -53,10 +87,18 @@ export function Login() {
     setView(next);
   }
 
-  function fail(result: AuthFailure) {
+  function hold(email: string, seconds: number) {
+    const start = Date.now();
+    setHolds((current) => ({
+      byEmail: { ...current.byEmail, [email]: start + seconds * 1000 },
+      other: start + Math.min(seconds, OTHER_EMAIL_SECONDS) * 1000,
+    }));
+  }
+
+  function fail(result: AuthFailure, email?: string) {
     setStatus("");
     setError(result.message);
-    if (result.retryAfter) setWaitUntil(Date.now() + result.retryAfter * 1000);
+    if (result.retryAfter && email) hold(email, result.retryAfter);
   }
 
   async function sendCode(from: Pending, announcement: string) {
@@ -64,23 +106,25 @@ export function Login() {
     setBusy(true);
     const result = await client.requestCode(pending.email);
     setBusy(false);
-    if (!result.ok) return fail(result);
-    setWaitUntil(Date.now() + result.resendInSeconds * 1000);
+    if (!result.ok) return fail(result, pending.email);
+    hold(pending.email, result.resendInSeconds);
+    saveCodeSent(pending.email, pending.remember);
     show({ phase: "verify", locked: false, ...pending }, announcement);
   }
 
   function requestCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const email = form.querySelector<HTMLInputElement>("#login-email")?.value.trim().toLowerCase();
+    const email = normalize(form.querySelector<HTMLInputElement>("#login-email")?.value ?? "");
     const remember = form.querySelector<HTMLInputElement>("#remember-device")?.checked ?? false;
     if (!email) return;
     void sendCode({ email, remember }, text.codeSent(email));
   }
 
-  async function verify(from: Pending, code: string, withConsent: boolean) {
+  // `cpf` só vem da tela do cadastro, junto com o aceite. Não fica guardado no estado da tela.
+  async function verify(from: Pending, code: string, cpf?: string) {
     const pending = pendingOf(from);
-    const consent = withConsent
+    const consent = cpf
       ? Consent.parse({
           termsVersion: legalVersions.terms,
           privacyVersion: legalVersions.privacy,
@@ -92,25 +136,29 @@ export function Login() {
       email: pending.email,
       code,
       rememberDevice: pending.remember,
-      ...(consent ? { consent } : {}),
+      ...(consent && cpf ? { consent, cpf } : {}),
     });
     setBusy(false);
     if (result.ok) {
+      clearLogin();
       const message = result.isNewUser ? text.accountCreated : text.signedIn;
       return show({ phase: "complete", isNewUser: result.isNewUser, ...pending }, message);
     }
     // Conta nova: o código não é gasto, e o mesmo verify volta com o aceite.
     if (result.code === "consent_required") {
+      saveConsentStep(code);
       return show({ phase: "consent", code, ...pending }, text.consentRequired);
     }
+    if (cpf && signupErrors.has(result.code)) return fail(result);
+    if (deadCode.has(result.code)) clearLogin();
     setView({ phase: "verify", locked: deadCode.has(result.code), ...pending });
-    fail(result);
+    fail(result, pending.email);
   }
 
   function submitCode(event: FormEvent<HTMLFormElement>, pending: Pending) {
     event.preventDefault();
     const input = event.currentTarget.querySelector<HTMLInputElement>("#login-code");
-    if (input) void verify(pending, input.value, false);
+    if (input) void verify(pending, input.value);
   }
 
   function accept(event: FormEvent<HTMLFormElement>, pending: Pending & { code: string }) {
@@ -122,16 +170,31 @@ export function Login() {
       setError(text.consentMissing);
       return;
     }
-    void verify(pending, pending.code, true);
+    const cpf = Cpf.safeParse(form.querySelector<HTMLInputElement>("#signup-cpf")?.value ?? "");
+    if (!cpf.success) {
+      setError(text.cpfInvalid);
+      return;
+    }
+    setError("");
+    void verify(pending, pending.code, cpf.data);
   }
 
   async function logout() {
     setBusy(true);
     const result = await client.logout();
+    // Os dados guardados para abrir sem internet saem mesmo se a saída falhar (M7-19).
+    await clearOfflineData();
     setBusy(false);
     if (!result.ok) return fail(result);
     clearDiagnosisDraft();
+    setTypedEmail("");
     show({ phase: "email" }, text.signedOut);
+  }
+
+  function changeEmail() {
+    clearLogin();
+    setTypedEmail("");
+    show({ phase: "email" });
   }
 
   const errorProps = error ? { "aria-describedby": "auth-error" } : {};
@@ -155,6 +218,7 @@ export function Login() {
                 required
                 placeholder={text.emailPlaceholder}
                 maxLength={254}
+                onChange={(event) => setTypedEmail(event.target.value)}
                 {...errorProps}
               />
             </label>
@@ -162,7 +226,7 @@ export function Login() {
               <input type="checkbox" id="remember-device" />
               {text.keep}
             </label>
-            <button type="submit" disabled={busy || wait > 0}>
+            <button type="submit" disabled={!ready || busy || wait > 0}>
               {busy ? text.sending : wait > 0 ? text.retryIn(wait) : text.request}
             </button>
           </form>
@@ -205,21 +269,30 @@ export function Login() {
             <p>{text.consentIntro}</p>
             <ul className="consent-links">
               <li>
-                <Link href="/termos" target="_blank" rel="noopener">
-                  {text.termsLink}
-                </Link>
+                <Link href="/termos">{text.termsLink}</Link>
               </li>
               <li>
-                <Link href="/privacidade" target="_blank" rel="noopener">
-                  {text.privacyLink}
-                </Link>
+                <Link href="/privacidade">{text.privacyLink}</Link>
               </li>
               <li>
-                <Link href="/meus-dados" target="_blank" rel="noopener">
-                  {text.dataLink}
-                </Link>
+                <Link href="/meus-dados">{text.dataLink}</Link>
               </li>
             </ul>
+            <label>
+              {text.cpf}
+              <input
+                id="signup-cpf"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={14}
+                required
+                aria-describedby={error ? "cpf-purpose auth-error" : "cpf-purpose"}
+              />
+            </label>
+            <p id="cpf-purpose" className="muted">
+              {text.cpfPurpose}
+            </p>
             <label className="auth-check">
               <input type="checkbox" id="accept-terms" required {...errorProps} />
               {text.acceptTerms}
@@ -237,6 +310,11 @@ export function Login() {
           <div className="auth-actions">
             <p>{text.signedInAs(view.email)}</p>
             <p>{view.remember ? text.remembered : text.notRemembered}</p>
+            {hasOpenDiagnosis() && (
+              <Link className="auth-link" href="/diagnostico">
+                {diagnosisCopy.resume}
+              </Link>
+            )}
             <button type="button" disabled={busy} onClick={() => void logout()}>
               {text.logout}
             </button>
@@ -248,7 +326,7 @@ export function Login() {
           </p>
         )}
         {(view.phase === "verify" || view.phase === "consent") && (
-          <button className="auth-back" type="button" onClick={() => show({ phase: "email" })}>
+          <button className="auth-back" type="button" onClick={changeEmail}>
             {text.back}
           </button>
         )}

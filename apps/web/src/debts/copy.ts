@@ -1,6 +1,8 @@
 export const debtCopy = {
   title: "Dívidas",
   loading: "Carregando dívidas…",
+  emptyTitle: "Sem dívidas",
+  summary: "Suas dívidas no mês",
   empty: "Nenhuma dívida cadastrada no diagnóstico.",
   retry: "Tentar novamente",
   unknown: "Não informado",
@@ -8,6 +10,8 @@ export const debtCopy = {
   income: "Renda recebida neste mês",
   total: "Total das parcelas mensais",
   share: "Peso na renda",
+  shareLabel: (name: string) => `Peso de ${name} na renda`,
+  totalShareLabel: "Peso de todas as parcelas na renda",
   highest: "Maior taxa mensal conhecida",
   payment: "Parcela mensal",
   installments: "Parcelas restantes",
