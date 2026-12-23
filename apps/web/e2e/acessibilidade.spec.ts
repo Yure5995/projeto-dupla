@@ -27,6 +27,8 @@ const pages = [
   { path: "/lembretes", name: "Lembretes" },
   { path: "/seguranca", name: "Segurança" },
   { path: "/entrar", name: "Entrar" },
+  { path: "/termos", name: "Termos de uso" },
+  { path: "/privacidade", name: "Política de privacidade" },
   { path: "/sem-internet", name: "Sem internet" },
   // Os outros passos do painel (cadastro com QR code e tela de dentro) passam pelo axe em painel.spec.ts.
   { path: "/painel", name: "Entrada do painel" },
@@ -35,6 +37,7 @@ const pages = [
 for (const { path, name } of pages) {
   test(`${name} (${path}) não tem falha de acessibilidade`, async ({ page }) => {
     await page.goto(path);
+    await expect(page).toHaveURL((url) => url.pathname === path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     // Espera os dados de exemplo carregarem, para o axe ver a tela pronta.
     await expect(page.getByText("Carregando…")).toHaveCount(0);
