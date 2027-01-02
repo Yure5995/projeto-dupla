@@ -1,19 +1,25 @@
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#eef5ff, #101827);
-  --paper: light-dark(#fff, #172338);
-  --line: light-dark(#d6e3f5, #465876);
-  --ink: light-dark(#14213d, #eef4ff);
-  --muted: light-dark(#4a5672, #bdcbe2);
-  --blue: light-dark(#1f5bd8, #a3c5ff);
-  --pale: light-dark(#dce8ff, #263b60);
-  --green: light-dark(#0e7a4e, #81e0ad);
-  --on-primary: light-dark(#fff, #13223d);
-  --danger: light-dark(#b3361f, #ffad9d);
-  --danger-bg: light-dark(#ffe4dc, #40282a);
-  --success-bg: light-dark(#e6f6ee, #17392f);
-  --warning: light-dark(#785000, #ffcd76);
-  --warning-bg: light-dark(#fff1c7, #3c301d);
+  --bg: light-dark(#f3f5f1, #000);
+  --paper: light-dark(#fff, #121413);
+  --line: light-dark(#e1e6e0, #2d322f);
+  --ink: light-dark(#10231b, #f3f6f4);
+  --muted: light-dark(#52615a, #a9b2ad);
+  /* `--blue` é a cor primária. O nome ficou do tema antigo; hoje ela é verde. */
+  --blue: light-dark(#0e5a3c, #3fd98b);
+  --pale: light-dark(#e3f1e8, #0e2c1d);
+  --green: light-dark(#0e5a3c, #3fd98b);
+  --on-primary: light-dark(#fff, #00210f);
+  --danger: light-dark(#b4441a, #ff9c88);
+  --danger-bg: light-dark(#fbede7, #34170f);
+  --success-bg: light-dark(#e3f1e8, #0e2c1d);
+  --warning: light-dark(#7a5200, #f2ce68);
+  --warning-bg: light-dark(#f2f7dc, #282108);
+  /* Cartão de destaque: verde cheio no claro; no escuro, quase preto com fio e número verdes. */
+  --hero: light-dark(#0e5a3c, #0b100d);
+  --hero-line: light-dark(#0e5a3c, rgb(63 217 139 / 34%));
+  --hero-text: light-dark(#fff, #f3f6f4);
+  --hero-value: light-dark(#fff, #3fd98b);
 }
 
 :root[data-theme="light"] {
@@ -22,6 +28,11 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 
 .top {
@@ -52,9 +63,21 @@
   outline-offset: 2px;
 }
 
-.quick-entry,
+.hero {
+  background: var(--hero);
+  border-color: var(--hero-line);
+}
+
 .hero,
-.hero small,
+.hero small {
+  color: var(--hero-text);
+}
+
+.hero .total {
+  color: var(--hero-value);
+}
+
+.quick-entry,
 .auth-preview button[type="submit"],
 .card-form button[type="submit"] {
   color: var(--on-primary);
