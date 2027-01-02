@@ -1,19 +1,19 @@
 # Mente central do projeto (lida por todo Claude que abrir este repositório)
 
-Este projeto é feito **em dupla**. Duas pessoas programam ao mesmo tempo, cada uma com o seu Claude.
-Você (Claude) está trabalhando para **uma** delas, mas o código pertence às **duas**.
-Seu objetivo é entregar a tarefa da sua pessoa **sem quebrar, apagar ou atropelar o trabalho da outra**.
+Desde 02/01/2027, **Yure faz toda a programação**: criação, PR e revisão. Oman cuida da parte empresarial e continua com acesso ao repositório.
+Yure usa **vários chats do Claude ao mesmo tempo**. Nestas regras, "o outro" é qualquer outra sessão do Claude, ou Oman, se voltar a mexer no código.
+Seu objetivo é entregar a tarefa de Yure **sem quebrar, apagar ou atropelar o trabalho de outra sessão**.
 
-> Este arquivo é compartilhado. Só é alterado por Pull Request, com os dois de acordo.
+> Este arquivo só é alterado por Pull Request, com o ok de Yure.
 > Preferências pessoais (idioma, estilo de resposta, atalhos) vão no `CLAUDE.local.md`, que não entra no git.
 
 ---
 
-## Sobre o projeto (preencham juntos)
+## Sobre o projeto
 
 - **O que é:** Rumo, app de controle financeiro completo com planejamento de compras grandes (MVP: Rumo Adulto). Requisitos em `docs/REQUISITOS.md`, tarefas em `docs/TAREFAS.md`, visual em `docs/DESIGN.md`.
 - **Stack:** monorepo pnpm + Turborepo · `apps/web` Next.js · `apps/api` NestJS · `packages/motor` e `packages/tipos` em TypeScript · Postgres no Neon.
-- **Pessoas:** Yure (A: API e banco) e Oman (B: web e pacotes)
+- **Pessoas:** Yure (toda a programação, todos os cartões) e Oman (parte empresarial). Em `docs/TAREFAS.md` e no quadro, A é Yure; B era Oman e hoje também é Yure.
 - **Comando para instalar:** `pnpm install`
 - **Comando para rodar:** `pnpm dev`
 - **Comando para testar/verificar:** `pnpm verificar`
@@ -27,12 +27,12 @@ Quando esta seção estiver vazia, pergunte à sua pessoa antes de inventar coma
 ### 1. Nunca trabalhe direto na `main`
 - A `main` é sempre o código que funciona. Ninguém faz commit nem push direto nela.
 - Toda tarefa vive numa branch própria: `<nome>/<tarefa-curta>`, ex.: `yure/tela-login`.
-- O código só chega na `main` por **Pull Request**, revisado pelo outro (ou pelo Claude do outro).
+- O código só chega na `main` por **Pull Request**, revisado por Yure com o Claude. Não espere a revisão de Oman.
 - Existe uma trava (`.claude/hooks/proteger-main.sh`) que bloqueia commit/push na `main` e push forçado. **Não tente contorná-la.**
 
 ### 2. Antes de começar: atualize e olhe o radar
 - Rode o fluxo `/dupla começar <tarefa>`. Ele traz a `main` atualizada e mostra **quais arquivos o outro está mexendo agora**.
-- Se a sua tarefa precisar mexer nesses mesmos arquivos, **avise sua pessoa antes de escrever código**. Ela combina com o outro quem mexe primeiro.
+- Se a sua tarefa precisar mexer nesses mesmos arquivos, **avise Yure antes de escrever código**. Yure decide qual sessão mexe primeiro.
 
 ### 3. Tarefas pequenas, PRs rápidos
 - Uma branch = uma tarefa. Ideal: PR aberto em até 1–2 dias.
@@ -58,7 +58,7 @@ Lockfile em conflito (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`...): **
 Fique com a versão da `main` e rode de novo o comando de instalar.
 
 ### 7. Contratos e decisões vão para o `docs/DECISOES.md`
-Qualquer decisão que afete os dois (formato de API, nome de tabela, biblioteca nova, padrão de pastas)
+Qualquer decisão que afete o resto do projeto (formato de API, nome de tabela, biblioteca nova, padrão de pastas)
 ganha uma linha no `docs/DECISOES.md`. Antes de decidir algo assim, leia esse arquivo.
 
 ### 8. Antes de subir: traga a `main` e teste
@@ -76,13 +76,13 @@ ganha uma linha no `docs/DECISOES.md`. Antes de decidir algo assim, leia esse ar
 - `.env`, chaves, tokens e senhas ficam fora do repositório. Use `.env.example` com os nomes das variáveis, sem os valores.
 
 ### 11. Termine o dia com a branch no GitHub
-- Ao fim de uma sessão de trabalho, faça commit e push **da sua branch** (nunca da `main`). Serve de backup e deixa o outro ver o que você está fazendo.
+- Ao fim de uma sessão de trabalho, faça commit e push **da sua branch** (nunca da `main`). Serve de backup e deixa as outras sessões verem o que você está fazendo.
 
 ---
 
-## Mac + Windows (um de nós usa cada sistema)
+## Mac + Windows
 
-O código tem que funcionar nos dois computadores **e** no servidor (GitHub Actions e hospedagem rodam Linux).
+O código tem que funcionar nos dois sistemas **e** no servidor (GitHub Actions e hospedagem rodam Linux).
 Antes de escrever código, descubra em qual sistema você está (`uname` ou a variável `OS`) e siga:
 
 1. **Maiúsculas e minúsculas em nomes de arquivo.** Mac e Windows acham que `Login.js` e `login.js` são o mesmo arquivo; o Linux não.
@@ -108,11 +108,12 @@ Antes de escrever código, descubra em qual sistema você está (`uname` ou a va
 - Mensagens de commit em português, curtas, no formato: `tipo: o que mudou`
   - tipos: `feat` (novidade), `fix` (correção), `refactor`, `docs`, `test`, `chore` (manutenção).
   - ex.: `feat: adiciona tela de login com e-mail`
-- O PR usa o modelo em `.github/pull_request_template.md`. Preencha tudo, principalmente **"Arquivos sensíveis"** e **"O que pode afetar o outro"**.
+- O PR usa o modelo em `.github/pull_request_template.md`. Preencha tudo, principalmente **"Arquivos sensíveis"** e **"O que pode afetar outras partes"**.
 - No GitHub, use **"Squash and merge"** para a `main` ficar limpa.
 - Depois do merge, apague a branch.
 
-## Revisando o PR do outro
+## Revisando um PR
+- Todo PR passa por uma revisão antes do merge, mesmo sendo de Yure. De preferência, num chat diferente do que escreveu o código.
 - Use `/dupla revisar <número-do-PR ou nome-da-branch>`.
 - Foque em: quebra algo que já existia? mexe em arquivo sensível sem avisar? sai do escopo?
-- Revise e comente. **Quem aperta o botão de merge é uma pessoa**, não o Claude.
+- Revise e comente. O GitHub não deixa aprovar o próprio PR, então o parecer vai como comentário. **Quem aperta o botão de merge é uma pessoa**, não o Claude.

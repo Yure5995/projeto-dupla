@@ -2,12 +2,12 @@
 <!-- 1 a 3 frases -->
 
 ## Como testar
-<!-- passos para o outro conferir -->
+<!-- passos para conferir -->
 
 ## Arquivos sensíveis tocados 🔒
 <!-- dependências/lockfile, banco/migrações, configs, rotas, tipos compartilhados, CLAUDE.md, .claude/, .github/ — ou "nenhum" -->
 
-## O que pode afetar o outro ⚠️
+## O que pode afetar outras partes ⚠️
 <!-- funções, componentes, rotas ou tabelas que mudaram de comportamento — ou "nada" -->
 
 ## Checklist

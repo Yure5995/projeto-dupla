@@ -1,5 +1,7 @@
 # Como começar (para os dois)
 
+> **Desde 02/01/2027, Yure faz toda a programação.** Este guia foi escrito para duas pessoas e continua valendo para preparar um computador (seção 4) e para os comandos do dia a dia (seção 5). As regras atuais estão no `CLAUDE.md`.
+
 Este kit faz o Claude de cada um seguir as mesmas regras, para vocês programarem ao mesmo tempo sem atropelar um ao outro.
 Tudo fica **dentro do repositório**, então quem clonar já recebe tudo, inclusive o Claude Code na nuvem (claude.ai/code), que clona do GitHub.
 
