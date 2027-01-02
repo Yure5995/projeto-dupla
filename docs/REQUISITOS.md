@@ -276,7 +276,7 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 - [ ] **RF-IDE-07** 🟡 Aviso de preço · Avisa quando um produto subiu desde a última compra. (D-18)
 - [ ] **RF-IDE-08** Assinaturas esquecidas · Soma as assinaturas e pergunta se a pessoa ainda usa.
 - [ ] **RF-IDE-09** 🟡 "Posso comprar?" · Mostra o efeito da compra no mês e na meta. (D-18)
-- [ ] **RF-IDE-10** À vista ou parcelado · Compara o desconto à vista com as parcelas.
+- [x] **RF-IDE-10** À vista ou parcelado · Compara o desconto à vista com as parcelas.
 - [ ] **RF-IDE-11** Economia que vira meta · Gastou menos que o normal: oferece registrar a diferença como aporte.
 - [ ] **RF-IDE-12** "E se eu guardar mais?" · Mostra na hora a nova data da meta.
 - [ ] **RF-IDE-13** Custo real do bem · Soma seguro, IPVA, combustível e manutenção à parcela.
@@ -322,14 +322,14 @@ As 84 ideias do [IDEIAS-MVP.md](IDEIAS-MVP.md), todas no MVP. O número do códi
 
 **Carro e moto**
 - [ ] **RF-IDE-45** 🟡 Custo por km · Foto da bomba: mostra quanto custa rodar. (D-18)
-- [ ] **RF-IDE-46** Álcool ou gasolina · Responde pelo consumo real do carro.
+- [x] **RF-IDE-46** Álcool ou gasolina · Responde pelo consumo real do carro.
 - [ ] **RF-IDE-47** Agenda do carro · IPVA, licenciamento, seguro e revisão.
 - [ ] **RF-IDE-48** Ter carro ou andar de app · Compara pelo uso da pessoa.
 - [ ] **RF-IDE-49** Ajudante do usado · O que olhar e perguntar antes de comprar.
 
 **Casa**
 - [ ] **RF-IDE-50** Alugar ou comprar · Compara com os números da pessoa.
-- [ ] **RF-IDE-51** Até quanto posso pagar · Valor de imóvel que cabe na renda.
+- [x] **RF-IDE-51** Até quanto posso pagar · Valor de imóvel que cabe na renda.
 - [ ] **RF-IDE-52** Reforma sem susto · Orçamento por etapa.
 - [ ] **RF-IDE-53** Custo da mudança · Caução, frete e móveis.
 - [ ] **RF-IDE-54** Vilões da luz · Quais aparelhos mais pesam na conta.
