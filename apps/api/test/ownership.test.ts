@@ -751,6 +751,20 @@ const cases: Record<string, Case> = {
     expect(anaAccounts.body.items.find((a: { id: string }) => a.id === accountId).balance).toBe(
       95_000,
     );
+    // A loja com o mesmo nome é outra na Bia: o nome só vale dentro do espaço de cada pessoa (#441).
+    const sameStore = (user: TestUser, id: string) =>
+      user.post("/v1/entries").send({
+        kind: "expense",
+        amount: 1,
+        date: "2026-12-01",
+        accountId: id,
+        storeName: "Mercado da esquina",
+      });
+    const anaStore = (await sameStore(ana, accountId)).body.store as { id: string };
+    const biaStore = (await sameStore(bia, biaAccount.body.id)).body.store as { id: string };
+    expect(anaStore.id).toBeTruthy();
+    expect(biaStore.id).toBeTruthy();
+    expect(biaStore.id).not.toBe(anaStore.id);
   },
 
   "PATCH /v1/entries/:id": async (ana, bia) => {
@@ -759,8 +773,17 @@ const cases: Record<string, Case> = {
       .patch(`/v1/entries/${entry.id}`)
       .send({ version: entry.version, amount: 1 });
     expect(attempt.status).toBe(404);
+    // Nem a loja e os itens da compra (#441).
+    const purchase = await bia.patch(`/v1/entries/${entry.id}`).send({
+      version: entry.version,
+      storeName: "Da Bia",
+      items: [{ name: "Arroz", quantityMilli: 1_000, unitPrice: 100 }],
+    });
+    expect(purchase.status).toBe(404);
     expect((await ana.get(`/v1/entries/${entry.id}`)).body).toMatchObject({
       amount: 5_000,
+      store: null,
+      items: [],
       version: 1,
     });
   },

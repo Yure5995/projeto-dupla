@@ -1,4 +1,5 @@
-import { EntryTagIds } from "@rumo/tipos";
+import { EntryItems, EntryTagIds, StoreName } from "@rumo/tipos";
+import type { EntryItemView, EntryStoreView } from "@rumo/tipos";
 import { createZodDto } from "nestjs-zod";
 import { z } from "zod";
 
@@ -43,6 +44,10 @@ export const CreateEntryFields = z.strictObject({
   dueOn: z.iso.date().optional(),
   /** Tags livres (RF-LAN-09), criadas antes em `/v1/tags`. */
   tagIds: EntryTagIds.optional(),
+  /** Loja da compra, pelo nome (#441): usa a que já existe no espaço ou cria. Só em gasto. */
+  storeName: StoreName.optional(),
+  /** Itens da compra, na ordem. A soma não precisa dar `amount`. Só em gasto. */
+  items: EntryItems.optional(),
 });
 export const CreateEntryBody = CreateEntryFields.refine(
   (body) => body.categoryId === undefined || body.categories === undefined,
@@ -65,6 +70,10 @@ const UpdateEntryFields = z.strictObject({
   dueOn: z.iso.date().nullable().optional(),
   /** Troca todas as tags do lançamento; `[]` tira todas. */
   tagIds: EntryTagIds.optional(),
+  /** Troca a loja da compra; `null` tira. */
+  storeName: StoreName.nullable().optional(),
+  /** Troca todos os itens da compra; `[]` tira todos. */
+  items: EntryItems.optional(),
 });
 export const UpdateEntryBody = UpdateEntryFields.refine(
   (body) => body.categoryId === undefined || body.categories === undefined,
@@ -178,6 +187,10 @@ export interface EntryView {
   categories: { categoryId: string; amount: number }[];
   /** Tags livres (RF-LAN-09), em ordem de id. */
   tagIds: string[];
+  /** Loja da compra (#441). `null` quando a pessoa não anotou. */
+  store: EntryStoreView | null;
+  /** Itens da compra, na ordem em que foram escritos. A soma pode ser diferente de `amount`. */
+  items: EntryItemView[];
   description: string | null;
   notes: string | null;
   paid: boolean;

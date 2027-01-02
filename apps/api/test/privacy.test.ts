@@ -45,6 +45,8 @@ async function withData(label: string) {
     accountId: bank.body.id,
     description: "=SOMA(1;2)",
     notes: "observação secreta",
+    storeName: `Loja de ${label}`,
+    items: [{ name: `Item de ${label}`, quantityMilli: 532, unitPrice: 5_490 }],
   });
   expect(entry.status).toBe(201);
   return { user, entryId: entry.body.id as string };
@@ -269,6 +271,11 @@ describe("exportar os dados (RNF-SEG-36)", () => {
       email: user.email,
       cpf: user.cpf,
     });
+    // Loja e itens da compra (#441): os da pessoa, e só os dela.
+    expect(data.tables.Store).toEqual([expect.objectContaining({ name: "Loja de exporta" })]);
+    expect(data.tables.EntryItem).toEqual([
+      expect.objectContaining({ name: "Item de exporta", quantityMilli: 532 }),
+    ]);
     expect(data.tables.Entry!.find((e) => e.notes)).toMatchObject({
       notes: "observação secreta",
       description: "=SOMA(1;2)",
@@ -352,6 +359,7 @@ describe("apagar a conta (RNF-SEG-35, RNF-SEG-19)", () => {
     expect(await t.prisma.user.count({ where: { id: user.id } })).toBe(0);
     expect(await t.prisma.space.count({ where: { id: spaceId } })).toBe(0);
     expect(await t.prisma.entry.count({ where: { id: entryId } })).toBe(0);
+    expect(await t.prisma.entryItem.count({ where: { entryId } })).toBe(0);
     expect(await t.prisma.account.count({ where: { spaceId } })).toBe(0);
     expect(await t.prisma.session.count({ where: { userId: user.id } })).toBe(0);
     expect(await t.prisma.consent.count({ where: { userId: user.id } })).toBe(0);

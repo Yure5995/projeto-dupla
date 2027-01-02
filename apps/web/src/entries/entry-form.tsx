@@ -21,6 +21,13 @@ import {
 import { entriesCopy as text } from "./copy";
 import styles from "./entries.module.css";
 import { centsToInput, parseCents } from "./money";
+import {
+  PurchaseItems,
+  purchaseFrom,
+  readPurchase,
+  startPurchase,
+  type Purchase,
+} from "./purchase-items";
 import { findTag, maxTags, TagField } from "./tag-field";
 
 // Formulário de gasto ou entrada (RF-LAN-01), pago ou a pagar com vencimento (RF-LAN-07).
@@ -46,6 +53,10 @@ function changesFrom(entry: EntryView, input: NewEntry): EntryChanges {
   const tagIds = input.tagIds ?? [];
   if (tagIds.length !== entry.tagIds.length || tagIds.some((id) => !entry.tagIds.includes(id)))
     changes.tagIds = tagIds;
+  const storeName = input.storeName ?? null;
+  if (storeName !== (entry.store?.name ?? null)) changes.storeName = storeName;
+  const items = input.items ?? [];
+  if (JSON.stringify(items) !== JSON.stringify(entry.items ?? [])) changes.items = items;
   const description = input.description ?? null;
   if (description !== entry.description) changes.description = description;
   if (input.paid !== entry.paid) changes.paid = input.paid;
@@ -84,6 +95,8 @@ export function EntryForm({
   );
   const [tagIds, setTagIds] = useState<string[]>(editing?.tagIds ?? []);
   const [tagName, setTagName] = useState("");
+  const [purchase, setPurchase] = useState<Purchase | null>(() => purchaseFrom(editing));
+  const [purchaseOpened, setPurchaseOpened] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -130,6 +143,9 @@ export function EntryForm({
     if (!field("accountId")) return setError(text.badAccount);
     const lines = split && readSplit(split, amount);
     if (typeof lines === "string") return setError(lines);
+    // Loja e itens são só de gasto; numa entrada, o que estava escrito não vai.
+    const bought = kind === "expense" && purchase ? readPurchase(purchase) : { items: [] };
+    if (typeof bought === "string") return setError(bought);
     // Tag escrita e não adicionada também vale: a pessoa já disse o que queria.
     const chosenTags = tagName.trim() ? await addTag() : tagIds;
     if (!chosenTags) return;
@@ -141,6 +157,8 @@ export function EntryForm({
       paid,
       ...(lines ? { categories: lines } : categoryId ? { categoryId } : {}),
       ...(chosenTags.length > 0 ? { tagIds: chosenTags } : {}),
+      ...(bought.storeName ? { storeName: bought.storeName } : {}),
+      ...(bought.items.length > 0 ? { items: bought.items } : {}),
       ...(field("description") ? { description: field("description") } : {}),
       ...(!paid && field("dueOn") ? { dueOn: field("dueOn") } : {}),
     };
@@ -159,6 +177,7 @@ export function EntryForm({
       setCategoryId("");
       setSplit(null);
       setTagIds([]);
+      setPurchase(null);
     }
     onSaved(result.value, editing ? text.updated : text.created);
   }
@@ -267,6 +286,27 @@ export function EntryForm({
         onAdd={() => void addTag()}
         onRemove={(id) => setTagIds(tagIds.filter((other) => other !== id))}
       />
+      {kind === "expense" &&
+        (purchase ? (
+          <PurchaseItems
+            purchase={purchase}
+            total={parseCents(amountText)}
+            isNew={purchaseOpened}
+            onChange={setPurchase}
+            onRemove={() => setPurchase(null)}
+          />
+        ) : (
+          <button
+            type="button"
+            className={styles.button}
+            onClick={() => {
+              setPurchase(startPurchase());
+              setPurchaseOpened(true);
+            }}
+          >
+            {text.purchaseOpen}
+          </button>
+        ))}
       <label className="auth-check">
         <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} />
         {kind === "income" ? text.paidIncome : text.paidExpense}

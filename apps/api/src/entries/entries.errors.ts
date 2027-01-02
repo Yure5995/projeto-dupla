@@ -30,5 +30,8 @@ export const EntryErrors = {
   dateInFuture: () => bad("date_in_future", T.dateInFuture),
   splitMismatch: () => bad("split_mismatch", T.splitMismatch),
   splitNeedsLines: () => bad("split_needs_lines", T.splitNeedsLines),
+  purchaseOnlyExpense: () => bad("purchase_only_expense", T.purchaseOnlyExpense),
+  tooManyStores: () =>
+    new ApiError(HttpStatus.UNPROCESSABLE_ENTITY, "too_many_stores", T.tooManyStores),
   exportTooLarge: () => bad("export_too_large", T.exportTooLarge),
 };

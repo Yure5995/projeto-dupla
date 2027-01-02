@@ -57,6 +57,8 @@ export const DATA_REGISTRY: Record<Prisma.ModelName, TablePolicy> = {
   EntryCategory: { export: "space", erase: "space" },
   Tag: { export: "space", erase: "space" },
   EntryTag: { export: "space", erase: "space" },
+  Store: { export: "space", erase: "space" },
+  EntryItem: { export: "space", erase: "space" },
   InstallmentPurchase: { export: "space", erase: "space" },
   Recurrence: { export: "space", erase: "space" },
   Budget: { export: "space", erase: "space" },

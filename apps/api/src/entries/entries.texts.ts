@@ -22,6 +22,8 @@ export const ENTRY_TEXTS = {
   splitMismatch: "A soma das categorias tem que dar o valor do lançamento.",
   splitNeedsLines:
     "Esse lançamento está dividido em categorias. Para mudar o valor, mande a divisão nova junto.",
+  purchaseOnlyExpense: "Loja e itens são só para gasto.",
+  tooManyStores: "Você chegou ao limite de lojas. Use uma que já existe.",
   exportTooLarge: "São lançamentos demais para um arquivo só. Escolha um período menor.",
 } as const;
 

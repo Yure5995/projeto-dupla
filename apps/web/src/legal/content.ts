@@ -202,7 +202,8 @@ export const storedData = {
     {
       name: "Dados financeiros que você cadastrar",
       purpose: "Calcular saldo, resumo do mês e planos de compra.",
-      detail: "Contas, lançamentos e metas que você digitar. Não pedimos a senha do seu banco.",
+      detail:
+        "Contas, lançamentos (com a loja e os itens da compra, só se você anotar) e metas que você digitar. Não pedimos a senha do seu banco.",
       retention: "Enquanto a conta existir ou até você apagar.",
     },
     {

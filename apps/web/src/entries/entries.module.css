@@ -181,6 +181,59 @@
   margin: 0;
   font-weight: 700;
 }
+.itemLine {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--line);
+}
+.itemLine > label:first-child {
+  grid-column: 1 / -1;
+}
+.itemLine > span {
+  align-self: center;
+}
+.itemLine > button {
+  justify-self: end;
+}
+.store {
+  overflow-wrap: anywhere;
+}
+.items summary {
+  min-height: 48px;
+  align-content: center;
+  color: var(--blue);
+  font-weight: 750;
+  cursor: pointer;
+}
+.items summary:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+.items ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.items li > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.items li > :last-child {
+  flex-shrink: 0;
+}
+.items li small {
+  display: block;
+}
 .tags {
   display: grid;
   gap: 8px;

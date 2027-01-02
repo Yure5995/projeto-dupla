@@ -45,8 +45,21 @@ test("cadastro, conta, lançamento e saldo no Início", async ({ page, request }
 
   await page.goto("/lancamentos/novo");
   await page.getByLabel("Valor (R$)").fill("40,50");
+  await page.getByLabel("Descrição (opcional)").fill("Compra com itens");
+  // Loja e itens (#441): a soma (40,80) é diferente do valor, e o saldo segue o valor.
+  await page.getByRole("button", { name: "Loja e itens (opcional)" }).click();
+  await page.getByLabel("Loja", { exact: true }).fill("Mercado do teste");
+  await page.getByLabel("Item", { exact: true }).fill("Queijo");
+  await page.getByLabel("Quantidade").fill("0,5");
+  await page.getByLabel("Preço de cada (R$)").fill("81,60");
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText("Lançamento salvo.")).toBeVisible(slow);
+
+  await page.goto("/lancamentos");
+  await page.getByRole("button", { name: "Compra com itens" }).click(slow);
+  await expect(page.getByText("Loja: Mercado do teste")).toBeVisible();
+  await page.getByText(/1 item · R\$\s40,80/).click();
+  await expect(page.getByText(/0,5 × R\$\s81,60/)).toBeVisible();
 
   await page.goto("/");
   const balance = page
