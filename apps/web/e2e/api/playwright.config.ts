@@ -3,12 +3,14 @@ import { defineConfig } from "@playwright/test";
 
 // Ponta a ponta contra a API de verdade (M2-21, RNF-QUA-04), com banco em memória. Fica separado do
 // playwright.config.ts porque lá a web roda com os dados de exemplo, e os dois não sobem juntos.
-// `pnpm --filter @rumo/web e2e:api` (no computador de cada um: PLAYWRIGHT_CHANNEL=chrome na frente).
+// `pnpm --filter @rumo/web e2e:api`.
 const webPort = 3210;
 const apiPort = 3340;
 const mailPort = 3341;
 const baseURL = `http://127.0.0.1:${webPort}`;
 const webDir = path.resolve(__dirname, "../..");
+// Fora do CI, usa o Chrome já instalado no computador.
+const channel = process.env.PLAYWRIGHT_CHANNEL ?? (process.env.CI ? undefined : "chrome");
 
 export default defineConfig({
   testDir: ".",
@@ -24,7 +26,7 @@ export default defineConfig({
     locale: "pt-BR",
     timezoneId: "America/Sao_Paulo",
     trace: "retain-on-failure",
-    ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
+    ...(channel ? { channel } : {}),
   },
   // Nunca reaproveita um servidor já aberto: ele poderia estar apontando para um banco de verdade.
   webServer: [

@@ -16,7 +16,7 @@ Seu objetivo é entregar a tarefa de Yure **sem quebrar, apagar ou atropelar o t
 - **Pessoas:** Yure (toda a programação, todos os cartões) e Oman (parte empresarial). Em `docs/TAREFAS.md` e no quadro, A é Yure; B era Oman e hoje também é Yure.
 - **Comando para instalar:** `pnpm install`
 - **Comando para rodar:** `pnpm dev`
-- **Comando para testar/verificar:** `pnpm verificar`
+- **Comando para testar/verificar:** `pnpm verificar:tudo` (o `pnpm verificar` mais os testes de ponta a ponta), sempre no computador de Yure
 
 Quando esta seção estiver vazia, pergunte à sua pessoa antes de inventar comandos.
 
@@ -64,6 +64,8 @@ ganha uma linha no `docs/DECISOES.md`. Antes de decidir algo assim, leia esse ar
 ### 8. Antes de subir: traga a `main` e teste
 - Traga a `main` mais nova para dentro da sua branch (`git fetch` + `git merge origin/main`).
 - Rode o comando de testar/verificar. **Só sobe se passar.**
+- **Os testes do app rodam no computador de Yure, não no GitHub.** Não espere testes do GitHub, e diga no PR o que rodou e o resultado. No GitHub ficam só as conferências rápidas de senha, `.env` e conflito esquecido.
+- PR do Dependabot também é testado no computador antes do merge.
 - Use `/dupla subir`, que faz isso na ordem certa.
 
 ### 9. Conflito não se resolve escolhendo "o meu"

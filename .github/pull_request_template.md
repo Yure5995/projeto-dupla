@@ -12,7 +12,7 @@
 
 ## Checklist
 - [ ] Trouxe a `main` mais nova para a branch antes de subir
-- [ ] Testes/verificação passando
+- [ ] `pnpm verificar:tudo` passou no computador (os testes não rodam no GitHub)
 - [ ] Só mexi no que a tarefa pedia (sem reformatar outros arquivos)
 - [ ] Nenhum segredo (`.env`, chave, token) no diff
 - [ ] Decisões novas registradas em `docs/DECISOES.md`

@@ -12,7 +12,7 @@ Tudo fica **dentro do repositório**, então quem clonar já recebe tudo, inclus
 | `.claude/hooks/proteger-main.sh` + `.claude/settings.json` | Trava: o Claude não consegue commit/push na `main` nem push forçado |
 | `docs/DECISOES.md` | Registro do que vocês combinaram (API, banco, bibliotecas...) |
 | `.github/pull_request_template.md` | Checklist que aparece em todo PR |
-| `.github/workflows/verificacao.yml` | Verificação automática em todo PR (depois coloquem os testes aqui) |
+| `.github/workflows/verificacao.yml` | Conferência rápida de senha, `.env` e conflito em todo PR (os testes do app rodam no computador, com `pnpm verificar:tudo`) |
 | `.gitattributes` / `.gitignore` | Evita brigas de fim de linha, protege `.env` e arquivos pessoais |
 
 ---

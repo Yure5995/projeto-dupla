@@ -2,9 +2,10 @@ import { defineConfig } from "@playwright/test";
 
 // Testes de ponta a ponta da web (M0-13, RNF-QUA-04 e 08). Sobe a web em modo de desenvolvimento,
 // em que as telas usam os dados de exemplo (mock) e não precisam da API.
-// No computador de cada um dá para usar o Chrome já instalado: PLAYWRIGHT_CHANNEL=chrome pnpm e2e.
 const port = 3200;
 const baseURL = `http://127.0.0.1:${port}`;
+// Fora do CI, usa o Chrome já instalado no computador.
+const channel = process.env.PLAYWRIGHT_CHANNEL ?? (process.env.CI ? undefined : "chrome");
 
 export default defineConfig({
   testDir: "e2e",
@@ -20,7 +21,7 @@ export default defineConfig({
     locale: "pt-BR",
     timezoneId: "America/Sao_Paulo",
     trace: "retain-on-failure",
-    ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
+    ...(channel ? { channel } : {}),
   },
   webServer: {
     command: `pnpm dev --port ${port}`,

@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   verificar:
@@ -43,7 +44,10 @@ jobs:
         run: echo "Ainda sem testes configurados. Edite .github/workflows/verificacao.yml."
 
   # M0-02: o mesmo `pnpm verificar` que cada um roda antes de subir, no Linux e no Windows.
+  # Desde 02/01/2027 os testes do app rodam no computador de Yure (`pnpm verificar:tudo`).
+  # Aqui, "codigo" e "e2e" só rodam à mão: Actions → Verificação → Run workflow.
   codigo:
+    if: github.event_name == 'workflow_dispatch'
     name: codigo (${{ matrix.os }})
     strategy:
       fail-fast: false
@@ -69,6 +73,7 @@ jobs:
   # M0-02: procura chaves, tokens e senhas commitados por engano.
   # M0-13: testes de ponta a ponta e de acessibilidade (axe) da web, com os dados de exemplo.
   e2e:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
