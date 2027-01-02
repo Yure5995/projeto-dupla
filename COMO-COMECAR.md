@@ -1,5 +1,7 @@
 # Como começar (para os dois)
 
+> **Desde 02/01/2027, Yure faz toda a programação.** Este guia foi escrito para duas pessoas e continua valendo para preparar um computador (seção 4) e para os comandos do dia a dia (seção 5). As regras atuais estão no `CLAUDE.md`.
+
 Este kit faz o Claude de cada um seguir as mesmas regras, para vocês programarem ao mesmo tempo sem atropelar um ao outro.
 Tudo fica **dentro do repositório**, então quem clonar já recebe tudo, inclusive o Claude Code na nuvem (claude.ai/code), que clona do GitHub.
 
@@ -10,7 +12,7 @@ Tudo fica **dentro do repositório**, então quem clonar já recebe tudo, inclus
 | `.claude/hooks/proteger-main.sh` + `.claude/settings.json` | Trava: o Claude não consegue commit/push na `main` nem push forçado |
 | `docs/DECISOES.md` | Registro do que vocês combinaram (API, banco, bibliotecas...) |
 | `.github/pull_request_template.md` | Checklist que aparece em todo PR |
-| `.github/workflows/verificacao.yml` | Verificação automática em todo PR (depois coloquem os testes aqui) |
+| `.github/workflows/verificacao.yml` | Conferência rápida de senha, `.env` e conflito em todo PR (os testes do app rodam no computador, com `pnpm verificar:tudo`) |
 | `.gitattributes` / `.gitignore` | Evita brigas de fim de linha, protege `.env` e arquivos pessoais |
 
 ---

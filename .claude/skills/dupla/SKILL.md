@@ -1,9 +1,11 @@
 ---
 name: dupla
-description: Fluxo de trabalho em dupla neste repositório (duas pessoas, cada uma com seu Claude). Use ao começar uma tarefa, ver o que o outro está mexendo, sincronizar com a main, subir/abrir PR, resolver conflito ou revisar o PR do outro, ou saber o que o outro fez desde a última vez. Comandos - novidades, começar <tarefa>, radar, sincronizar, subir, conflito, revisar <PR>, terminei.
+description: Fluxo de trabalho deste repositório (Yure programa, com vários chats do Claude ao mesmo tempo). Use ao começar uma tarefa, ver o que outra sessão está mexendo, sincronizar com a main, subir/abrir PR, resolver conflito, revisar um PR ou saber o que mudou desde a última vez. Comandos - novidades, começar <tarefa>, radar, sincronizar, subir, conflito, revisar <PR>, terminei.
 ---
 
-# /dupla — trabalhar em dupla sem atropelar o outro
+# /dupla — trabalhar sem atropelar outra sessão
+
+Desde 02/01/2027, Yure faz toda a programação. "O outro", abaixo, é outra sessão do Claude, ou Oman, se voltar a mexer no código.
 
 Pedido recebido: `$ARGUMENTS`
 
@@ -53,7 +55,7 @@ Só lê o GitHub: não muda branch, arquivo nem nada no repositório.
    - PRs do outro esperando a **sua** revisão (abertos, não rascunho, sem revisão sua).
 6. **Decisões novas:** `git log origin/main --since="$desde" -p --format= -- docs/DECISOES.md | grep '^+- '`.
    Mostre cada linha nova inteira. Decisão nova é coisa que você **precisa** saber antes de programar.
-7. **Ambiente individual.** Para o login `Yure5995`, confira a [tarefa #170](https://github.com/Yure5995/projeto-dupla/issues/170). Para `omanramalho42`, confira a [tarefa #171](https://github.com/Yure5995/projeto-dupla/issues/171). Use o login autenticado. Se o GitHub CLI estiver indisponível, use apenas o nome do Git quando a identidade estiver clara. Se a tarefa estiver aberta, inclua a primeira etapa pendente em **Para você**, mesmo quando não houver outras novidades. Abra [o guia de ambiente](../../../docs/AMBIENTE-LOCAL.md), explique a primeira ação concreta e conduza uma etapa por vez: banco individual no Neon, chaves locais, web e API, chave de envio no Resend e teste de recebimento. A pessoa entra nos painéis dos provedores e guarda as credenciais diretamente no arquivo local. Peça apenas a confirmação da etapa, sem solicitar valores ou capturas com credenciais.
+7. **Ambiente individual.** Se a [tarefa #170](https://github.com/Yure5995/projeto-dupla/issues/170) (ambiente local de Yure) estiver aberta, inclua a primeira etapa pendente em **Para você**, mesmo quando não houver outras novidades. Siga [o guia de ambiente](../../../docs/AMBIENTE-LOCAL.md), uma etapa por vez. Yure entra nos painéis dos provedores e guarda as credenciais direto no arquivo local. Peça só a confirmação da etapa, sem pedir valores nem capturas com credenciais.
 8. **Monte o resumo** em português simples, nesta ordem, pulando seções vazias:
    - 📣 **Para você** (comentários, revisões pedidas, PR seu aprovado ou com mudança pedida);
    - 📌 **Decisões novas**;
@@ -119,7 +121,7 @@ Prepara a tarefa para entrar na main.
    - com `gh`: `gh pr create --base main --title "<tipo: o que mudou>" --body-file <arquivo>` preenchendo o modelo de
      `.github/pull_request_template.md` (se já existir PR em rascunho: `gh pr ready`);
    - sem `gh`: mostre o link `https://github.com/<dono>/<repo>/compare/main...<branch>` e o texto do PR pronto para colar.
-8. Lembre a pessoa: **o outro revisa e uma pessoa faz o merge** ("Squash and merge"). Depois, use **terminei**.
+8. Lembre a pessoa: **falta a revisão (`revisar <PR>`, de preferência em outro chat) e uma pessoa faz o merge** ("Squash and merge"). Não peça nem espere a revisão de Oman. Depois, use **terminei**.
 
 ## conflito
 
@@ -139,7 +141,7 @@ Regra: **nunca descartar o trabalho do outro**.
 
 ## revisar `<PR ou branch>`
 
-Revisão do trabalho do outro, sem mexer na branch dele.
+Revisão de qualquer PR, inclusive os de Yure, sem mexer na branch.
 
 1. Pegue o diff: `gh pr diff <número>` ou `git diff origin/main...origin/<branch>`.
 2. Verifique, nesta ordem:
@@ -150,7 +152,7 @@ Revisão do trabalho do outro, sem mexer na branch dele.
    - contradiz algo do `docs/DECISOES.md`?
 3. Entregue uma lista curta: 🔴 precisa mudar · 🟡 sugestão · 🟢 ok.
 4. Com `gh`, ofereça postar como comentário (`gh pr review <n> --comment --body-file <arquivo>`) — **só depois que a pessoa aprovar o texto**.
-   Nunca aprove nem faça merge pelo outro.
+   O GitHub não deixa aprovar o próprio PR: o parecer vai como comentário. Nunca faça o merge.
 
 ## terminei
 

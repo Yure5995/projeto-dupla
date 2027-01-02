@@ -3,6 +3,8 @@
 Cada linha é uma tarefa de 1 a 2 dias, com uma branch e um PR. Os códigos de requisito vêm do `docs/REQUISITOS.md`.
 **A** e **B** são as duas pessoas; quem é quem se decide na D-09.
 
+> **Desde 02/01/2027, Yure faz todas as tarefas que faltam**, de A, de B e dos dois. As colunas de dono abaixo ficam como histórico. Oman cuida da parte empresarial.
+
 Regra de divisão:
 - **M0:** por camada. A fica com `api` e banco; B com `web` e pacotes compartilhados.
 - **Do M1 em diante:** por área do produto, cada um de ponta a ponta, cada área na sua pasta.
