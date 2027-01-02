@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { parseBalance } from "../src/accounts/money";
-import { parseCents, parseReais, parseSearch } from "../src/entries/money";
+import {
+  parseCents,
+  parseQuantity,
+  parseReais,
+  parseSearch,
+  quantityToInput,
+} from "../src/entries/money";
 
 // Valor digitado com ponto (#338): "45.90" já foi gravado como R$ 4.590,00.
 
@@ -67,4 +73,30 @@ test("compra no cartão com ponto entra na fatura com o valor certo", async ({ p
   await page.getByRole("button", { name: "Lançar compra" }).click();
   await expect(page.getByText("Compra lançada nas faturas.")).toBeVisible();
   await expect(page.locator(".invoice-limit")).toContainText(/R\$\s12,50/);
+});
+
+test("quantidade do item aceita peso e não confunde ponto com milhar (#441)", () => {
+  const cases: [string, number | null][] = [
+    ["2", 2_000],
+    [" 0,532 ", 532],
+    ["0.532", 532],
+    ["1.5", 1_500],
+    ["1,5", 1_500],
+    ["9999,999", 9_999_999],
+    // Um quilo e meio ou mil e quinhentos? A tela pede de novo, em vez de adivinhar.
+    ["1.500", null],
+    ["0", null],
+    ["0,0001", null],
+    ["-1", null],
+    ["dois", null],
+    ["", null],
+  ];
+  for (const [typed, milli] of cases) expect(parseQuantity(typed), typed).toBe(milli);
+  for (const [milli, shown] of [
+    [2_000, "2"],
+    [532, "0,532"],
+    [1_500, "1,5"],
+    [10_050, "10,05"],
+  ] as const)
+    expect(quantityToInput(milli)).toBe(shown);
 });

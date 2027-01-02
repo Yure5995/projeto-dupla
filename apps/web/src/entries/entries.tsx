@@ -27,6 +27,7 @@ import {
   parseSearch,
   previousDay,
 } from "./money";
+import { PurchaseDetail } from "./purchase-items";
 
 // Tela de lançamentos (M2-05, RF-LAN-01, 02, 07): os lançamentos do mês, do mais novo para o mais
 // antigo e juntos por dia. Tocar na linha abre as ações: editar, marcar como pago e apagar (lixeira).
@@ -255,6 +256,7 @@ export function Entries() {
           {editable(entry) && ` · ${categoryText(entry)}`}
         </p>
         {!entry.paid && <p className={styles.pending}>{dueText(entry)}</p>}
+        <PurchaseDetail entry={entry} />
         {entry.recurrenceId && <p className="muted">{text.recurring}</p>}
         {!editable(entry) && <p className="muted">{text.readOnly}</p>}
         <div className={styles.menu}>

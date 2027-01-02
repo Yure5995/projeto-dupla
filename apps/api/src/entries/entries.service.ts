@@ -1,4 +1,6 @@
 import { Injectable } from "@nestjs/common";
+import { storeKey } from "@rumo/tipos";
+import type { EntryItemView, EntryStoreView } from "@rumo/tipos";
 
 import { UsageEventsService } from "../analytics/usage-events.service";
 import type { ApiError } from "../common/api-error";
@@ -35,6 +37,9 @@ export interface NewEntry {
   paid?: boolean;
   dueOn?: string;
   tagIds?: string[];
+  /** Loja e itens da compra (#441), só em gasto. */
+  storeName?: string;
+  items?: EntryItemView[];
 }
 
 export interface EntryChanges {
@@ -49,6 +54,8 @@ export interface EntryChanges {
   paid?: boolean;
   dueOn?: string | null;
   tagIds?: string[];
+  storeName?: string | null;
+  items?: EntryItemView[];
 }
 
 export interface NewTransfer {
@@ -120,10 +127,18 @@ export type ExportFilter = Pick<ListFilter, "from" | "to" | "accountId">;
 /** Mais que isso num arquivo só pesa no servidor e na planilha: a pessoa escolhe um período menor. */
 export const MAX_EXPORT_ROWS = 50_000;
 
+/** Limite de lojas por espaço, como o das tags: uma lista sem fim não ajuda ninguém a escolher. */
+export const MAX_STORES_PER_SPACE = 500;
+
 const include = {
   movements: { select: { accountId: true, amount: true, cashDate: true }, orderBy: { id: "asc" } },
   categories: { select: { categoryId: true, amount: true }, orderBy: { id: "asc" } },
   tags: { select: { tagId: true }, orderBy: { tagId: "asc" } },
+  store: { select: { id: true, name: true } },
+  items: {
+    select: { name: true, quantityMilli: true, unitPrice: true },
+    orderBy: { position: "asc" },
+  },
   installmentPurchase: { select: { installmentCount: true } },
 } as const;
 
@@ -143,6 +158,8 @@ type EntryRow = {
   movements: { accountId: string; amount: bigint; cashDate: Date }[];
   categories: { categoryId: string; amount: bigint }[];
   tags: { tagId: string }[];
+  store: EntryStoreView | null;
+  items: { name: string; quantityMilli: number; unitPrice: bigint }[];
 };
 
 /** Campos da transferência que entram no histórico de mudanças. */
@@ -212,6 +229,9 @@ export class EntriesService {
     for (const line of lines) await this.checkCategory(tx, spaceId, line.categoryId, input.kind);
     const tagIds = input.tagIds ?? [];
     await this.tags.checkIds(tx, spaceId, tagIds);
+    checkPurchase(input.kind, input);
+    const storeId = input.storeName ? await this.storeId(tx, spaceId, input.storeName) : null;
+    const items = input.items ?? [];
 
     const paid = input.paid ?? true;
     const signed = signedAmount(input.kind, input.amount);
@@ -242,6 +262,8 @@ export class EntriesService {
             ? { create: lines.map((l) => ({ categoryId: l.categoryId, amount: BigInt(l.amount) })) }
             : undefined,
         tags: tagIds.length > 0 ? { create: tagIds.map((tagId) => ({ tagId })) } : undefined,
+        storeId,
+        items: items.length > 0 ? { create: itemRows(items) } : undefined,
       },
       include,
     });
@@ -249,6 +271,8 @@ export class EntriesService {
     const created = diff(null, snapshot(view));
     if (view.categories.length > 1) created.categories = [null, view.categories];
     if (view.tagIds.length > 0) created.tagIds = [null, view.tagIds];
+    if (view.store) created.store = [null, view.store.name];
+    if (view.items.length > 0) created.items = [null, view.items];
     await this.audit(tx, spaceId, userId, row.id, "create", created);
     return view;
   }
@@ -551,6 +575,10 @@ export class EntriesService {
           await this.checkCategory(tx, spaceId, line.categoryId, kind);
       }
       if (changes.tagIds !== undefined) await this.tags.checkIds(tx, spaceId, changes.tagIds);
+      checkPurchase(kind, changes);
+      const storeId = changes.storeName
+        ? await this.storeId(tx, spaceId, changes.storeName)
+        : changes.storeName;
 
       // Só grava se ninguém mudou o lançamento desde que a pessoa abriu a tela (RNF-DAD-09).
       const notes =
@@ -572,6 +600,7 @@ export class EntriesService {
           description: changes.description,
           notesCiphertext: notes,
           paid: changes.paid,
+          storeId,
           dueOn:
             changes.dueOn === undefined
               ? undefined
@@ -611,6 +640,12 @@ export class EntriesService {
           data: changes.tagIds.map((tagId) => ({ entryId: id, tagId })),
         });
       }
+      if (changes.items !== undefined) {
+        await tx.entryItem.deleteMany({ where: { entryId: id } });
+        await tx.entryItem.createMany({
+          data: itemRows(changes.items).map((item) => ({ ...item, entryId: id })),
+        });
+      }
 
       const row = await tx.entry.findFirstOrThrow({ where: { id, spaceId }, include });
       const after = this.toView(spaceId, row);
@@ -622,6 +657,10 @@ export class EntriesService {
         changed.categories = [before.categories, after.categories];
       if (before.tagIds.join() !== after.tagIds.join())
         changed.tagIds = [before.tagIds, after.tagIds];
+      if (before.store?.id !== after.store?.id)
+        changed.store = [before.store?.name ?? null, after.store?.name ?? null];
+      if (JSON.stringify(before.items) !== JSON.stringify(after.items))
+        changed.items = [before.items, after.items];
       if (settledOn) changed.paidOn = [null, settledOn];
       await this.audit(tx, spaceId, userId, id, "update", changed);
       return after;
@@ -906,6 +945,21 @@ export class EntriesService {
     if (category.hiddenAt) throw EntryErrors.categoryHidden();
   }
 
+  /**
+   * A loja com este nome no espaço da pessoa, ou uma nova (#441). Maiúscula, acento e espaço a mais não
+   * criam outra: vale o nome que já estava. Duas compras ao mesmo tempo na mesma loja nova não colidem.
+   */
+  private async storeId(tx: Tx, spaceId: string, name: string): Promise<string> {
+    const nameKey = storeKey(name);
+    const where = { spaceId_nameKey: { spaceId, nameKey } };
+    const existing = await tx.store.findUnique({ where, select: { id: true } });
+    if (existing) return existing.id;
+    if ((await tx.store.count({ where: { spaceId } })) >= MAX_STORES_PER_SPACE)
+      throw EntryErrors.tooManyStores();
+    await tx.store.createMany({ data: { spaceId, name, nameKey }, skipDuplicates: true });
+    return (await tx.store.findUniqueOrThrow({ where, select: { id: true } })).id;
+  }
+
   private audit(
     tx: Tx,
     spaceId: string,
@@ -952,6 +1006,8 @@ export class EntriesService {
         amount: toCents(l.amount),
       })),
       tagIds: row.tags.map((t) => t.tagId),
+      store: row.store,
+      items: row.items.map((item) => ({ ...item, unitPrice: toCents(item.unitPrice) })),
       description: row.description,
       notes: row.notesCiphertext
         ? this.cipher.decrypt(row.notesCiphertext, notesContext(spaceId))
@@ -963,6 +1019,23 @@ export class EntriesService {
     };
   }
 }
+
+/** Loja e itens são da compra: numa entrada, não fazem sentido. Tirar (`null` ou `[]`) sempre pode. */
+function checkPurchase(
+  kind: "income" | "expense",
+  purchase: { storeName?: string | null; items?: EntryItemView[] },
+) {
+  if (kind !== "expense" && (purchase.storeName || purchase.items?.length))
+    throw EntryErrors.purchaseOnlyExpense();
+}
+
+const itemRows = (items: EntryItemView[]) =>
+  items.map((item, index) => ({
+    position: index + 1,
+    name: item.name,
+    quantityMilli: item.quantityMilli,
+    unitPrice: BigInt(item.unitPrice),
+  }));
 
 /** Linhas de categoria de um lançamento novo: a divisão, a categoria única ou nenhuma. */
 function splitOf(amount: number, categoryId?: string, categories?: CategoryLine[]): CategoryLine[] {

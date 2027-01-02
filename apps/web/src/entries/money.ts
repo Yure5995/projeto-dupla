@@ -43,6 +43,30 @@ export function centsToInput(cents: number): string {
   return `${Math.floor(cents / 100)},${String(cents % 100).padStart(2, "0")}`;
 }
 
+/**
+ * Quantidade digitada, em milésimos: "2" → 2000 e "0,532" → 532; `null` se não for uma quantidade.
+ * O ponto só vale como vírgula quando não dá para confundir com milhar: "0.532" e "1.5", mas não "1.500".
+ */
+export function parseQuantity(input: string): number | null {
+  const plain = input.trim();
+  const match =
+    /^(\d{1,4})(?:,(\d{1,3}))?$/.exec(plain) ??
+    /^(\d{1,4})\.(\d{1,2})$/.exec(plain) ??
+    /^(0)\.(\d{3})$/.exec(plain);
+  if (!match) return null;
+  const [, whole = "0", fraction = ""] = match;
+  const milli = Number(whole) * 1_000 + Number(fraction.padEnd(3, "0"));
+  return milli > 0 ? milli : null;
+}
+
+/** Milésimos de volta para o campo: 2000 → "2" e 532 → "0,532". */
+export function quantityToInput(milli: number): string {
+  const fraction = String(milli % 1_000)
+    .padStart(3, "0")
+    .replace(/0+$/, "");
+  return `${Math.floor(milli / 1_000)}${fraction && `,${fraction}`}`;
+}
+
 /** "2026-12-05" → "05/12/2026". */
 export const brDate = (date: string) => date.split("-").reverse().join("/");
 

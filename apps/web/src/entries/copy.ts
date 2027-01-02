@@ -103,5 +103,31 @@ export const entriesCopy = {
   tagsChosen: "Tags escolhidas",
   tagRemove: (name: string) => `Tirar a tag ${name}`,
   tooManyTags: "Use até 10 tags por lançamento.",
+  // Loja e itens da compra (#441)
+  purchaseOpen: "Loja e itens (opcional)",
+  purchaseTitle: "Loja e itens",
+  purchaseRemove: "Tirar loja e itens",
+  store: "Loja",
+  storePlaceholder: "Ex.: Mercado do bairro",
+  storeOf: (name: string) => `Loja: ${name}`,
+  itemPart: (n: number) => `Item ${n}`,
+  itemName: "Item",
+  itemNamePlaceholder: "Ex.: arroz 5 kg",
+  itemQuantity: "Quantidade",
+  itemPrice: "Preço de cada (R$)",
+  itemTotal: (value: string) => `Deu ${value}`,
+  itemMath: (quantity: string, price: string) => `${quantity} × ${price}`,
+  itemAdd: "Adicionar item",
+  itemRemove: (n: number) => `Apagar o item ${n}`,
+  itemsHint: "No peso, use a vírgula: 0,532 é pouco mais de meio quilo, e o preço é o do quilo.",
+  itemIncomplete: (n: number) => `Confira o item ${n}: ele precisa de nome, quantidade e preço.`,
+  itemsSum: (sum: string) => `Os itens somam ${sum}.`,
+  itemsSumMatches: (sum: string) => `Os itens somam ${sum}, igual ao valor do lançamento.`,
+  itemsSumOver: (sum: string, difference: string) =>
+    `Os itens somam ${sum}, ${difference} a mais que o valor do lançamento. Se foi desconto, pode salvar assim.`,
+  itemsSumUnder: (sum: string, difference: string) =>
+    `Os itens somam ${sum}, ${difference} a menos que o valor do lançamento. Se foi taxa ou falta algum item, pode salvar assim.`,
+  itemsCount: (count: number, sum: string) =>
+    `${count === 1 ? "1 item" : `${count} itens`} · ${sum}`,
   noAccounts: "Cadastre uma conta antes de registrar lançamentos.",
 } as const;

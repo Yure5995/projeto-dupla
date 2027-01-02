@@ -1,3 +1,5 @@
+import { storeKey } from "@rumo/tipos";
+import type { EntryItemView, EntryStoreView } from "@rumo/tipos";
 import { fetchWithSession } from "../auth/session-fetch";
 
 // Cliente dos lançamentos (M2-05, `GET/POST/PATCH/DELETE /v1/entries`, contas e categorias).
@@ -29,6 +31,9 @@ export interface EntryView {
   /** Categorias com o valor de cada uma, que somam `amount` (RF-LAN-10). Vazia sem categoria. */
   categories: CategoryLine[];
   tagIds: string[];
+  /** Loja e itens da compra (#441). Podem faltar: a API publicada antes da web ainda não manda. */
+  store?: EntryStoreView | null;
+  items?: EntryItemView[];
   description: string | null;
   paid: boolean;
   dueOn: string | null;
@@ -79,6 +84,9 @@ export interface NewEntry {
   /** Divisão em várias categorias, no lugar de `categoryId`. */
   categories?: CategoryLine[];
   tagIds?: string[];
+  /** Loja e itens da compra (#441), só em gasto. */
+  storeName?: string;
+  items?: EntryItemView[];
   description?: string;
   paid: boolean;
   dueOn?: string;
@@ -101,6 +109,10 @@ export interface EntryChanges {
   categories?: CategoryLine[];
   /** Troca todas as tags; `[]` tira todas. */
   tagIds?: string[];
+  /** `null` tira a loja. */
+  storeName?: string | null;
+  /** Troca todos os itens; `[]` tira todos. */
+  items?: EntryItemView[];
   description?: string | null;
   paid?: boolean;
   dueOn?: string | null;
@@ -291,6 +303,16 @@ export function createMockEntriesClient(today: string): EntriesClient {
   ];
   let tags: TagOption[] = [{ id: "tag-casa", name: "casa" }];
   let next = 1;
+  const stores: EntryStoreView[] = [];
+  /** Como na API: a loja com o mesmo nome (sem contar acento e maiúscula) é a mesma. */
+  const storeFor = (name: string | null | undefined): EntryStoreView | null => {
+    if (!name) return null;
+    const existing = stores.find((store) => storeKey(store.name) === storeKey(name));
+    if (existing) return existing;
+    const store = { id: `store-${next++}`, name: name.trim().replace(/\s+/g, " ") };
+    stores.push(store);
+    return store;
+  };
   const oneLine = (categoryId: string | null, amount: number): CategoryLine[] =>
     categoryId ? [{ categoryId, amount }] : [];
   const make = ({
@@ -429,6 +451,8 @@ export function createMockEntriesClient(today: string): EntriesClient {
         categoryId: input.categoryId ?? null,
         categories: input.categories,
         tagIds: input.tagIds,
+        store: storeFor(input.storeName),
+        items: input.items ?? [],
         description: input.description ?? null,
         paid: input.paid,
         dueOn: input.dueOn ?? null,
@@ -452,7 +476,7 @@ export function createMockEntriesClient(today: string): EntriesClient {
       entries = [...entries, entry];
       return { ok: true, value: entry };
     },
-    async update(id, { version, ...changes }) {
+    async update(id, { version, storeName, ...changes }) {
       const current = find(id);
       if (!current || current.deleted)
         return { ok: false, message: "Não encontramos esse lançamento." };
@@ -461,6 +485,7 @@ export function createMockEntriesClient(today: string): EntriesClient {
         Object.entries(changes).filter(([, value]) => value !== undefined),
       );
       const updated: EntryView = { ...current, ...defined, version: version + 1 };
+      if (storeName !== undefined) updated.store = storeFor(storeName);
       if (changes.categories) updated.categoryId = changes.categories[0]?.categoryId ?? null;
       else if (changes.categoryId !== undefined || current.categories.length < 2)
         updated.categories = oneLine(updated.categoryId, updated.amount);

@@ -43,6 +43,7 @@ export * from "./cash-flow.js";
 export * from "./cash-flow-what-if.js";
 export * from "./budget.js";
 export * from "./fuel-choice.js";
+export * from "./purchase-items.js";
 export * from "./debt-overview.js";
 export * from "./consortium.js";
 export * from "./cash-or-installments.js";

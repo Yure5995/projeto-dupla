@@ -24,6 +24,7 @@ model Space {
   debts                Debt[]
   budgets              Budget[]
   tags                 Tag[]
+  stores               Store[]
   statementImports     StatementImport[]
   categoryRules        CategoryRule[]
   goal                 Goal?
@@ -212,6 +213,8 @@ model Entry {
   /// Parcela de uma compra parcelada no cartão (RF-CAR-03).
   installmentPurchaseId String?   @map("installment_purchase_id") @db.Uuid
   installmentNumber     Int?      @map("installment_number")
+  /// Loja da compra, só em gasto e só se a pessoa anotou (#441). Apagar a loja mantém a compra.
+  storeId               String?   @map("store_id") @db.Uuid
   createdByUserId       String?   @map("created_by_user_id") @db.Uuid
   createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -222,9 +225,11 @@ model Entry {
   space               Space                @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   recurrence          Recurrence?          @relation(fields: [recurrenceId], references: [id], onDelete: SetNull)
   installmentPurchase InstallmentPurchase? @relation(fields: [installmentPurchaseId], references: [id], onDelete: Cascade)
+  store               Store?               @relation(fields: [storeId], references: [id], onDelete: SetNull)
   movements           Movement[]
   categories          EntryCategory[]
   tags                EntryTag[]
+  items               EntryItem[]
   importedItem        ImportedItem?
   billReminders       BillReminder[]
 
@@ -233,6 +238,7 @@ model Entry {
   @@unique([installmentPurchaseId, installmentNumber])
   @@index([spaceId, date])
   @@index([spaceId, deletedAt])
+  @@index([storeId])
   @@map("entries")
 }
 
@@ -304,6 +310,43 @@ model EntryTag {
   @@id([entryId, tagId])
   @@index([tagId])
   @@map("entry_tags")
+}
+
+/// Loja onde a pessoa comprou, com o nome que ela digitou (#441). É do espaço dela e nunca é compartilhada.
+model Store {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  spaceId   String   @map("space_id") @db.Uuid
+  name      String   @db.VarChar(60)
+  /// O nome sem acento, em minúsculas e com espaços simples: "Pão  Bom" e "pao bom" são a mesma loja.
+  nameKey   String   @map("name_key") @db.VarChar(120)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  version   Int      @default(1)
+
+  space   Space   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  entries Entry[]
+
+  @@unique([spaceId, nameKey])
+  @@map("stores")
+}
+
+/// Item de uma compra (#441), digitado pela pessoa. A soma dos itens pode ser diferente do valor do
+/// lançamento (desconto, taxa): quem vale para o saldo é sempre o movimento.
+model EntryItem {
+  id            String @id @default(uuid(7)) @db.Uuid
+  entryId       String @map("entry_id") @db.Uuid
+  /// Ordem em que a pessoa escreveu, a partir de 1.
+  position      Int
+  name          String @db.VarChar(80)
+  /// Quantidade em milésimos, sem número quebrado: 2 unidades = 2000 e 0,532 kg = 532.
+  quantityMilli Int    @map("quantity_milli")
+  /// Preço de uma unidade (ou de um quilo, um litro), em centavos.
+  unitPrice     BigInt @map("unit_price")
+
+  entry Entry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@unique([entryId, position])
+  @@map("entry_items")
 }
 
 /// Compra parcelada no cartão (RF-CAR-03). Cada parcela é um lançamento ligado a esta compra,

@@ -88,6 +88,8 @@ export class AccountExporter {
     tables.EntryCategory = (await db.entryCategory.findMany({ where: viaEntry })).map(plain);
     tables.Tag = (await db.tag.findMany({ where: inSpace })).map(plain);
     tables.EntryTag = (await db.entryTag.findMany({ where: viaEntry })).map(plain);
+    tables.Store = (await db.store.findMany({ where: inSpace })).map(plain);
+    tables.EntryItem = (await db.entryItem.findMany({ where: viaEntry })).map(plain);
     tables.InstallmentPurchase = (await db.installmentPurchase.findMany({ where: inSpace })).map(
       plain,
     );
