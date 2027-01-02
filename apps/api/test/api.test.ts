@@ -3,7 +3,19 @@ import "reflect-metadata";
 import { Body, Controller, Get, type INestApplication, Post } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { Throttle } from "@nestjs/throttler";
-import { CategoryRule, Tag } from "@rumo/tipos";
+import {
+  CategoryRule,
+  Comparison,
+  ContributionResult,
+  CurrentGoal,
+  CurrentPlan,
+  DiagnosisResult,
+  Goal,
+  GoalContributionList,
+  MonthlyIncome,
+  Plan,
+  Tag,
+} from "@rumo/tipos";
 import { createZodDto } from "nestjs-zod";
 import pino from "pino";
 import request from "supertest";
@@ -147,6 +159,31 @@ describe("API básica (M0-04)", () => {
     );
     for (const path of ["/v1/tags", "/v1/category-rules"]) {
       expect(schemaOf(path, "get", 200).properties.items.type).toBe("array");
+    }
+  });
+
+  it("o Swagger descreve o que as rotas de meta, plano e diagnóstico devolvem (RNF-API-07)", async () => {
+    const { paths, components } = (await request(app.getHttpServer()).get("/docs-json")).body;
+    const fields = (path: string, method: string, status: number) => {
+      const { $ref } = paths[path][method].responses[status].content["application/json"].schema;
+      return Object.keys(components.schemas[$ref.split("/").pop()].properties);
+    };
+    const routes: [string, string, number, { shape: object }][] = [
+      ["/v1/goal", "get", 200, CurrentGoal],
+      ["/v1/goal", "post", 201, Goal],
+      ["/v1/goal", "patch", 200, Goal],
+      ["/v1/goal/contributions", "get", 200, GoalContributionList],
+      ["/v1/goal/contributions", "post", 201, ContributionResult],
+      ["/v1/plan/compare", "post", 200, Comparison],
+      ["/v1/plan", "get", 200, CurrentPlan],
+      ["/v1/plan", "post", 201, Plan],
+      ["/v1/plan/income", "get", 200, MonthlyIncome],
+      ["/v1/diagnosis", "post", 201, DiagnosisResult],
+    ];
+    for (const [path, method, status, contract] of routes) {
+      expect(fields(path, method, status), `${method} ${path}`).toEqual(
+        Object.keys(contract.shape),
+      );
     }
   });
 

@@ -11,6 +11,7 @@ import {
   Res,
 } from "@nestjs/common";
 import { ApiHeader, ApiTags } from "@nestjs/swagger";
+import { ZodResponse } from "nestjs-zod";
 import type { Response } from "express";
 
 import { CurrentAuth } from "../auth/auth.guard";
@@ -19,8 +20,12 @@ import { IdempotencyService } from "../common/idempotency.service";
 import { idempotencyHeader, respond } from "../entries/entries.controller";
 import {
   ContributionIdDto,
+  ContributionResultDto,
   CreateContributionDto,
   CreateGoalDto,
+  CurrentGoalDto,
+  GoalContributionListDto,
+  GoalDto,
   UpdateGoalDto,
 } from "./goals.schemas";
 import { GoalsService } from "./goals.service";
@@ -35,17 +40,19 @@ export class GoalsController {
   ) {}
 
   @Get()
+  @ZodResponse({ status: 200, type: CurrentGoalDto })
   async get(@CurrentAuth() auth: AuthContext) {
     return { goal: await this.goals.get(auth.userId) };
   }
 
   @Post()
-  @HttpCode(201)
+  @ZodResponse({ status: 201, type: GoalDto })
   create(@CurrentAuth() auth: AuthContext, @Body() body: CreateGoalDto) {
     return this.goals.create(auth.userId, body);
   }
 
   @Patch()
+  @ZodResponse({ status: 200, type: GoalDto })
   update(@CurrentAuth() auth: AuthContext, @Body() body: UpdateGoalDto) {
     return this.goals.update(auth.userId, body);
   }
@@ -57,12 +64,14 @@ export class GoalsController {
   }
 
   @Get("contributions")
+  @ZodResponse({ status: 200, type: GoalContributionListDto })
   async contributions(@CurrentAuth() auth: AuthContext) {
     return { items: await this.goals.listContributions(auth.userId) };
   }
 
   @Post("contributions")
   @ApiHeader(idempotencyHeader)
+  @ZodResponse({ status: 201, type: ContributionResultDto })
   async contribute(
     @CurrentAuth() auth: AuthContext,
     @Body() body: CreateContributionDto,

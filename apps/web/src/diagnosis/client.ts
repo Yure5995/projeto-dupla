@@ -1,5 +1,5 @@
 import { debtOverview, monthSummary } from "@rumo/motor";
-import { basisPointsSchema, moneyCentsSchema } from "@rumo/tipos";
+import { basisPointsSchema, moneyCentsSchema, type CompleteDiagnosisInput } from "@rumo/tipos";
 import { authClient } from "../auth/client";
 import { fetchWithSession } from "../auth/session-fetch";
 import {
@@ -13,19 +13,11 @@ import {
 import { addMonths, monthBounds } from "../entries/money";
 import { createHttpRecurrencesClient, type RecurrenceView } from "../recurrences/client";
 import type { DebtItem, MonthlyItem } from "./answers";
-import type { Goal } from "./draft";
 
 // Cliente do diagnóstico (M2-25, `POST /v1/diagnosis` do M2-14). Em produção é sempre a API; fora dela, sem
 // NEXT_PUBLIC_AUTH_API=1, um mock em memória que começa sem conta nenhuma, como quem acabou de chegar.
 
-export interface DiagnosisInput {
-  goal: Goal;
-  durationSeconds: number;
-  accountId?: string;
-  incomes: MonthlyItem[];
-  fixedExpenses: MonthlyItem[];
-  debts: DebtItem[];
-}
+export type DiagnosisInput = CompleteDiagnosisInput;
 
 export interface DebtsView {
   debts: { id: string; remainingPrincipal: number | null }[];

@@ -1,53 +1,31 @@
 // Cliente da meta (M4-10, `/v1/goal` do M4-09). Mesmo jeito dos outros clientes: fala com a API pelo
 // próprio endereço (/api/*). Em produção é sempre a API; fora dela, sem NEXT_PUBLIC_AUTH_API=1, usa um
 // mock em memória que faz a mesma conta do progresso (o motor, M4-08).
-import { goalProgress, maxGoalMonths, type GoalProgress } from "@rumo/motor";
-import { civilDateSchema, moneyCentsSchema } from "@rumo/tipos";
+import { goalProgress, maxGoalMonths } from "@rumo/motor";
+import {
+  civilDateSchema,
+  GoalKind,
+  moneyCentsSchema,
+  type ContributionJson,
+  type CreateContributionInput,
+  type CreateGoalInput,
+  type GoalJson,
+} from "@rumo/tipos";
 import { fetchWithSession } from "../auth/session-fetch";
 import { call, type Result } from "../entries/client";
 import { addMonths } from "../entries/money";
 import { goalCopy } from "./copy";
 
-/** O mesmo tipo de bem dos parceiros (M4-11). */
-export type GoalKind = "car" | "motorcycle" | "real_estate";
-
-export const goalKinds: readonly GoalKind[] = ["car", "motorcycle", "real_estate"];
-
-export interface GoalView {
-  id: string;
-  kind: GoalKind;
-  /** Valor do bem, em centavos. */
-  target: number;
-  /** O que já estava guardado quando a pessoa criou a meta, em centavos. */
-  initial: number;
-  /** Prazo desejado, AAAA-MM. */
-  desiredMonth: string;
-  version: number;
-  /** Dia usado na conta, em São Paulo. */
-  today: string;
-  progress: GoalProgress;
-}
-
-export interface Contribution {
-  id: string;
-  date: string;
-  amount: number;
-}
-
-export interface NewGoal {
-  kind: GoalKind;
-  target: number;
-  initial: number;
-  desiredMonth: string;
-}
-
+// Os formatos são os do contrato que a API usa (`packages/tipos/src/goals.ts`, RNF-API-07).
+export type { GoalKind };
+export const goalKinds: readonly GoalKind[] = GoalKind.options;
+export type GoalView = GoalJson;
+export type Contribution = ContributionJson;
+/** A tela sempre manda o que já está guardado, nem que seja zero. */
+export type NewGoal = CreateGoalInput & { initial: number };
 /** Só o que mudou, mais a versão. */
 export type GoalChanges = { version: number } & Partial<NewGoal>;
-
-export interface NewContribution {
-  date: string;
-  amount: number;
-}
+export type NewContribution = CreateContributionInput;
 
 export interface GoalClient {
   readonly mock: boolean;

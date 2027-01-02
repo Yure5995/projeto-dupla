@@ -1,3 +1,4 @@
+import { DiagnosisResult } from "@rumo/tipos";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { UsageEventsService } from "../src/analytics/usage-events.service";
@@ -122,6 +123,8 @@ describe("concluir o diagnóstico (RF-DIA-09)", () => {
       ],
     });
     expect(res.status).toBe(201);
+    // A resposta tem os campos do contrato, nem mais nem menos (RNF-API-07).
+    expect(DiagnosisResult.parse(res.body)).toEqual(res.body);
 
     expect(res.body.recurrences).toHaveLength(3);
     expect(res.body.recurrences[0]).toMatchObject({

@@ -7,11 +7,21 @@ import {
   fitPaths,
   motorVersion,
   sortByCost,
-  type MonthlySurplus,
   type PathOption,
   type PurchasePath,
 } from "@rumo/motor";
-import { moneyCentsSchema, type BasisPoints, type MoneyCents } from "@rumo/tipos";
+import {
+  moneyCentsSchema,
+  type BasisPoints,
+  type ChoosePlanJson,
+  type CompareJson,
+  type ComparisonJson,
+  type MoneyCents,
+  type PlanAssumptionsJson,
+  type PlanJson,
+  type PlanOptionJson,
+  type PlanPartnerView,
+} from "@rumo/tipos";
 import { fetchWithSession } from "../auth/session-fetch";
 import { call, type Result } from "../entries/client";
 import { addMonths } from "../entries/money";
@@ -20,77 +30,19 @@ import { planCopy } from "./copy";
 
 export type { PurchasePath };
 
+// Os formatos são os do contrato que a API usa (`packages/tipos/src/plans.ts`, RNF-API-07). A opção também
+// é uma `PathOption` do motor, porque o mock usa as contas dele.
 /** Premissas que a pessoa pode trocar (RF-CMP-07). Sem nada, a API usa os padrões. */
-export interface CompareInput {
-  /** Entrada do financiamento, em centavos. */
-  downPayment?: number;
-  /** Prazo do consórcio e do financiamento, em meses. */
-  termMonths?: number;
-  bid?: {
-    contemplationMonth: number;
-    ownFunds: number;
-    embedded?: number;
-    mode?: "reduce_installment" | "reduce_term";
-  };
-  /** Rendimento ao mês de "juntar", em pontos-base. */
-  savingsRate?: number;
-}
-
-export interface OptionPartner {
-  id: string;
-  name: string;
-  fictitious: boolean;
-}
-
+export type CompareInput = CompareJson;
+export type OptionPartner = PlanPartnerView;
 /** Taxas usadas na conta da opção (RF-CMP-06). Só vêm as do tipo do caminho. */
-export interface OptionAssumptions {
-  termMonths: number | null;
-  termLimited: boolean;
-  validFrom: string | null;
-  adminFeeRate: number | null;
-  reserveFundRate: number | null;
-  monthlyRate: number | null;
-  upfrontFees: number | null;
-  monthlyFees: number | null;
-  iofRate: number | null;
-  downPayment: number | null;
-}
-
-export interface PlanOption extends PathOption {
-  partner: OptionPartner | null;
-  fit: { highestPayment: number | null; fits: boolean | null; margin: number | null };
-  commission: { rate: number; amount: number } | null;
-  assumptions: OptionAssumptions;
-}
-
-export interface Comparison {
-  today: string;
-  motorVersion: string;
-  goal: { id: string; kind: GoalKind; target: number; saved: number; desiredMonth: string };
-  surplus: MonthlySurplus;
-  assumptions: { savingsMonthlyRate: number; savingsMonthlyDeposit: number };
-  /** Do menor custo total para o maior; os que não chegam ao bem no fim (RF-CMP-04). */
-  options: PlanOption[];
-}
-
+export type OptionAssumptions = PlanAssumptionsJson;
+export type PlanOption = PlanOptionJson & PathOption;
+export type Comparison = Omit<ComparisonJson, "options"> & { options: PlanOption[] };
 /** Plano escolhido (RF-CMP-08), com a versão do motor que fez a conta. */
-export interface PlanView {
-  id: string;
-  path: PurchasePath;
-  chosenAt: string;
-  motorVersion: string;
-  inputs: CompareInput;
-  today: string;
-  goal: Comparison["goal"];
-  surplusAvailable: number;
-  option: PlanOption;
-}
-
-export interface ChoosePlan {
-  path: PurchasePath;
-  partnerId: string | null;
-  inputs: CompareInput;
-}
+export type PlanView = Omit<PlanJson, "option"> & { option: PlanOption };
+/** A tela sempre manda o parceiro (ou nulo) e as premissas. */
+export type ChoosePlan = ChoosePlanJson & { partnerId: string | null; inputs: CompareInput };
 
 export interface PlanClient {
   readonly mock: boolean;
@@ -337,7 +289,7 @@ export function mockCompare(input: CompareInput, goal: GoalView): Result<Compari
   const saved = cents(goal.progress.saved);
   const savingsRate = input.savingsRate ?? mockSavingsRate;
   const month = goal.today.slice(0, 7);
-  const surplus: MonthlySurplus = {
+  const surplus: Comparison["surplus"] = {
     months: [1, 2, 3].map((back) => addMonths(month, -back)),
     averageSurplus: cents(mockSurplus),
     recurringChange: cents(0),
@@ -359,7 +311,7 @@ export function mockCompare(input: CompareInput, goal: GoalView): Result<Compari
     throw error;
   }
   const sorted = sortByCost(options);
-  const fits = fitPaths(sorted, surplus.available);
+  const fits = fitPaths(sorted, cents(surplus.available));
   return {
     ok: true,
     value: {

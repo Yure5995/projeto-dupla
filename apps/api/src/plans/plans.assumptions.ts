@@ -8,6 +8,3 @@ import type { BasisPoints } from "@rumo/tipos";
  * É premissa, não promessa (REQUISITOS, seção 2): fica baixo para não vender um caminho que não acontece.
  */
 export const DEFAULT_SAVINGS_MONTHLY_RATE = 50 as BasisPoints;
-
-/** Maior rendimento ao mês que a pessoa pode pôr na simulação: 3%. */
-export const MAX_SAVINGS_MONTHLY_RATE = 300;

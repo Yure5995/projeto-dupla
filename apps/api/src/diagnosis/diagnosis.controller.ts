@@ -1,6 +1,7 @@
 import { Body, Controller, Headers, Post, Res } from "@nestjs/common";
 import { ApiHeader, ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
+import { ZodResponse } from "nestjs-zod";
 
 import { ActivityService } from "../analytics/activity.service";
 import { CurrentAuth } from "../auth/auth.guard";
@@ -8,7 +9,7 @@ import type { AuthContext } from "../auth/sessions.service";
 import { IdempotencyService } from "../common/idempotency.service";
 import { idempotencyHeader, respond } from "../entries/entries.controller";
 import { EntriesService } from "../entries/entries.service";
-import { CompleteDiagnosisDto } from "./diagnosis.schemas";
+import { CompleteDiagnosisDto, DiagnosisResultDto } from "./diagnosis.schemas";
 import { DiagnosisService } from "./diagnosis.service";
 
 @ApiTags("diagnosis")
@@ -24,6 +25,7 @@ export class DiagnosisController {
   /** Conclui o diagnóstico: tudo numa transação só; com a mesma chave, não duplica. */
   @Post()
   @ApiHeader(idempotencyHeader)
+  @ZodResponse({ status: 201, type: DiagnosisResultDto })
   async complete(
     @CurrentAuth() auth: AuthContext,
     @Body() body: CompleteDiagnosisDto,
