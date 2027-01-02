@@ -1,12 +1,12 @@
 :root {
-  --bg: #eef5ff;
+  --bg: #f3f5f1;
   --paper: #fff;
-  --line: #d6e3f5;
-  --ink: #14213d;
-  --muted: #4a5672;
-  --blue: #1f5bd8;
-  --pale: #dce8ff;
-  --green: #0e7a4e;
+  --line: #e1e6e0;
+  --ink: #10231b;
+  --muted: #52615a;
+  --blue: #0e5a3c;
+  --pale: #e3f1e8;
+  --green: #0e5a3c;
   --radius: 24px;
   font:
     17px/1.45 var(--font-nunito),
