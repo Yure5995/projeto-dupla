@@ -1,0 +1,35 @@
+/* Calculadoras abertas (RF-IDE-81). Cores só pelas variáveis do tema. */
+.list {
+  display: grid;
+  gap: 16px;
+  max-width: 540px;
+  margin: 16px 0;
+}
+.form select {
+  min-height: 48px;
+  min-width: 0;
+  width: 100%;
+  padding: 8px 12px;
+  border: 2px solid var(--muted);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.form :is(input, select):focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.form input {
+  background: var(--paper);
+  color: var(--ink);
+}
+.answer {
+  margin-top: 12px;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+.error {
+  color: var(--danger);
+  font-weight: 700;
+}

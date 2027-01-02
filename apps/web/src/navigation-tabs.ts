@@ -18,7 +18,7 @@ const screensByTab = {
     "/tags-e-regras",
   ],
   // /encaminhamentos, /direitos e /lembretes chegam com os PRs #308, #301 e #286.
-  "/planejar": ["/diagnostico", "/encaminhamentos", "/licoes"],
+  "/planejar": ["/calculadoras", "/diagnostico", "/encaminhamentos", "/licoes"],
   "/assistente": [],
   "/mais": [
     "/ajuda",

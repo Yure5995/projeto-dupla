@@ -14,6 +14,8 @@ const openPaths = [
   "/ajuda",
   "/painel",
   "/sem-internet",
+  // Não usam a conta (RF-IDE-81).
+  "/calculadoras",
 ] as const;
 
 export function opensWithoutCpf(pathname: string): boolean {

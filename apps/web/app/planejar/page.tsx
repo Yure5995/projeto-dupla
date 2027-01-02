@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SessionBoundary } from "../../src/auth/session-boundary";
+import { calculatorsCopy } from "../../src/calculators/copy";
 import { Card } from "../../src/components";
 import { copy } from "../../src/copy";
 import { diagnosisCopy } from "../../src/diagnosis/copy";
@@ -28,6 +29,12 @@ export default function Page() {
         </Link>
       </Card>
       <WorkPrice />
+      <Card title={calculatorsCopy.cardTitle}>
+        <p className="muted">{calculatorsCopy.cardText}</p>
+        <Link className="auth-link" href="/calculadoras">
+          {calculatorsCopy.open}
+        </Link>
+      </Card>
       <Card title={partnerCopy.listTitle}>
         <p className="muted">{partnerCopy.listCard}</p>
         <Link className="auth-link" href="/encaminhamentos">
