@@ -1,16 +1,17 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { daysInMonth } from "@rumo/motor";
+import type { DiagnosisDebtView } from "@rumo/tipos";
 
 import { UsageEventsService } from "../analytics/usage-events.service";
 import { addMonthsCivil, firstOfMonth, todayInSaoPaulo } from "../common/civil-date";
 import type { Tx } from "../entries/entries.service";
 import type { RecurrenceView } from "../recurrences/recurrences.schemas";
 import { RecurrencesService } from "../recurrences/recurrences.service";
-import type { CompleteDiagnosisDto, DebtView } from "./diagnosis.schemas";
+import type { CompleteDiagnosisDto } from "./diagnosis.schemas";
 
 export interface DiagnosisResult {
   recurrences: RecurrenceView[];
-  debts: DebtView[];
+  debts: DiagnosisDebtView[];
 }
 
 /**
@@ -71,7 +72,7 @@ export class DiagnosisService {
       );
     }
 
-    const debts: DebtView[] = [];
+    const debts: DiagnosisDebtView[] = [];
     for (const debt of input.debts) {
       const row = await tx.debt.create({
         data: {

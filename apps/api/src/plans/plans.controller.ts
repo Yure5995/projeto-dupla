@@ -1,14 +1,22 @@
-import { Body, Controller, Get, Headers, HttpCode, Post, Res } from "@nestjs/common";
+import { Body, Controller, Get, Headers, Post, Res } from "@nestjs/common";
 import { ApiHeader, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import type { Response } from "express";
+import { ZodResponse } from "nestjs-zod";
 
 import { ActivityService } from "../analytics/activity.service";
 import { CurrentAuth } from "../auth/auth.guard";
 import type { AuthContext } from "../auth/sessions.service";
 import { IdempotencyService } from "../common/idempotency.service";
 import { idempotencyHeader, respond } from "../entries/entries.controller";
-import { ChoosePlanDto, CompareDto } from "./plans.schemas";
+import {
+  ChoosePlanDto,
+  CompareDto,
+  ComparisonDto,
+  CurrentPlanDto,
+  MonthlyIncomeDto,
+  PlanDto,
+} from "./plans.schemas";
 import { PlansService } from "./plans.service";
 
 /** Plano de compra: o comparador (M4-03) e o plano escolhido (M4-04). */
@@ -26,7 +34,7 @@ export class PlansController {
    * premissas no corpo; não grava nada. Limite próprio porque cada chamada refaz a conta inteira.
    */
   @Post("compare")
-  @HttpCode(200)
+  @ZodResponse({ status: 200, type: ComparisonDto })
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   async compare(@CurrentAuth() auth: AuthContext, @Body() body: CompareDto) {
     return this.plans.compare(auth.userId, body);
@@ -34,12 +42,14 @@ export class PlansController {
 
   /** O plano escolhido agora (RF-CMP-08), ou `{ plan: null }`. */
   @Get()
+  @ZodResponse({ status: 200, type: CurrentPlanDto })
   async current(@CurrentAuth() auth: AuthContext) {
     return { plan: await this.plans.current(auth.userId) };
   }
 
   /** Renda média por mês, para o preço em horas de trabalho (RF-IDE-60). Zero sem renda registrada. */
   @Get("income")
+  @ZodResponse({ status: 200, type: MonthlyIncomeDto })
   async income(@CurrentAuth() auth: AuthContext) {
     return { monthlyIncome: await this.plans.monthlyIncome(auth.userId) };
   }
@@ -47,6 +57,7 @@ export class PlansController {
   /** Escolhe um caminho do comparador. Trocar guarda o plano anterior. */
   @Post()
   @ApiHeader(idempotencyHeader)
+  @ZodResponse({ status: 201, type: PlanDto })
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   async choose(
     @CurrentAuth() auth: AuthContext,

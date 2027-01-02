@@ -1,6 +1,7 @@
 "use client";
 
 import { maxFinancingMonths } from "@rumo/motor";
+import { MAX_SAVINGS_MONTHLY_RATE } from "@rumo/tipos";
 import { useState, type FormEvent } from "react";
 import { parseReais } from "../entries/money";
 import type { CompareInput } from "./client";
@@ -21,7 +22,7 @@ export function parseMonthlyRate(input: string): number | null {
   if (!/^\d{1,2}(,\d{1,2})?$/.test(plain)) return null;
   const [whole = "0", fraction = ""] = plain.split(",");
   const points = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
-  return points <= 300 ? points : null;
+  return points <= MAX_SAVINGS_MONTHLY_RATE ? points : null;
 }
 
 function parseWhole(input: string, max: number): number | null {

@@ -1,8 +1,15 @@
 import { Injectable } from "@nestjs/common";
 import { goalProgress, maxGoalMonths } from "@rumo/motor";
-import type { GoalProgress } from "@rumo/motor";
 import { civilDateSchema, moneyCentsSchema } from "@rumo/tipos";
-import type { MoneyCents } from "@rumo/tipos";
+import type {
+  ContributionView,
+  CreateContributionInput,
+  CreateGoalInput,
+  GoalKind,
+  GoalView,
+  MoneyCents,
+  UpdateGoalInput,
+} from "@rumo/tipos";
 
 import { UsageEventsService } from "../analytics/usage-events.service";
 import {
@@ -19,47 +26,8 @@ import { GoalErrors } from "./goals.errors";
 type Tx = Parameters<Parameters<PrismaService["$transaction"]>[0]>[0];
 type Db = Pick<PrismaService, "goal" | "goalContribution">;
 
-export type GoalKind = "car" | "motorcycle" | "real_estate";
-
 /** Limite de aportes por meta: um por mês durante 50 anos cabe com folga. */
 export const MAX_CONTRIBUTIONS_PER_GOAL = 2000;
-
-export interface GoalView {
-  id: string;
-  kind: GoalKind;
-  /** Valor do bem, em centavos. */
-  target: MoneyCents;
-  /** O que já estava guardado quando a pessoa criou a meta. */
-  initial: MoneyCents;
-  /** Prazo desejado, AAAA-MM. */
-  desiredMonth: string;
-  version: number;
-  /** Dia usado na conta do progresso, em São Paulo. */
-  today: string;
-  /** Conta do motor (M4-08): quanto juntou, quanto falta, ritmo, mês previsto e situação. */
-  progress: GoalProgress;
-}
-
-export interface ContributionView {
-  id: string;
-  date: string;
-  amount: MoneyCents;
-}
-
-export interface NewGoal {
-  kind: GoalKind;
-  target: number;
-  initial?: number;
-  desiredMonth: string;
-}
-
-export interface GoalChanges {
-  version: number;
-  kind?: GoalKind;
-  target?: number;
-  initial?: number;
-  desiredMonth?: string;
-}
 
 type GoalRow = {
   id: string;
@@ -106,7 +74,11 @@ export class GoalsService {
     return row ? this.view(this.prisma, row, today) : null;
   }
 
-  async create(userId: string, input: NewGoal, today = todayInSaoPaulo()): Promise<GoalView> {
+  async create(
+    userId: string,
+    input: CreateGoalInput,
+    today = todayInSaoPaulo(),
+  ): Promise<GoalView> {
     checkMonth(input.desiredMonth, today);
     const spaceId = await this.spaceOf(userId);
     let row: GoalRow;
@@ -133,7 +105,11 @@ export class GoalsService {
     return this.view(this.prisma, row, today);
   }
 
-  async update(userId: string, input: GoalChanges, today = todayInSaoPaulo()): Promise<GoalView> {
+  async update(
+    userId: string,
+    input: UpdateGoalInput,
+    today = todayInSaoPaulo(),
+  ): Promise<GoalView> {
     const spaceId = await this.spaceOf(userId);
     const current = await this.prisma.goal.findUnique({ where: { spaceId }, select: goalSelect });
     if (!current) throw GoalErrors.notFound();
@@ -183,7 +159,7 @@ export class GoalsService {
   async addContributionInTx(
     tx: Tx,
     spaceId: string,
-    input: { date: string; amount: number },
+    input: CreateContributionInput,
     today = todayInSaoPaulo(),
   ): Promise<{ contribution: ContributionView; goal: GoalView }> {
     if (input.date > today) throw GoalErrors.futureDate();

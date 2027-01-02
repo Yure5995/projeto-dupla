@@ -1,7 +1,11 @@
 "use client";
 
 import { formatBRL } from "@rumo/motor";
-import { moneyCentsSchema } from "@rumo/tipos";
+import {
+  MAX_DIAGNOSIS_DESCRIPTION,
+  MAX_REMAINING_INSTALLMENTS,
+  moneyCentsSchema,
+} from "@rumo/tipos";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { debtCopy } from "../debts/copy";
@@ -89,7 +93,7 @@ const readDebt: Read<DebtItem> = (field) => {
   if (
     !Number.isInteger(remainingInstallments) ||
     remainingInstallments < 1 ||
-    remainingInstallments > 600
+    remainingInstallments > MAX_REMAINING_INSTALLMENTS
   )
     return { error: text.badInstallments };
   const remainingPrincipal = field("principal") ? parseCents(field("principal")) : null;
@@ -112,7 +116,7 @@ function DescriptionField() {
   return (
     <label className={styles.field}>
       {text.description}
-      <input name="description" maxLength={140} autoComplete="off" />
+      <input name="description" maxLength={MAX_DIAGNOSIS_DESCRIPTION} autoComplete="off" />
     </label>
   );
 }

@@ -7,3 +7,6 @@ export * from "./ledger.js";
 export * from "./consortium.js";
 export * from "./tags.js";
 export * from "./category-rules.js";
+export * from "./goals.js";
+export * from "./plans.js";
+export * from "./diagnosis.js";

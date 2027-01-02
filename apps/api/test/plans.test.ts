@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { comparePaths } from "@rumo/motor";
-import type { BasisPoints, MoneyCents } from "@rumo/tipos";
+import { comparePaths, maxFinancingMonths } from "@rumo/motor";
+import { Comparison, CurrentPlan, MAX_TERM_MONTHS, MonthlyIncome } from "@rumo/tipos";
+import type { BasisPoints, ComparisonJson, MoneyCents, PlanJson } from "@rumo/tipos";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { addMonthsCivil, civilDateToDb, todayInSaoPaulo } from "../src/common/civil-date";
@@ -15,34 +16,6 @@ import type { TestApp, TestUser } from "./support/test-app";
 // Comparador na API (M4-03, RF-CMP-03, 05, 06, 07). A conta é do motor (M4-01, M4-02): aqui o teste
 // confere que a API passa os dados certos para ele, junta os parceiros e devolve premissas e comissão.
 // "Outro usuário não acessa" fica no ownership.test.ts.
-
-interface Option {
-  path: string;
-  reachable: boolean;
-  firstPayment: number | null;
-  lastPayment: number | null;
-  termMonths: number | null;
-  totalCost: number | null;
-  partner: { id: string; name: string; fictitious: boolean } | null;
-  commission: { rate: number; amount: number } | null;
-  fit: { highestPayment: number | null; fits: boolean | null; margin: number | null };
-  assumptions: {
-    termMonths: number | null;
-    termLimited: boolean;
-    validFrom: string | null;
-    adminFeeRate: number | null;
-    monthlyRate: number | null;
-    downPayment: number | null;
-  };
-}
-interface Comparison {
-  today: string;
-  motorVersion: string;
-  goal: { kind: string; target: number; saved: number };
-  surplus: { months: string[]; averageSurplus: number; available: number };
-  assumptions: { savingsMonthlyRate: number; savingsMonthlyDeposit: number };
-  options: Option[];
-}
 
 let t: TestApp;
 const partnersFile: unknown = JSON.parse(
@@ -78,10 +51,10 @@ const withGoal = async (label = "ana") => {
 const compare = async (user: TestUser, body: Record<string, unknown> = {}) => {
   const res = await user.post("/v1/plan/compare").send(body);
   expect(res.status, JSON.stringify(res.body)).toBe(200);
-  return res.body as Comparison;
+  return res.body as ComparisonJson;
 };
 
-const find = (result: Comparison, pathName: string) =>
+const find = (result: ComparisonJson, pathName: string) =>
   result.options.find((o) => o.path === pathName)!;
 
 describe("comparador (RF-CMP-03, 05, 06, 07)", () => {
@@ -95,6 +68,10 @@ describe("comparador (RF-CMP-03, 05, 06, 07)", () => {
   it("junta juntar, consórcio e financiamento dos parceiros, na ordem do custo total", async () => {
     const user = await withGoal();
     const result = await compare(user);
+
+    // A resposta tem os campos do contrato, nem mais nem menos (RNF-API-07).
+    expect(Comparison.parse(result)).toEqual(result);
+    expect(MAX_TERM_MONTHS).toBe(maxFinancingMonths);
 
     expect(result.today).toBe(todayInSaoPaulo());
     expect(result.goal).toMatchObject({ kind: "car", target: price, saved });
@@ -290,18 +267,6 @@ describe("comparador (RF-CMP-03, 05, 06, 07)", () => {
 });
 
 describe("plano escolhido (RF-CMP-08)", () => {
-  interface Plan {
-    id: string;
-    path: string;
-    chosenAt: string;
-    motorVersion: string;
-    inputs: Record<string, unknown>;
-    today: string;
-    goal: { target: number; saved: number };
-    surplusAvailable: number;
-    option: Option;
-  }
-
   const choose = async (user: TestUser, body: Record<string, unknown>, key?: string) => {
     const req = user.post("/v1/plan");
     if (key) req.set("Idempotency-Key", key);
@@ -323,7 +288,7 @@ describe("plano escolhido (RF-CMP-08)", () => {
 
     const res = await choose(user, { path: "financing_sac", partnerId: sac.partner!.id, inputs });
     expect(res.status, JSON.stringify(res.body)).toBe(201);
-    const plan = res.body as Plan;
+    const plan = res.body as PlanJson;
     expect(plan).toMatchObject({
       path: "financing_sac",
       motorVersion: result.motorVersion,
@@ -333,7 +298,11 @@ describe("plano escolhido (RF-CMP-08)", () => {
       surplusAvailable: result.surplus.available,
     });
     expect(plan.option).toEqual(sac);
-    expect((await user.get("/v1/plan")).body.plan).toEqual(plan);
+    const current = (await user.get("/v1/plan")).body;
+    expect(current.plan).toEqual(plan);
+    expect(CurrentPlan.parse(current)).toEqual(current);
+    const income = (await user.get("/v1/plan/income")).body;
+    expect(MonthlyIncome.parse(income)).toEqual(income);
 
     const event = await t.prisma.usageEvent.findFirst({
       where: { name: "plan_chosen" },

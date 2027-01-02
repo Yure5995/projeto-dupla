@@ -1,3 +1,5 @@
+import { ContributionResult, CurrentGoal, GoalContributionList } from "@rumo/tipos";
+import type { ContributionJson, GoalJson as Goal } from "@rumo/tipos";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { addMonthsCivil, todayInSaoPaulo } from "../src/common/civil-date";
@@ -5,25 +7,6 @@ import { startTestApp } from "./support/test-app";
 import type { TestApp, TestUser } from "./support/test-app";
 
 // Meta e aportes na API (M4-09, RF-MET-01 a 03). "Outro usuário não acessa" fica no ownership.test.ts.
-
-interface Goal {
-  id: string;
-  kind: string;
-  target: number;
-  initial: number;
-  desiredMonth: string;
-  version: number;
-  today: string;
-  progress: {
-    saved: number;
-    remaining: number;
-    progress: number;
-    monthlyPace: number | null;
-    predictedMonth: string | null;
-    monthsLate: number | null;
-    status: string;
-  };
-}
 
 let t: TestApp;
 
@@ -50,7 +33,7 @@ const newGoal = async (user: TestUser, body: Record<string, unknown> = {}) => {
 const contribute = async (user: TestUser, date: string, amount: number) => {
   const res = await user.post("/v1/goal/contributions").send({ date, amount });
   expect(res.status, JSON.stringify(res.body)).toBe(201);
-  return res.body as { contribution: { id: string; date: string; amount: number }; goal: Goal };
+  return res.body as { contribution: ContributionJson; goal: Goal };
 };
 
 describe("meta (RF-MET-01 a 03)", () => {
@@ -73,7 +56,10 @@ describe("meta (RF-MET-01 a 03)", () => {
       today: today(),
       progress: { saved: 1_000_000, remaining: 5_000_000, progress: 1_666, status: "noPace" },
     });
-    expect((await user.get("/v1/goal")).body.goal).toEqual(goal);
+    const current = (await user.get("/v1/goal")).body;
+    expect(current.goal).toEqual(goal);
+    // A resposta tem os campos do contrato, nem mais nem menos (RNF-API-07).
+    expect(CurrentGoal.parse(current)).toEqual(current);
     const event = await t.prisma.usageEvent.findFirst({
       where: { name: "goal_created" },
       orderBy: { id: "desc" },
@@ -151,7 +137,10 @@ describe("meta (RF-MET-01 a 03)", () => {
       remaining: 850_000,
       monthlyPace: 50_000,
     });
-    const list = (await user.get("/v1/goal/contributions")).body.items as { date: string }[];
+    const body = (await user.get("/v1/goal/contributions")).body;
+    expect(GoalContributionList.parse(body)).toEqual(body);
+    expect(ContributionResult.parse({ contribution, goal })).toEqual({ contribution, goal });
+    const list = body.items as { date: string }[];
     expect(list.map((x) => x.date)).toEqual([dayFrom(-1), dayFrom(-2), dayFrom(-3)]);
   });
 

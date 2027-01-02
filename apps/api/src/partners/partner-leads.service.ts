@@ -1,5 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
-import type { MoneyCents } from "@rumo/tipos";
+import type { MoneyCents, PlanView } from "@rumo/tipos";
 import { moneyCentsSchema } from "@rumo/tipos";
 
 import { UsageEventsService } from "../analytics/usage-events.service";
@@ -12,7 +12,6 @@ import { GoalsService } from "../goals/goals.service";
 import { Mailer } from "../mail/mailer";
 import type { PartnerLeadData } from "../mail/mailer";
 import { PlansService } from "../plans/plans.service";
-import type { PlanView } from "../plans/plans.service";
 import { SecurityAuditService } from "../security-audit/security-audit.service";
 import { SpacesService } from "../spaces/spaces.service";
 import { PartnerLeadErrors } from "./partner-leads.errors";

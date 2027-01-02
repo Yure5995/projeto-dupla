@@ -1,3 +1,12 @@
+import {
+  DIAGNOSIS_LIMITS,
+  MAX_DEBT_MONTHLY_RATE,
+  MAX_INPUT_CENTS,
+  MAX_REMAINING_INSTALLMENTS,
+  type DebtKind,
+  type DiagnosisDebtItemInput,
+  type DiagnosisMonthlyItemInput,
+} from "@rumo/tipos";
 import { debtCopy } from "../debts/copy";
 import { prefix } from "./draft";
 
@@ -5,24 +14,11 @@ import { prefix } from "./draft";
 // só deles, com o dono da conta, por no máximo 24 horas. Somem ao concluir, ao sair da conta
 // (`clearDiagnosisDraft` apaga tudo com o prefixo) e quando outra pessoa entra no mesmo navegador.
 
-export interface MonthlyItem {
-  amount: number;
-  dayOfMonth: number;
-  categoryId?: string;
-  description?: string;
-}
-
-export type DebtKind = keyof typeof debtCopy.kinds;
-
-export interface DebtItem {
-  kind: DebtKind;
-  description?: string;
-  monthlyPayment: number;
-  remainingInstallments: number;
-  /** `null` quando a pessoa não sabe: nunca vira zero. */
-  remainingPrincipal: number | null;
-  monthlyRate: number | null;
-}
+// Os formatos e os limites são os do contrato que a API usa (`packages/tipos/src/diagnosis.ts`).
+export type { DebtKind };
+export type MonthlyItem = DiagnosisMonthlyItemInput;
+/** Saldo e juros `null` quando a pessoa não sabe: nunca viram zero. */
+export type DebtItem = DiagnosisDebtItemInput;
 
 export interface Answers {
   owner: string;
@@ -35,8 +31,7 @@ export interface Answers {
   accountId: string | null;
 }
 
-/** Os mesmos limites da API (`diagnosis.schemas.ts`). */
-export const limits = { incomes: 10, fixedExpenses: 40, debts: 20 } as const;
+export const limits = DIAGNOSIS_LIMITS;
 
 const answersKey = `${prefix}answers.v1`;
 /** Menor ou igual à validade da chave de idempotência na API (24 h): um reenvio nunca duplica. */
@@ -54,7 +49,6 @@ export const emptyAnswers = (owner: string, now = Date.now()): Answers => ({
 
 const isInt = (value: unknown, min: number, max: number): value is number =>
   Number.isSafeInteger(value) && (value as number) >= min && (value as number) <= max;
-const maxCents = 999_999_999_999;
 const isText = (value: unknown) => value === undefined || typeof value === "string";
 
 function isMonthly(value: unknown): value is MonthlyItem {
@@ -62,7 +56,7 @@ function isMonthly(value: unknown): value is MonthlyItem {
   return (
     typeof item === "object" &&
     item !== null &&
-    isInt(item.amount, 1, maxCents) &&
+    isInt(item.amount, 1, MAX_INPUT_CENTS) &&
     isInt(item.dayOfMonth, 1, 31) &&
     isText(item.categoryId) &&
     isText(item.description)
@@ -77,10 +71,10 @@ function isDebt(value: unknown): value is DebtItem {
     typeof item.kind === "string" &&
     Object.hasOwn(debtCopy.kinds, item.kind) &&
     isText(item.description) &&
-    isInt(item.monthlyPayment, 1, maxCents) &&
-    isInt(item.remainingInstallments, 1, 600) &&
-    (item.remainingPrincipal === null || isInt(item.remainingPrincipal, 0, maxCents)) &&
-    (item.monthlyRate === null || isInt(item.monthlyRate, 0, 100_000))
+    isInt(item.monthlyPayment, 1, MAX_INPUT_CENTS) &&
+    isInt(item.remainingInstallments, 1, MAX_REMAINING_INSTALLMENTS) &&
+    (item.remainingPrincipal === null || isInt(item.remainingPrincipal, 0, MAX_INPUT_CENTS)) &&
+    (item.monthlyRate === null || isInt(item.monthlyRate, 0, MAX_DEBT_MONTHLY_RATE))
   );
 }
 
@@ -138,5 +132,5 @@ export function parseRate(input: string): number | null {
   const match = /^(\d{1,4})(?:[.,](\d{1,2}))?\s*%?$/.exec(input.trim());
   if (!match) return null;
   const points = Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
-  return points <= 100_000 ? points : null;
+  return points <= MAX_DEBT_MONTHLY_RATE ? points : null;
 }

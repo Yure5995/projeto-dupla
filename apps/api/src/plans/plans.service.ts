@@ -7,9 +7,24 @@ import {
   motorVersion,
   sortByCost,
 } from "@rumo/motor";
-import type { MonthlySurplus, PathFit, PathOption, SurplusRecurrence } from "@rumo/motor";
+import type { MonthlySurplus, PathOption, SurplusRecurrence } from "@rumo/motor";
 import { civilDateSchema, moneyCentsSchema } from "@rumo/tipos";
-import type { BasisPoints, CivilDate, Entry, MoneyCents, RecurrenceRule } from "@rumo/tipos";
+import type {
+  BasisPoints,
+  ChoosePlanInput,
+  CivilDate,
+  CompareInput,
+  ComparisonView,
+  Entry,
+  GoalKind,
+  MoneyCents,
+  PlanAssumptionsView,
+  PlanCommissionView,
+  PlanOptionView,
+  PlanPartnerView,
+  PlanView,
+  RecurrenceRule,
+} from "@rumo/tipos";
 
 import { UsageEventsService } from "../analytics/usage-events.service";
 import {
@@ -22,88 +37,17 @@ import {
 import { PrismaService } from "../database/prisma.service";
 import type { Prisma } from "../generated/prisma/client";
 import { GoalsService } from "../goals/goals.service";
-import type { GoalKind } from "../goals/goals.service";
 import { SpacesService } from "../spaces/spaces.service";
 import { DEFAULT_SAVINGS_MONTHLY_RATE } from "./plans.assumptions";
 import { PlanErrors } from "./plans.errors";
-import type { ChoosePlanInput, CompareInput } from "./plans.schemas";
-
-/** Parceiro que oferece a opção. `null` em "juntar". */
-export interface OptionPartner {
-  id: string;
-  name: string;
-  /** Parceiro de teste, com valores inventados (só fora de produção). */
-  fictitious: boolean;
-}
-
-/** Taxas usadas na conta da opção (RF-CMP-06). Só vêm as do tipo do caminho. */
-export interface OptionAssumptions {
-  /** Prazo usado, em meses. */
-  termMonths: number | null;
-  /** O prazo pedido passou do máximo do parceiro e foi limitado. */
-  termLimited: boolean;
-  /** Data a partir da qual valem as taxas do parceiro. */
-  validFrom: string | null;
-  adminFeeRate: BasisPoints | null;
-  reserveFundRate: BasisPoints | null;
-  monthlyRate: BasisPoints | null;
-  upfrontFees: MoneyCents | null;
-  monthlyFees: MoneyCents | null;
-  iofRate: BasisPoints | null;
-  /** Financiamento: entrada usada. */
-  downPayment: MoneyCents | null;
-}
-
-/** Comissão do Rumo na opção (RF-CMP-05). Nunca muda a ordem (RF-CMP-04). */
-export interface OptionCommission {
-  /** Pontos-base sobre a carta (consórcio) ou o valor financiado (financiamento). */
-  rate: BasisPoints;
-  amount: MoneyCents;
-}
-
-export interface PlanOption extends PathOption {
-  partner: OptionPartner | null;
-  fit: Omit<PathFit, "path">;
-  commission: OptionCommission | null;
-  assumptions: OptionAssumptions;
-}
-
-export interface Comparison {
-  /** Dia da conta, em São Paulo (RF-CMP-06). */
-  today: string;
-  motorVersion: string;
-  goal: { id: string; kind: GoalKind; target: MoneyCents; saved: MoneyCents; desiredMonth: string };
-  /** Quanto sobra por mês para a meta (M4-02), com os meses usados na média. */
-  surplus: MonthlySurplus;
-  /** Premissas gerais. As de cada parceiro vêm em cada opção. */
-  assumptions: { savingsMonthlyRate: BasisPoints; savingsMonthlyDeposit: MoneyCents };
-  /** Do menor custo total para o maior; os que não chegam ao bem no fim (RF-CMP-04). */
-  options: PlanOption[];
-}
-
-/** Plano escolhido (RF-CMP-08): a opção como saiu do comparador na hora, com as premissas usadas. */
-export interface PlanView {
-  id: string;
-  path: PlanOption["path"];
-  chosenAt: string;
-  /** Versão do motor que fez a conta (RNF-MOT-06). */
-  motorVersion: string;
-  /** Premissas que a pessoa mandou ao comparador. */
-  inputs: CompareInput;
-  /** Dia da conta, a meta e a sobra daquele dia. */
-  today: string;
-  goal: Comparison["goal"];
-  surplusAvailable: MoneyCents;
-  option: PlanOption;
-}
 
 /** O que fica no `snapshot` do plano. */
 type PlanSnapshot = Pick<PlanView, "today" | "goal" | "surplusAvailable" | "option">;
 
 /** A escolha já conferida com o comparador, pronta para gravar. */
 export interface PreparedChoice {
-  comparison: Comparison;
-  option: PlanOption;
+  comparison: ComparisonView;
+  option: PlanOptionView;
   partnerId: string | null;
   inputs: CompareInput;
 }
@@ -121,7 +65,7 @@ const planSelect = {
 
 type PlanRow = {
   id: string;
-  path: PlanOption["path"];
+  path: PlanOptionView["path"];
   inputs: Prisma.JsonValue;
   snapshot: Prisma.JsonValue;
   motorVersion: string;
@@ -145,7 +89,7 @@ const cents = (value: bigint | number): MoneyCents => moneyCentsSchema.parse(Num
 const civil = (value: string): CivilDate => civilDateSchema.parse(value);
 const points = (value: number) => value as BasisPoints;
 
-const noAssumptions: OptionAssumptions = {
+const noAssumptions: PlanAssumptionsView = {
   termMonths: null,
   termLimited: false,
   validFrom: null,
@@ -177,7 +121,7 @@ export class PlansService {
     input: CompareInput,
     today = todayInSaoPaulo(),
     opts: { track?: boolean } = {},
-  ): Promise<Comparison> {
+  ): Promise<ComparisonView> {
     const goal = await this.goals.get(userId, today);
     if (!goal) throw PlanErrors.noGoal();
     const spaceId = await this.spaces.personalSpaceId(userId);
@@ -193,7 +137,7 @@ export class PlansService {
     // Juntar guarda o que sobra por mês; mês no vermelho guarda zero.
     const deposit = cents(surplus.available > 0 ? surplus.available : 0);
 
-    const options: PlanOption[] = [];
+    const options: PlanOptionView[] = [];
     run(() => {
       for (const option of comparePaths({
         assetPrice: price,
@@ -207,7 +151,7 @@ export class PlansService {
 
     const sorted = sortByCost(options);
     const fits = fitPaths(sorted, surplus.available);
-    const result: Comparison = {
+    const result: ComparisonView = {
       today,
       motorVersion,
       goal: {
@@ -264,7 +208,7 @@ export class PlansService {
   async chooseInTx(
     tx: Tx,
     prepared: PreparedChoice,
-  ): Promise<{ plan: PlanView; previousPath: PlanOption["path"] | null }> {
+  ): Promise<{ plan: PlanView; previousPath: PlanOptionView["path"] | null }> {
     const { comparison, option, partnerId } = prepared;
 
     // Trava a meta: duas escolhas ao mesmo tempo não deixam dois planos valendo.
@@ -299,7 +243,7 @@ export class PlansService {
   }
 
   /** Evento de uso da escolha: só o caminho novo e o anterior, sem valor nem dado pessoal. */
-  async trackChoice(path: PlanOption["path"], previousPath: PlanOption["path"] | null) {
+  async trackChoice(path: PlanOptionView["path"], previousPath: PlanOptionView["path"] | null) {
     await this.usage.track("plan_chosen", { path, previous: previousPath ?? "none" });
   }
 
@@ -433,14 +377,14 @@ function partnerOptions(
   price: MoneyCents,
   saved: MoneyCents,
   input: CompareInput,
-): PlanOption[] {
+): PlanOptionView[] {
   const termMonths = Math.min(input.termMonths ?? row.maxMonths, row.maxMonths);
-  const partner: OptionPartner = {
+  const partner: PlanPartnerView = {
     id: row.partner.id,
     name: row.partner.name,
     fictitious: row.partner.fictitious,
   };
-  const base: OptionAssumptions = {
+  const base: PlanAssumptionsView = {
     ...noAssumptions,
     termMonths,
     termLimited: input.termMonths !== undefined && input.termMonths > row.maxMonths,
@@ -449,7 +393,7 @@ function partnerOptions(
   const rate = points(row.commissionRate);
 
   if (row.partner.kind === "consortium") {
-    const assumptions: OptionAssumptions = {
+    const assumptions: PlanAssumptionsView = {
       ...base,
       adminFeeRate: points(row.adminFeeRate ?? 0),
       reserveFundRate: points(row.reserveFundRate ?? 0),
@@ -480,7 +424,7 @@ function partnerOptions(
   }
 
   const downPayment = cents(input.downPayment ?? saved);
-  const assumptions: OptionAssumptions = {
+  const assumptions: PlanAssumptionsView = {
     ...base,
     monthlyRate: points(row.monthlyRate ?? 0),
     upfrontFees: cents(row.upfrontFees ?? 0n),
@@ -509,10 +453,10 @@ function partnerOptions(
 
 function withExtras(
   option: PathOption,
-  partner: OptionPartner | null,
-  commission: OptionCommission | null,
-  assumptions: OptionAssumptions,
-): PlanOption {
+  partner: PlanPartnerView | null,
+  commission: PlanCommissionView | null,
+  assumptions: PlanAssumptionsView,
+): PlanOptionView {
   return {
     ...option,
     partner,

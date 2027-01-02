@@ -1,6 +1,7 @@
 "use client";
 
 import { maxGoalMonths } from "@rumo/motor";
+import { CreateGoalBody } from "@rumo/tipos";
 import { useState, type FormEvent } from "react";
 import { addMonths, centsToInput, parseCents, parseReais } from "../entries/money";
 import { goalKinds, type GoalKind, type GoalView, type NewGoal } from "./client";
@@ -45,7 +46,7 @@ export function GoalForm({
     if (targetCents === null) return setError(text.badTarget);
     const initialCents = parseInitial(initial);
     if (initialCents === null) return setError(text.badInitial);
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return setError(text.badMonth);
+    if (!CreateGoalBody.shape.desiredMonth.safeParse(month).success) return setError(text.badMonth);
     setError("");
     const problem = await onSubmit({
       kind,
