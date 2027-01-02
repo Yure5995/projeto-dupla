@@ -12,7 +12,7 @@
 //
 // Ao mudar a lista ou o jeito de guardar, troque a versão para os aparelhos jogarem fora o cache antigo.
 
-const VERSION = "v1";
+const VERSION = "v2";
 const PAGES = `rumo-paginas-${VERSION}`;
 const DATA = "rumo-dados";
 const FALLBACK = "/sem-internet";

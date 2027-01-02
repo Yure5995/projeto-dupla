@@ -238,7 +238,7 @@ export function CashFlow() {
               <div>
                 <dt>{text.lowest(brDate(shown.lowest.date))}</dt>
                 <dd>
-                  {/* Sem vermelho aqui: no fundo azul do cartão não dá contraste. O aviso já diz. */}
+                  {/* Sem vermelho aqui: no fundo verde do cartão não dá contraste. O aviso já diz. */}
                   <Money cents={shown.lowest.balance} />
                 </dd>
               </div>

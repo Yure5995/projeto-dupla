@@ -238,7 +238,7 @@
   fill: var(--green);
 }
 .belowBar {
-  fill: var(--blue);
+  fill: var(--warning);
 }
 /* Número que ainda pode subir: mais claro, e a tabela diz "até agora". */
 .partialBar {
